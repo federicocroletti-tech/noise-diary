@@ -133,6 +133,9 @@ const EMPTY_DRAFT: NoiseEventDraft = {
   host: {
     '(document:click)': 'closeMenus($event)',
     '(document:keydown.escape)': 'closeMenus()',
+    '(document:pointerdown)': 'resetInactivityTimer()',
+    '(document:keydown)': 'resetInactivityTimer()',
+    '(document:visibilitychange)': 'onVisibilityChange()',
   },
 })
 export class App implements OnDestroy {
@@ -141,6 +144,8 @@ export class App implements OnDestroy {
   private readonly router = inject(Router);
   private diaryRevision = 0;
   private audioRequestId = 0;
+  private inactivityTimer: ReturnType<typeof setTimeout> | null = null;
+  private readonly inactivityTimeoutMs = 15 * 60 * 1000;
 
   protected readonly title = signal('Diario Rumore');
   protected readonly guideOpen = signal(false);
@@ -582,11 +587,53 @@ export class App implements OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.clearInactivityTimer();
     this.audioRecordingService.cancel();
     this.vault.lock();
     this.storageService.close();
     this.audioClipRepository.close();
     this.clearPrivateDiary();
+  }
+
+  protected resetInactivityTimer(): void {
+    if (!this.diaryOpen()) {
+      this.clearInactivityTimer();
+      return;
+    }
+    this.clearInactivityTimer();
+    this.inactivityTimer = setTimeout(() => {
+      this.inactivityTimer = null;
+      if (!this.diaryOpen() || this.recordingActive()) {
+        return;
+      }
+      if (this.accountMode() === 'local') {
+        this.lockDiary();
+      } else if (this.accountMode() === 'signed-in') {
+        void this.signOutAccount();
+      }
+    }, this.inactivityTimeoutMs);
+  }
+
+  protected onVisibilityChange(): void {
+    if (document.visibilityState !== 'hidden') {
+      this.resetInactivityTimer();
+      return;
+    }
+    if (!this.diaryOpen() || this.recordingActive()) {
+      return;
+    }
+    if (this.accountMode() === 'local') {
+      this.lockDiary();
+    } else if (this.accountMode() === 'signed-in') {
+      void this.signOutAccount();
+    }
+  }
+
+  private clearInactivityTimer(): void {
+    if (this.inactivityTimer !== null) {
+      clearTimeout(this.inactivityTimer);
+      this.inactivityTimer = null;
+    }
   }
 
   protected createProfile(): void {
@@ -665,6 +712,7 @@ export class App implements OnDestroy {
       if (generatedRecoveryKey) {
         this.presentRecoveryKey(generatedRecoveryKey);
       }
+      this.resetInactivityTimer();
       this.passwordInput.set('');
       this.passwordConfirmation.set('');
       this.authError.set('');
@@ -787,6 +835,7 @@ export class App implements OnDestroy {
       this.audioError.set('Ferma la registrazione prima di bloccare il diario.');
       return;
     }
+    this.clearInactivityTimer();
     this.vault.lock();
     this.clearPrivateDiary();
     this.authMode.set('locked');
@@ -1177,9 +1226,12 @@ export class App implements OnDestroy {
       this.storageError.set('Ferma la registrazione prima di eliminare un episodio.');
       return;
     }
+    const cloudAccount = this.accountMode() === 'signed-in';
     if (
       !confirm(
-        'Eliminare definitivamente questo episodio e tutte le registrazioni audio associate da questo browser? Questa operazione non garantisce la cancellazione da backup, sincronizzazioni del profilo o altri dispositivi.',
+        cloudAccount
+          ? 'Eliminare definitivamente questo episodio e tutte le registrazioni audio associate dall’account cloud? Questa operazione non garantisce la cancellazione da backup esportati o copie esterne.'
+          : 'Eliminare definitivamente questo episodio e tutte le registrazioni audio associate da questo profilo locale? Questa operazione non garantisce la cancellazione da backup o copie esterne.',
       )
     ) {
       return;
@@ -1195,7 +1247,9 @@ export class App implements OnDestroy {
       const updatedEvents = this.events().filter((item) => item.id !== event.id);
       this.events.set(updatedEvents);
       this.importStatus.set(
-        'Episodio e registrazioni associate eliminati dall’archivio di questo browser.',
+        cloudAccount
+          ? 'Episodio e registrazioni associate eliminati dall’archivio dell’account.'
+          : 'Episodio e registrazioni associate eliminati dall’archivio locale.',
       );
       if (this.selectedEventId() === event.id) {
         this.revokeAudioUrls();
@@ -1317,6 +1371,7 @@ export class App implements OnDestroy {
         room: draft.room.trim(),
         windowsState: draft.windowsState.trim() || undefined,
         doorsState: draft.doorsState.trim() || undefined,
+        microphonePosition: draft.microphonePosition.trim() || undefined,
         eventType: draft.eventType,
         continuityType: draft.continuityType,
         perceivedIntensity: this.intensityUnreported() ? null : draft.perceivedIntensity,
@@ -1718,6 +1773,7 @@ export class App implements OnDestroy {
     this.accountError.set('');
     this.accountMode.set('signed-in');
     this.authMode.set('unlocked');
+    this.resetInactivityTimer();
     const revision = this.diaryRevision;
     try {
       await this.loadPrivateDiary();

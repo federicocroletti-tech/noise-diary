@@ -788,6 +788,52 @@ describe('App', () => {
     );
   });
 
+  it('updates microphonePosition when correcting an existing event', async () => {
+    storage.loadEvents.mockResolvedValue([
+      {
+        ...syntheticEvent,
+        microphonePosition: 'Centro stanza',
+      },
+    ]);
+    const fixture = await createLocalFixture();
+    await createVault(fixture);
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    compiled.querySelector<HTMLButtonElement>('button[aria-label="Modifica episodio"]')?.click();
+    fixture.detectChanges();
+
+    const microphonePosition = compiled.querySelector<HTMLInputElement>('#microphone-position');
+    expect(microphonePosition?.value).toBe('Centro stanza');
+    if (!microphonePosition) {
+      throw new Error('Microphone position field is missing.');
+    }
+    microphonePosition.value = 'Vicino alla finestra';
+    microphonePosition.dispatchEvent(new Event('input', { bubbles: true }));
+
+    const reason = compiled.querySelector<HTMLTextAreaElement>(
+      'textarea[aria-describedby="correction-reason-help"]',
+    );
+    if (!reason) {
+      throw new Error('Correction reason field is missing.');
+    }
+    reason.value = 'Posizione microfono corretta.';
+    reason.dispatchEvent(new Event('input', { bubbles: true }));
+    [...compiled.querySelectorAll<HTMLButtonElement>('button')]
+      .find((button) => button.textContent?.includes('Salva correzione'))
+      ?.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(savedEvents).toHaveBeenCalledWith(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: 'shared-event',
+          microphonePosition: 'Vicino alla finestra',
+        }),
+      ]),
+    );
+  });
+
   it('preserves imported free-text window and door states when editing', async () => {
     storage.loadEvents.mockResolvedValue([
       {

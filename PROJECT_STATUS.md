@@ -31,6 +31,7 @@ storiche del 1, 8 e 10 novembre. Non certifica la versione online.
 | Backup        | `.ndbackup` cifrato con eventi/audio, limite UI 120 MiB; import additivo con conflitti o sostitutivo confermato; JSON storico importabile con avviso. Export account con passphrase autonoma, locale con password vault. |
 | Trasferimento | Locale e cloud distinti: passaggio tramite backup/import esplicito, non migrazione automatica.                                                                                                                           |
 | Eliminazione  | Diario locale o diario account secondo la modalita'; non elimina copie esportate e non equivale a secure erase o necessariamente alla cancellazione dell'identita' Auth.                                                 |
+| Sicurezza locale | Blocco automatico dopo 15 minuti di inattivita' e al passaggio della scheda in background; la chiave locale viene rimossa dallo stato attivo finche' non viene reinserita la password. |
 | Guida         | Guida integrata raggiungibile anche prima del login e documento utente; modello JSON importabile.                                                                                                                        |
 | Android       | Capacitor configurato; progetto Android e servizio file nativo presenti nel working tree, parte del lavoro ancora non versionata. Non attestata disponibilita' di APK funzionante/release.                               |
 
@@ -69,8 +70,7 @@ Fonti: [App](./src/app/app.ts), [template](./src/app/app.html),
 - Impostazioni operative: account o locale, scelta profilo, lock, recupero e
   rotazione chiave, ordinamento/ricerca, backup/import e cancellazione.
   Non risulta un pannello generale impostazioni, editor account/ruoli,
-  selettore tema/lingua o timeout di inattivita'.
-- Restano testi da rifinire, ad esempio `Torna all?account` nel template.
+  selettore tema o lingua.
 
 Fonti: [stili globali](./src/styles.scss), [stili App](./src/app/app.scss),
 [template](./src/app/app.html), [guida](./docs/guida-utente.md).

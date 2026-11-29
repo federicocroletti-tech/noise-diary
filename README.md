@@ -24,6 +24,7 @@ La stessa guida è disponibile nell’app dal collegamento **Guida all’uso** n
 - Backup locale versionato, cifrato con la password richiesta all'esportazione, con episodi e registrazioni audio; importazione additiva con gestione dei conflitti.
 - Registrazioni audio esplicitamente avviate dall'utente e salvate nel profilo locale o sincronizzate nell'account attivo.
 - Contenuti guida pilota per documentare episodi di rumore senza trasformare osservazioni o ipotesi in accertamenti.
+- Posizione facoltativa del microfono nei campi di creazione e correzione dell'episodio.
 
 **Limiti attuali:** l'applicazione non genera fascicoli, comunicazioni o PDF e non supporta allegati immagine. I dati dell'account sono conservati nel cloud e non sono cifrati end-to-end dall'app; l'accesso è limitato all'account dalle policy RLS, mentre password, sessioni e recupero sono gestiti da Neon Auth. I dati dei profili locali sono cifrati nel browser. Backup esportati, file scaricati e copie locali non vengono eliminati cancellando un account o un diario cloud.
 

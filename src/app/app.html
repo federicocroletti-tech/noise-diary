@@ -965,6 +965,16 @@
                 </select>
               </label>
             </div>
+            <label>
+              <span>Posizione del microfono (facoltativa)</span>
+              <input
+                id="microphone-position"
+                type="text"
+                [value]="draft().microphonePosition"
+                (input)="onFieldChange('microphonePosition', $any($event.target).value)"
+                placeholder="Es. tavolo vicino alla finestra"
+              />
+            </label>
             <p class="field-help">Seleziona la condizione osservata durante l'episodio.</p>
 
             <label>
@@ -1317,13 +1327,6 @@
           <div>
             <span>Porta</span><strong>{{ event.doorsState ?? 'non indicata' }}</strong>
           </div>
-        </div>
-
-        <div class="chart-panel">
-          <h4>Analisi frequenze (informativa)</h4>
-          <p class="empty-state">
-            Analisi non disponibile: nessun dato è stato calcolato per questo episodio.
-          </p>
         </div>
 
         <div class="notes-block">
