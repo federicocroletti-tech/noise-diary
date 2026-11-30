@@ -24,13 +24,45 @@ test('la guida è accessibile senza login anche da un collegamento diretto', asy
     await page.evaluate(() => document.documentElement.clientWidth),
   );
 
-  await page.locator('header.topbar').getByRole('link', { name: 'Torna all’app' }).click();
+  await page
+    .getByRole('navigation', { name: 'Navigazione principale' })
+    .getByRole('link', { name: 'Diario' })
+    .click();
   await expect(page.getByRole('heading', { name: 'Accedi al tuo diario' })).toBeVisible();
 });
 
 test.describe('Intestazione', () => {
   test.beforeEach(async ({ page }) => {
     await openLocalDiary(page);
+  });
+
+  test('preserva le destinazioni Diario, Guida e Mappa tra le route esistenti', async ({
+    page,
+  }) => {
+    const navigation = page.getByRole('navigation', { name: 'Navigazione principale' });
+
+    await navigation.getByRole('link', { name: 'Mappa' }).click();
+    await expect(page).toHaveURL(/#\/mappa$/);
+    await expect(page.getByRole('heading', { name: 'Mappa della casa' })).toBeVisible();
+    await expect(navigation.getByRole('link', { name: 'Mappa' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    await navigation.getByRole('link', { name: 'Diario' }).click();
+    await expect(page).toHaveURL(/#\/$/);
+    await expect(page.locator('main.layout')).toBeVisible();
+
+    await navigation.getByRole('link', { name: 'Guida' }).click();
+    await expect(page).toHaveURL(/#\/guida$/);
+    await expect(
+      page.getByRole('heading', { name: 'Guida all’uso di Diario Rumore' }),
+    ).toBeVisible();
+    await expect(navigation.getByRole('link', { name: 'Guida' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    await navigation.getByRole('link', { name: 'Diario' }).click();
+    await expect(page.locator('main.layout')).toBeVisible();
   });
 
   test('mostra solo le azioni principali e il titolo su una riga', async ({ page }) => {
@@ -84,7 +116,10 @@ test.describe('Intestazione', () => {
     const form = page.locator('form.event-form');
     await form.getByLabel('Luogo').fill('Luogo sintetico da conservare');
     await form.getByLabel('Descrizione').fill('Appunti sintetici non ancora salvati.');
-    await page.locator('header.topbar').getByRole('link', { name: 'Guida all’uso' }).click();
+    await page
+      .getByRole('navigation', { name: 'Navigazione principale' })
+      .getByRole('link', { name: 'Guida' })
+      .click();
 
     await expect(
       page.getByRole('heading', { name: 'Guida all’uso di Diario Rumore' }),
@@ -96,7 +131,10 @@ test.describe('Intestazione', () => {
     expect(download.suggestedFilename()).toBe('modello-importazione-diario.json');
     expect(await download.failure()).toBeNull();
 
-    await page.locator('header.topbar').getByRole('link', { name: 'Torna all’app' }).click();
+    await page
+      .getByRole('navigation', { name: 'Navigazione principale' })
+      .getByRole('link', { name: 'Diario' })
+      .click();
     await expect(form.getByLabel('Luogo')).toHaveValue('Luogo sintetico da conservare');
     await expect(form.getByLabel('Descrizione')).toHaveValue(
       'Appunti sintetici non ancora salvati.',

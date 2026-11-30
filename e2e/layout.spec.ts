@@ -34,6 +34,51 @@ test.describe('Layout e stili di base', () => {
     expect(boxShadow).not.toBe('none');
   });
 
+  test('la navigazione resta leggibile e senza overflow su desktop, tablet e mobile', async ({
+    page,
+  }) => {
+    await openLocalDiary(page);
+    const navigation = page.getByRole('navigation', { name: 'Navigazione principale' });
+
+    for (const viewport of [
+      { width: 1440, height: 900 },
+      { width: 820, height: 1180 },
+      { width: 360, height: 800 },
+    ]) {
+      await page.setViewportSize(viewport);
+      await expect(navigation).toBeVisible();
+      await expect(navigation.getByRole('link', { name: 'Diario' })).toBeVisible();
+      await expect(navigation.getByRole('link', { name: 'Guida' })).toBeVisible();
+      await expect(navigation.getByRole('link', { name: 'Mappa' })).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+        await page.evaluate(() => document.documentElement.clientWidth),
+      );
+    }
+
+    await navigation.getByRole('link', { name: 'Diario' }).focus();
+    await page.keyboard.press('Tab');
+    const guide = navigation.getByRole('link', { name: 'Guida' });
+    await expect(guide).toBeFocused();
+    expect(await guide.evaluate((element) => getComputedStyle(element).outlineStyle)).not.toBe(
+      'none',
+    );
+  });
+
+  test('rispetta la preferenza di movimento ridotto', async ({ page }) => {
+    await openLocalDiary(page);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+
+    const createButton = page.getByRole('button', { name: 'Nuovo episodio' });
+    await createButton.hover();
+    const motion = await createButton.evaluate((element) => ({
+      duration: getComputedStyle(element).transitionDuration,
+      transform: getComputedStyle(element).transform,
+    }));
+
+    expect(parseFloat(motion.duration)).toBeLessThanOrEqual(0.001);
+    expect(motion.transform).toBe('none');
+  });
+
   test('i pannelli occupano tutta la larghezza senza colonne vuote', async ({ page }) => {
     await openLocalDiary(page);
     const workspace = page.locator('.workspace');

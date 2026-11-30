@@ -13,17 +13,39 @@
       <h1>{{ title() }}</h1>
     </div>
 
-    <div class="header-actions">
+    <nav class="primary-nav" aria-label="Navigazione principale">
       <a
-        class="guide-link"
-        [routerLink]="recordingActive() ? null : guideOpen() ? '/' : '/guida'"
+        class="nav-link"
+        routerLink="/"
+        routerLinkActive="is-active"
+        [routerLinkActiveOptions]="{ exact: true }"
+        ariaCurrentWhenActive="page"
+      >
+        Diario
+      </a>
+      <a
+        class="nav-link"
+        [routerLink]="recordingActive() ? null : '/guida'"
         [attr.aria-disabled]="recordingActive() ? 'true' : null"
         [attr.title]="recordingActive() ? 'Ferma e salva la registrazione prima di aprire la guida.' : null"
+        routerLinkActive="is-active"
+        ariaCurrentWhenActive="page"
       >
-        {{ guideOpen() ? 'Torna all’app' : 'Guida all’uso' }}
+        Guida
       </a>
+      <a
+        *ngIf="diaryOpen() && !recoveryCode()"
+        class="nav-link"
+        routerLink="/mappa"
+        routerLinkActive="is-active"
+        ariaCurrentWhenActive="page"
+      >
+        Mappa
+      </a>
+    </nav>
+
+    <div class="header-actions">
       <ng-container *ngIf="diaryOpen() && !recoveryCode() && !guideOpen()">
-      <a class="guide-link" routerLink="/mappa">Mappa</a>
       <button
         type="button"
         [class.primary]="!showForm()"

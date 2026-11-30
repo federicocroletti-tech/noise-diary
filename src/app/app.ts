@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { RouterLink, RouterOutlet, Router } from '@angular/router';
+import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import {
   afterNextRender,
   Component,
@@ -127,7 +127,7 @@ const EMPTY_DRAFT: NoiseEventDraft = {
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CommonModule, RouterLink, RouterOutlet, PlanPointPicker],
+  imports: [CommonModule, RouterLink, RouterLinkActive, RouterOutlet, PlanPointPicker],
   templateUrl: './app.html',
   styleUrl: './app.scss',
   host: {
@@ -153,7 +153,9 @@ export class App implements OnDestroy {
   protected readonly accountMode = signal<AccountMode>('loading');
   protected readonly accountUser = signal<AccountUser | null>(null);
   protected readonly diaryOpen = computed(
-    () => this.accountMode() === 'signed-in' || (this.accountMode() === 'local' && this.authMode() === 'unlocked'),
+    () =>
+      this.accountMode() === 'signed-in' ||
+      (this.accountMode() === 'local' && this.authMode() === 'unlocked'),
   );
   protected readonly accountEmailInput = signal('');
   protected readonly accountPasswordInput = signal('');
@@ -227,7 +229,9 @@ export class App implements OnDestroy {
   protected readonly latestEventAt = computed(() =>
     this.events().reduce<string | null>(
       (latest, event) =>
-        latest === null || Date.parse(event.startedAt) > Date.parse(latest) ? event.startedAt : latest,
+        latest === null || Date.parse(event.startedAt) > Date.parse(latest)
+          ? event.startedAt
+          : latest,
       null,
     ),
   );
@@ -336,7 +340,8 @@ export class App implements OnDestroy {
     effect(() => this.mapContext.events.set(this.events()));
     effect(() => {
       const loading =
-        this.accountMode() === 'loading' || (this.accountMode() === 'local' && this.authMode() === 'loading');
+        this.accountMode() === 'loading' ||
+        (this.accountMode() === 'local' && this.authMode() === 'loading');
       this.mapContext.sessionState.set(loading ? 'loading' : this.diaryOpen() ? 'open' : 'closed');
     });
     effect(() => {
@@ -475,7 +480,9 @@ export class App implements OnDestroy {
       await this.accountService.requestPasswordReset(this.accountEmailInput().trim());
       this.accountMode.set('reset-password');
       this.accountOtpInput.set('');
-      this.accountStatus.set('Se l’account esiste, riceverai un codice per reimpostare la password.');
+      this.accountStatus.set(
+        'Se l’account esiste, riceverai un codice per reimpostare la password.',
+      );
     } catch (error) {
       this.accountError.set(
         error instanceof Error ? error.message : 'Impossibile richiedere il recupero password.',
@@ -863,7 +870,7 @@ export class App implements OnDestroy {
         ? 'Questa operazione elimina in modo permanente tutti gli episodi e gli audio dell’account da tutti i dispositivi. I backup esportati non verranno eliminati. Digita ELIMINA per confermare.'
         : `Questa operazione elimina episodi, registrazioni e chiave del profilo "${this.activeProfile()?.name ?? ''}" da questo browser. ` +
             'Non elimina backup esportati, file scaricati o copie di altri dispositivi. ' +
-        'Chiudi le altre schede del diario, poi digita ELIMINA per confermare.',
+            'Chiudi le altre schede del diario, poi digita ELIMINA per confermare.',
     );
     if (confirmation !== 'ELIMINA') {
       return;
@@ -932,7 +939,9 @@ export class App implements OnDestroy {
       return;
     }
     if (!/\.(?:json|ndbackup)$/i.test(file.name)) {
-      this.storageError.set('Seleziona un file .ndbackup o .json. Puoi usare il modello nella guida di importazione.');
+      this.storageError.set(
+        'Seleziona un file .ndbackup o .json. Puoi usare il modello nella guida di importazione.',
+      );
       return;
     }
     if (file.size > MAX_BACKUP_FILE_SIZE) {
@@ -1092,9 +1101,7 @@ export class App implements OnDestroy {
         .map((conflict) => conflict.current.id),
     );
     const acceptedClips = audioClips.filter((clip) => !retainedEventIds.has(clip.eventId));
-    const existingClips = await this.getClipsByIds(
-      acceptedClips.map((clip) => clip.id),
-    );
+    const existingClips = await this.getClipsByIds(acceptedClips.map((clip) => clip.id));
     const existingById = new Map(existingClips.map((clip) => [clip.id, clip]));
     const clipsToSave: AudioClip[] = [];
     for (const clip of acceptedClips) {
@@ -1359,7 +1366,12 @@ export class App implements OnDestroy {
         reason,
         previousSnapshot: JSON.stringify(previousSnapshot),
       };
-      const { planX: _planX, planY: _planY, planId: _planId, ...eventWithoutPlanPoint } = existingEvent;
+      const {
+        planX: _planX,
+        planY: _planY,
+        planId: _planId,
+        ...eventWithoutPlanPoint
+      } = existingEvent;
       event = {
         ...eventWithoutPlanPoint,
         ...this.planPointFields(draft),
@@ -1677,9 +1689,7 @@ export class App implements OnDestroy {
     const revision = this.diaryRevision;
     try {
       const audioClips = (
-        await Promise.all(
-          events.map((diaryEvent) => this.listClipsByEvent(diaryEvent.id)),
-        )
+        await Promise.all(events.map((diaryEvent) => this.listClipsByEvent(diaryEvent.id)))
       ).flat();
       if (revision !== this.diaryRevision || !this.diaryOpen()) {
         return;
