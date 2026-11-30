@@ -1,0 +1,45 @@
+unit: diary-audio-function
+side_effects:
+  - source_loc: 'functions/diary-audio/index.ts:67'
+    effect: 'Lazily configures the bucket CORS policy; failed setup resets the cached promise so a later request can retry.'
+    must_preserve: true
+  - source_loc: 'functions/diary-audio/index.ts:93'
+    effect: 'Valid authenticated upload/download requests mint short-lived signed object URLs scoped to JWT subject and clip ID.'
+    must_preserve: true
+  - source_loc: 'functions/diary-audio/index.ts:179'
+    effect: 'Delete action removes the user-prefixed object from storage and returns success only on successful response.'
+    must_preserve: true
+branches:
+  - source_loc: 'functions/diary-audio/index.ts:95'
+    condition: 'Origin is not in the allowed-origin set.'
+    behavior: 'Returns 403 before action processing.'
+    must_preserve: true
+  - source_loc: 'functions/diary-audio/index.ts:99'
+    condition: 'Request is OPTIONS, POST, or another method.'
+    behavior: 'OPTIONS returns 204 with CORS headers; non-POST returns 405; POST continues.'
+    must_preserve: true
+  - source_loc: 'functions/diary-audio/index.ts:104'
+    condition: 'Authorization header missing or JWT invalid/subject absent.'
+    behavior: 'Returns 401; no object operation is performed.'
+    must_preserve: true
+  - source_loc: 'functions/diary-audio/index.ts:130'
+    condition: 'Body/action/clip ID invalid, or upload metadata is outside accepted audio MIME/size bounds.'
+    behavior: 'Returns 400 without signing or deleting an object.'
+    must_preserve: true
+  - source_loc: 'functions/diary-audio/index.ts:145'
+    condition: 'Action is upload, download, or delete.'
+    behavior: 'Returns signed PUT URL, signed GET URL, or performs object delete, respectively.'
+    must_preserve: true
+error_paths:
+  - source_loc: 'functions/diary-audio/index.ts:106'
+    trigger: 'JWT verification, body parsing, or required request validation fails.'
+    outcome: 'Returns specific 400/401/403/405 status and a bounded error response.'
+    contract: 'JSON error object for JSON responses; forbidden-origin plain text response.'
+    must_preserve: true
+  - source_loc: 'functions/diary-audio/index.ts:184'
+    trigger: 'CORS setup, signing, or object storage operation fails.'
+    outcome: 'Logs a generic server-side failure and returns HTTP 500 with a non-sensitive temporary-unavailability message.'
+    contract: 'No signing credentials or raw provider error returned in response.'
+    must_preserve: true
+concurrency:
+  model: async

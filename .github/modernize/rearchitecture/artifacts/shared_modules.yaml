@@ -1,0 +1,66 @@
+modules:
+  - name: angular-route-table
+    kind: config
+    source_loc: 'src/app/app.routes.ts:4'
+    used_by_units: [diary-home, user-guide, floor-map]
+    fields:
+      - name: routes
+        type: 'Routes'
+      - name: path
+        type: 'string'
+      - name: loadComponent
+        type: '() => Promise<StandaloneComponent>'
+      - name: canActivate
+        type: 'CanActivateFn[]'
+      - name: pathMatch
+        type: 'string'
+    god_class: false
+    split_candidate: false
+    migration_strategy: wrap
+    notes: 'Single Angular Router table declares all existing route identities; keep route-specific auth and public guide behavior consistent.'
+
+  - name: noise-event-contract
+    kind: dto
+    source_loc: 'src/app/domain/noise-event.model.ts:121'
+    used_by_units: [diary-home, floor-map]
+    fields:
+      - name: NoiseEvent
+        type: 'interface {id, startedAt, endedAt?, duration?, createdAt, updatedAt, locationLabel, room, microphonePosition?, planX?, planY?, planId?, windowsState?, doorsState?, eventType, continuityType, perceivedIntensity, perceivedEffects, suspectedSource, description, notes, witnessesCount?, status, tags, attachmentIds, backgroundRecordingId?, deletedAt?, correctionHistory?}'
+      - name: NoiseEventDraft
+        type: 'interface for UI input values before persisted event mapping'
+      - name: NoiseEventCorrection
+        type: 'interface {changedAt:string, reason:string, previousSnapshot:string}'
+      - name: NoiseEventType
+        type: 'union of NoiseEvent type literals'
+      - name: PerceivedEffect
+        type: 'union of perceived-effect literals'
+      - name: isNoiseEvent
+        type: '(unknown) => value is NoiseEvent'
+      - name: NOISE_EVENT_TYPES
+        type: 'readonly tuple'
+      - name: EVENT_STATUSES
+        type: 'readonly tuple'
+      - name: CONTINUITY_TYPES
+        type: 'readonly tuple'
+      - name: PERCEIVED_EFFECTS
+        type: 'readonly tuple'
+    god_class: false
+    split_candidate: false
+    migration_strategy: wrap
+    notes: 'Shared serialized event contract and runtime validator; preserve JSON field names/enums and keep perceived values/hypotheses distinct from measurements or findings.'
+
+  - name: map-context
+    kind: store
+    source_loc: 'src/app/floor-map/map-context.service.ts:7'
+    used_by_units: [diary-home, floor-map]
+    fields:
+      - name: events
+        type: 'Signal<NoiseEvent[]>'
+      - name: sessionState
+        type: "Signal<'loading'|'open'|'closed'>"
+      - name: placeEvent
+        type: '(id:string,x:number|null,y:number|null,planId?:string)=>Promise<void>'
+    god_class: false
+    split_candidate: false
+    migration_strategy: wrap
+    notes: 'Root App publishes session/event state and save callback consumed by /mappa. Ensure callback writes to the currently selected local/account backend.'

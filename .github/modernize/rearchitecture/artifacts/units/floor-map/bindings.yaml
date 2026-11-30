@@ -1,0 +1,33 @@
+unit: floor-map
+bindings:
+  - type: route-declaration
+    name: 'Angular hash route /mappa'
+    source_loc: 'src/app/app.routes.ts:10'
+    target: 'FloorMap'
+    must_appear_in_target: true
+    notes: 'Lazy standalone route guarded by sessionGuard.'
+  - type: route-declaration
+    name: 'sessionGuard'
+    source_loc: 'src/app/floor-map/session.guard.ts:7'
+    target: 'MapContext.sessionState'
+    must_appear_in_target: true
+    notes: 'Waits for loading to finish; closed session redirects to /.'
+  - type: di-registration
+    name: 'MapContext root injectable'
+    source_loc: 'src/app/floor-map/map-context.service.ts:6'
+    target: 'FloorMap'
+    must_appear_in_target: true
+    notes: 'Receives account/local event list and persistence callback from App.'
+runtime_config:
+  - key: 'PlanStore database noise-diary-plans, version 1, store plans, key current'
+    source_loc: 'src/app/floor-map/plan-store.ts:26'
+    source: code
+    default_value: 'empty plan store'
+    must_appear_in_target: true
+    notes: 'Separate local IndexedDB record currently stores PDF and room image Blobs without the event/audio vault encryption.'
+  - key: 'noise-diary.map-georef'
+    source_loc: 'src/app/floor-map/floor-map.ts:11'
+    source: code
+    default_value: "disabled unless localStorage value is '1'"
+    must_appear_in_target: true
+    notes: 'Preference controls display/editing of normalized event points; not geographic coordinates or metric calibration.'

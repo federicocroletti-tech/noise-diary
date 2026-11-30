@@ -1,0 +1,61 @@
+unit: floor-map
+side_effects:
+  - source_loc: 'src/app/floor-map/floor-map.ts:157'
+    effect: 'Restores the current plan from the local PlanStore and creates/revokes an object URL for the selected room image.'
+    must_preserve: true
+  - source_loc: 'src/app/floor-map/floor-map.ts:197'
+    effect: 'PDF upload is analyzed client-side and stored locally as one current plan with extracted room images.'
+    must_preserve: true
+  - source_loc: 'src/app/floor-map/floor-map.ts:211'
+    effect: 'Georeference visibility is stored in localStorage under noise-diary.map-georef.'
+    must_preserve: true
+  - source_loc: 'src/app/floor-map/floor-map.ts:233'
+    effect: 'A click while placing an event computes clamped normalized 0..1 coordinates and calls the root-provided persistence callback.'
+    must_preserve: true
+  - source_loc: 'src/app/floor-map/floor-map.ts:258'
+    effect: 'Explicit remove action clears the single local stored plan.'
+    must_preserve: true
+branches:
+  - source_loc: 'src/app/floor-map/session.guard.ts:8'
+    condition: 'MapContext is loading, open, or closed.'
+    behavior: 'Waits for a non-loading session state; permits open sessions and redirects closed sessions to /.'
+    must_preserve: true
+  - source_loc: 'src/app/floor-map/floor-map.ts:171'
+    condition: 'A saved plan exists versus no plan exists.'
+    behavior: 'Restores saved rooms; in development only, absence may trigger the declared local demo-plan fetch.'
+    must_preserve: true
+  - source_loc: 'src/app/floor-map/floor-map.ts:200'
+    condition: 'PDF parse succeeds versus fails.'
+    behavior: 'Successful parse stores room data; failure leaves the plan state unchanged and shows a user-facing error.'
+    must_preserve: true
+  - source_loc: 'src/app/floor-map/floor-map.ts:233'
+    condition: 'An event is being placed versus no event is selected for placement.'
+    behavior: 'No-op when not placing; otherwise saves normalized point with current room ID and clears placement selection.'
+    must_preserve: true
+  - source_loc: 'src/app/floor-map/floor-map.ts:271'
+    condition: 'Manual room crop succeeds versus fails.'
+    behavior: 'Success updates only the selected room crop/image in the stored plan; failure displays an error and clears busy state.'
+    must_preserve: true
+error_paths:
+  - source_loc: 'src/app/floor-map/floor-map.ts:171'
+    trigger: 'PlanStore read fails.'
+    outcome: 'Displays a local-plan read error without clearing the stored value.'
+    contract: 'Stored plan data is not reported as deleted or replaced.'
+    must_preserve: true
+  - source_loc: 'src/app/floor-map/floor-map.ts:197'
+    trigger: 'PDF analysis fails.'
+    outcome: 'Displays an invalid/unreadable plan message; busy flag is reset.'
+    contract: 'No successful plan import is reported.'
+    must_preserve: true
+  - source_loc: 'src/app/floor-map/floor-map.ts:271'
+    trigger: 'PDF crop operation fails.'
+    outcome: 'Displays crop error; existing room record remains the source.'
+    contract: 'No calibrated measurement or successful crop is claimed.'
+    must_preserve: true
+concurrency:
+  model: async
+  tx_boundary:
+    source_loc: 'src/app/floor-map/plan-store.ts:38'
+    scope: 'Each PlanStore load/save/clear operation uses a single object-store IndexedDB transaction; plan import analysis occurs before save and is not one transaction with event point updates.'
+    isolation: 'IndexedDB transaction scope for one plan-store operation; no cross-database atomicity.'
+    must_preserve: true

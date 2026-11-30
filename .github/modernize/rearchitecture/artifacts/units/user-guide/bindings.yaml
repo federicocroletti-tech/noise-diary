@@ -1,0 +1,15 @@
+unit: user-guide
+bindings:
+  - type: route-declaration
+    name: 'GET-style browser navigation /guida'
+    source_loc: 'src/app/app.routes.ts:5'
+    target: 'UserGuide'
+    must_appear_in_target: true
+    notes: 'Lazy-loaded Angular standalone component; accessible before authentication.'
+  - type: di-registration
+    name: 'NativeFileService root injectable'
+    source_loc: 'src/app/user-guide/user-guide.ts:20'
+    target: 'UserGuide.downloadTemplate'
+    must_appear_in_target: true
+    notes: 'Saves/shares a public template; web/native adapter implementation is behind NativeFileService.'
+runtime_config: []

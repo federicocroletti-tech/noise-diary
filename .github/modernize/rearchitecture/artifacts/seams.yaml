@@ -1,0 +1,27 @@
+seams:
+  - id: src/app/services/noise-event.repository.ts:1
+    description: 'The staged UI/model evolution meets the existing profile-scoped IndexedDB and local vault contract.'
+    source: inferred
+    cut_between:
+      migrated_side: diary-home
+      frozen_side: local-indexeddb-v2-contract
+    protocol_shift: null
+    frozen_side_rule: 'During shell/routing changes, do not rename, reset, or alter the existing profile-specific IndexedDB database names, v2 object stores, keys/indexes, or encrypted/legacy-readable record semantics.'
+
+  - id: database/migrations/001_user_diaries.sql:1
+    description: 'The staged client evolution meets the deployed-compatible Neon SQL/Data API ownership and payload contract.'
+    source: inferred
+    cut_between:
+      migrated_side: diary-home
+      frozen_side: neon-diary-sql-and-data-api-contract
+    protocol_shift: null
+    frozen_side_rule: 'Until a separately planned additive data migration is approved, keep existing table names, composite owner keys, JSON payload behavior, RLS predicates, and authenticated Data API contract unchanged.'
+
+  - id: functions/diary-audio/index.ts:93
+    description: 'The client requests signed audio-object operations through the existing JWT-validated Function API.'
+    source: inferred
+    cut_between:
+      migrated_side: diary-home
+      frozen_side: diary-audio-function-contract
+    protocol_shift: null
+    frozen_side_rule: 'Do not change Function action names, request/response fields, JWT issuer validation, owner-prefixed object key, status/error semantics, or signed URL expiry while client shell work proceeds.'

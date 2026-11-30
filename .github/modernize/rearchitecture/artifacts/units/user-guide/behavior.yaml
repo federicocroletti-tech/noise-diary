@@ -1,0 +1,25 @@
+unit: user-guide
+side_effects:
+  - source_loc: 'src/app/user-guide/user-guide.ts:25'
+    effect: 'After rendering, focuses the guide heading without scrolling to it.'
+    must_preserve: true
+  - source_loc: 'src/app/user-guide/user-guide.ts:29'
+    effect: 'Explicit template-download action fetches the public JSON template and saves/shares through NativeFileService.'
+    must_preserve: true
+branches:
+  - source_loc: 'src/app/app.routes.ts:5'
+    condition: 'Visitor opens /guida.'
+    behavior: 'Guide loads as a standalone lazy component without the floor-map session guard.'
+    must_preserve: true
+  - source_loc: 'src/app/user-guide/user-guide.ts:29'
+    condition: 'Template fetch/save succeeds or fails.'
+    behavior: 'Success saves/shares the template; failures render a user-visible message.'
+    must_preserve: true
+error_paths:
+  - source_loc: 'src/app/user-guide/user-guide.ts:41'
+    trigger: 'Template endpoint returns non-2xx or native/browser save fails.'
+    outcome: 'downloadError is set to the observed error or a safe fallback message.'
+    contract: 'The guide remains accessible; download errors do not block guide rendering.'
+    must_preserve: true
+concurrency:
+  model: async

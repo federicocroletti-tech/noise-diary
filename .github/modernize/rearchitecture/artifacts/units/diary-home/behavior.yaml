@@ -1,0 +1,76 @@
+unit: diary-home
+side_effects:
+  - source_loc: 'src/app/app.ts:384'
+    effect: "Account sign-in resolves a verified Neon user, activates account mode, then loads that owner's events; provider errors become visible account errors."
+    must_preserve: true
+  - source_loc: 'src/app/app.ts:544'
+    effect: 'Explicit local mode clears active private state and initializes local profiles without copying records to the account.'
+    must_preserve: true
+  - source_loc: 'src/app/app.ts:598'
+    effect: 'Local inactivity/background handling locks the local vault or ends the account session after the configured inactivity interval, except while recording.'
+    must_preserve: true
+  - source_loc: 'src/app/app.ts:1316'
+    effect: 'Event creation/update persists the event before updating visible state; edits require a correction reason and retain a prior JSON snapshot.'
+    must_preserve: true
+  - source_loc: 'src/app/app.ts:923'
+    effect: 'Import accepts encrypted backup or warned legacy JSON; replacement requires confirmation, append resolves same-ID conflicts explicitly.'
+    must_preserve: true
+  - source_loc: 'src/app/app.ts:1468'
+    effect: 'Microphone recording starts only on user action for a selected event, enforces recorder limits, and persists the resulting clip through the active local/account path.'
+    must_preserve: true
+  - source_loc: 'src/app/app.ts:1847'
+    effect: 'Lock/logout/mode switch increments a session revision, clears private event/audio state, and revokes temporary object URLs.'
+    must_preserve: true
+branches:
+  - source_loc: 'src/app/app.ts:372'
+    condition: 'Account mode versus explicit local mode.'
+    behavior: 'Uses Neon services only for signed-in accounts and profile-specific vault/IndexedDB only for local mode; no automatic transfer.'
+    must_preserve: true
+  - source_loc: 'src/app/app.ts:923'
+    condition: 'Imported file is encrypted backup versus plain legacy JSON.'
+    behavior: 'Encrypted input prompts for passphrase and validates backup; plain JSON requires an explicit warning confirmation and has no audio.'
+    must_preserve: true
+  - source_loc: 'src/app/app.ts:955'
+    condition: 'Import mode is replace versus append.'
+    behavior: 'Replace requires confirmation; append merges IDs and asks how to resolve differing records with the same ID.'
+    must_preserve: true
+  - source_loc: 'src/app/app.ts:1175'
+    condition: 'An event is edited rather than newly created.'
+    behavior: 'Prevents editing during recording; captures a previous snapshot and non-empty correction reason before save.'
+    must_preserve: true
+  - source_loc: 'src/app/app.ts:1468'
+    condition: 'No selected event exists or recording is active.'
+    behavior: 'Recording/attachment cannot proceed without a selected saved event; controls reject incompatible recording transitions.'
+    must_preserve: true
+  - source_loc: 'src/app/app.ts:1847'
+    condition: 'Async response belongs to a prior session or audio selection.'
+    behavior: 'Revision/request IDs prevent stale reads from repopulating a cleared or newly selected diary.'
+    must_preserve: true
+error_paths:
+  - source_loc: 'src/app/app.ts:682'
+    trigger: 'Vault setup/unlock fails or local diary records fail validation.'
+    outcome: 'Vault is locked, private UI state is cleared, credentials are cleared and a user-visible error is shown.'
+    contract: 'Local data is not intentionally overwritten by an unreadable record.'
+    must_preserve: true
+  - source_loc: 'src/app/app.ts:923'
+    trigger: 'Backup parse/decrypt/validation or import persistence fails.'
+    outcome: 'Import status or storage error is shown; invalid/conflicting input is not silently applied.'
+    contract: 'Existing import format and explicit replace/append semantics.'
+    must_preserve: true
+  - source_loc: 'src/app/services/neon-diary.service.ts:12'
+    trigger: 'Neon Data API returns an error or event payload does not match the row ID/schema.'
+    outcome: 'A load/save error is raised and the UI presents the failure.'
+    contract: 'No claim of remote atomicity; provider response details are NOT VERIFIED.'
+    must_preserve: true
+  - source_loc: 'src/app/services/neon-audio.repository.ts:25'
+    trigger: 'Object upload/download/delete and SQL metadata do not both complete.'
+    outcome: 'The service reports the partial state where known; a later metadata/cleanup failure may leave storage divergence.'
+    contract: 'Database and object storage do not share an atomic transaction.'
+    must_preserve: true
+concurrency:
+  model: async
+  tx_boundary:
+    source_loc: 'src/app/services/noise-event.repository.ts:74'
+    scope: 'Local saveAllWithAudio prepares encrypted records, then writes event and audio stores in one IndexedDB readwrite transaction; ordinary event saves transact on the event store. Neon SQL/Object Storage operations are separate sequential calls and are not atomic together.'
+    isolation: 'IndexedDB transaction scope; no stronger cross-service isolation is established.'
+    must_preserve: true

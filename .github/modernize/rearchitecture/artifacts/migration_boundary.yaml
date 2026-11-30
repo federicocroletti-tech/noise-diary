@@ -1,0 +1,69 @@
+user_intent:
+  raw_request: 'Continue the staged enterprise roadmap in the existing Angular/TypeScript application, preserving existing data and interfaces; do not rewrite history or replace the stack.'
+  inferred_acceptance:
+    - 'Keep the deployed Angular application and current /, /guida, /mappa, and configured audio Function boundaries available.'
+    - 'Add the roadmap incrementally and preserve IndexedDB, legacy JSON, encrypted backup v1, Neon SQL/auth/API, and audio contracts.'
+    - 'Do not introduce a clean-removal requirement or automatic local/cloud transfer.'
+  cleanup_required: false
+strategy: phased
+runtime_reachable:
+  - src/main.ts
+  - src/app/app.config.ts
+  - src/app/app.routes.ts
+  - src/app/app.ts
+  - src/app/app.html
+  - src/app/app.scss
+  - src/app/user-guide/user-guide.ts
+  - src/app/floor-map/session.guard.ts
+  - src/app/floor-map/floor-map.ts
+  - src/app/floor-map/map-context.service.ts
+  - src/app/domain/noise-event.model.ts
+  - src/app/services/noise-storage.service.ts
+  - src/app/services/noise-event.repository.ts
+  - src/app/services/local-profile.service.ts
+  - src/app/services/local-vault.service.ts
+  - src/app/services/local-backup.service.ts
+  - src/app/services/neon-auth.service.ts
+  - src/app/services/neon-diary.service.ts
+  - src/app/services/neon-audio.repository.ts
+  - src/app/audio/audio-recording.service.ts
+  - src/app/audio/audio-clip.repository.ts
+  - src/app/floor-map/plan-store.ts
+  - functions/diary-audio/index.ts
+  - database/migrations/001_user_diaries.sql
+must_rewrite:
+  - path: src/app/app.ts
+    reason: "The next shell increment must evolve the current root component's navigation and shell state while extracting concerns incrementally; it remains runtime-reachable."
+  - path: src/app/app.html
+    reason: 'The requested shell/navigation cannot be added without updating the current root template.'
+  - path: src/app/app.scss
+    reason: 'The requested shell/design-system presentation must be integrated with the existing root styles.'
+  - path: src/app/app.routes.ts
+    reason: 'Existing routes must remain routable as the shell grows; later roadmap pages will be added through this route table.'
+copy_as_is:
+  - path: src/main.ts
+    reason: 'Current standalone bootstrap is already the runtime entry and need not change for the shell increment.'
+  - path: src/app/app.config.ts
+    reason: 'Hash routing and service-worker registration are existing runtime contracts, unrelated to shell content.'
+  - path: src/app/services/noise-event.repository.ts
+    reason: 'Keep IndexedDB v2 stores and legacy encrypted-record compatibility unchanged during shell work.'
+  - path: src/app/services/local-backup.service.ts
+    reason: 'Keep encrypted envelope/payload v1 unchanged during shell work.'
+  - path: src/app/services/neon-diary.service.ts
+    reason: 'Keep the current Neon event API contract unchanged during shell work.'
+  - path: src/app/services/neon-audio.repository.ts
+    reason: 'Keep metadata/object storage workflow unchanged during shell work.'
+  - path: src/app/floor-map/plan-store.ts
+    reason: 'Keep existing plan DB namespace and record schema unchanged until a separately reviewed privacy-safe data migration is planned.'
+legacy_allowed_to_remain:
+  - 'The existing App-centered workflows and services may remain during phased extraction; no clean-removal requirement exists.'
+  - 'The existing /guida and /mappa routes and the configured diary-audio Function contract remain supported.'
+defer_cleanup:
+  - 'Do not delete or rename existing routes, IndexedDB databases/stores, profile namespace, JSON formats, backup v1, SQL tables, Auth configuration, or Function actions as part of the shell increment.'
+  - 'Do not remove existing root-component behavior until its replacement has compatibility tests and an approved cutover.'
+  - 'Resolve the cleartext local floor-plan storage risk before adding sharing or export; avoid destructive/in-place database changes.'
+full_rewrite_reason: null
+implementation_rule: >
+  Implementation scope for the initial shell increment is must_rewrite only.
+  source_anchors and runtime_reachable describe evidence/reachability, not rewrite targets.
+  Later roadmap steps must add their own bounded migration scope and compatibility tests.

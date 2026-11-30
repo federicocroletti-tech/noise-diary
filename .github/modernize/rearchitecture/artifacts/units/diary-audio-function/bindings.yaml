@@ -1,0 +1,63 @@
+unit: diary-audio-function
+bindings:
+  - type: listener
+    name: 'Default fetch handler'
+    source_loc: 'functions/diary-audio/index.ts:92'
+    target: 'fetch(request: Request): Promise<Response>'
+    must_appear_in_target: true
+    notes: 'Neon Function HTTP entrypoint; only OPTIONS and POST behavior are accepted.'
+  - type: di-registration
+    name: 'JWT verification with remote JWK set'
+    source_loc: 'functions/diary-audio/index.ts:35'
+    target: 'jose createRemoteJWKSet / jwtVerify'
+    must_appear_in_target: true
+    notes: 'Issuer and JWKS endpoint are supplied by runtime environment.'
+  - type: di-registration
+    name: 'S3-compatible signed storage client'
+    source_loc: 'functions/diary-audio/index.ts:22'
+    target: 'AwsClient/AwsV4Signer'
+    must_appear_in_target: true
+    notes: 'Credentials are read only in server runtime; never copy values into source or artifacts.'
+runtime_config:
+  - key: 'AWS_ENDPOINT_URL_S3'
+    source_loc: 'functions/diary-audio/index.ts:27'
+    source: env
+    default_value: 'required; none'
+    must_appear_in_target: true
+    notes: 'S3-compatible storage endpoint.'
+  - key: 'AWS_REGION'
+    source_loc: 'functions/diary-audio/index.ts:28'
+    source: env
+    default_value: 'required; none'
+    must_appear_in_target: true
+    notes: 'Signing region.'
+  - key: 'AWS_ACCESS_KEY_ID'
+    source_loc: 'functions/diary-audio/index.ts:29'
+    source: env
+    default_value: 'required; none'
+    must_appear_in_target: true
+    notes: 'Sensitive server-side credential; value deliberately not recorded.'
+  - key: 'AWS_SECRET_ACCESS_KEY'
+    source_loc: 'functions/diary-audio/index.ts:30'
+    source: env
+    default_value: 'required; none'
+    must_appear_in_target: true
+    notes: 'Sensitive server-side credential; value deliberately not recorded.'
+  - key: 'AWS_SESSION_TOKEN'
+    source_loc: 'functions/diary-audio/index.ts:31'
+    source: env
+    default_value: 'optional'
+    must_appear_in_target: true
+    notes: 'Optional temporary storage credential.'
+  - key: 'NEON_AUTH_JWKS_URL'
+    source_loc: 'functions/diary-audio/index.ts:35'
+    source: env
+    default_value: 'required; none'
+    must_appear_in_target: true
+    notes: 'Remote key-set URL used for JWT verification.'
+  - key: 'NEON_AUTH_BASE_URL'
+    source_loc: 'functions/diary-audio/index.ts:36'
+    source: env
+    default_value: 'required; none'
+    must_appear_in_target: true
+    notes: 'Issuer origin used for JWT verification.'

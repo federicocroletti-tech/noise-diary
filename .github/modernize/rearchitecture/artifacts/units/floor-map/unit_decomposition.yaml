@@ -1,0 +1,15 @@
+unit: floor-map
+commit: false
+candidate_splits:
+  - id: 'src/app/floor-map/floor-map.ts:157-210'
+    drivers: [concern_split, execution_model_split]
+    rationale: 'Plan restoration, PDF parsing, room-image extraction and persistence are asynchronous file operations separate from event point editing.'
+    source_slice:
+      file: src/app/floor-map/floor-map.ts
+      lines: [157, 210]
+  - id: 'src/app/floor-map/floor-map.ts:211-256'
+    drivers: [concern_split, data_ownership_split]
+    rationale: 'Map filtering, normalized marker placement and event persistence depend on diary-owned data rather than plan-file ownership.'
+    source_slice:
+      file: src/app/floor-map/floor-map.ts
+      lines: [211, 256]

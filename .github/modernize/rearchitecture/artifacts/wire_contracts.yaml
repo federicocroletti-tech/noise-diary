@@ -1,0 +1,119 @@
+contracts:
+  - name: neon-diary-events-table
+    unit: diary-home
+    type: sql
+    stability: frozen
+    source_loc: 'database/migrations/001_user_diaries.sql:1'
+    contract:
+      method: 'Neon Data API select/upsert/delete'
+      path: 'public.diary_events'
+      request: '{id:text, payload:jsonb}; authenticated owner assigned by auth.user_id(); upsert conflict key user_id,id'
+      response: 'Rows {id, payload}; payload must pass isNoiseEvent and payload.id must equal row id'
+      error: 'Data API error is surfaced as diary load/save/delete failure; live response shape NOT VERIFIED'
+      auth: 'Neon Auth JWT supplied to Neon Data API; RLS compares user_id to auth.user_id()'
+    target_contract:
+      method: 'Keep public.diary_events columns, composite key (user_id,id), JSON event payload, owner RLS, and SDK select/upsert/delete semantics.'
+      notes: 'No table rename or JSON envelope change is implied by the enterprise roadmap; changes require an additive compatibility migration.'
+    semantic_divergence: []
+
+  - name: neon-audio-metadata-table
+    unit: diary-home
+    type: sql
+    stability: frozen
+    source_loc: 'database/migrations/001_user_diaries.sql:9'
+    contract:
+      method: 'Neon Data API select/upsert/delete'
+      path: 'public.diary_audio_clips'
+      request: '{id:text, event_id:text, payload:jsonb}; conflict key user_id,id'
+      response: 'Rows {id, event_id, payload}; payload metadata must validate and agree with row id/event_id'
+      error: 'Metadata operations may succeed/fail independently from object storage; partial failures are reported'
+      auth: 'Neon Auth JWT and owner RLS; composite FK (user_id,event_id) references diary_events(user_id,id)'
+    target_contract:
+      method: 'Preserve owner-scoped table keys, event relationship, JSON metadata shape, RLS policy, and client validation.'
+      notes: 'Audio bytes remain a separate object-store contract; SQL FK cascade does not itself establish object deletion.'
+    semantic_divergence: []
+
+  - name: neon-auth-sdk
+    unit: diary-home
+    type: sdk
+    stability: must_preserve
+    source_loc: 'src/app/services/neon-auth.service.ts:54'
+    contract:
+      method: 'NeonAuthService signUp/signIn/signOut/verifyEmail/requestPasswordReset/resetPassword/getCurrentUser/getAccessToken'
+      path: 'Neon Auth SDK'
+      request: 'Email/password and email OTP; token retrieval for Data API/Function calls'
+      response: 'AccountUser {id,email,name,emailVerified}, operation completion, or access token'
+      error: 'Provider errors surfaced as Error messages; missing JWT rejected before protected audio call'
+      auth: 'Neon Auth managed email/password session and bearer JWT'
+    target_contract:
+      method: 'Retain the existing Neon Auth SDK boundary and account/local mode separation for incremental UI refactors.'
+      notes: 'No remote session configuration, SMTP behavior, identity, or provider availability is certified by static source.'
+    semantic_divergence: []
+
+  - name: diary-audio-function-actions
+    unit: diary-audio-function
+    type: rest
+    stability: frozen
+    source_loc: 'functions/diary-audio/index.ts:93'
+    contract:
+      method: 'POST'
+      path: 'Configured Neon Function endpoint'
+      request: "Bearer JWT; JSON {action:'upload'|'download'|'delete', clipId:string}; upload additionally {mimeType:'audio/*', sizeBytes:integer 1..50 MiB}"
+      response: 'Upload/download: {url:string} with short-lived signed URL; delete: {success:true}; errors: {error:string}'
+      error: '403 unsupported Origin; 401 missing/invalid JWT; 400 invalid JSON/body/action/metadata; 405 non-POST; 500 storage/configuration operation failure'
+      auth: 'JWT verified against remote JWKS and expected issuer; object key is encoded JWT sub plus validated clipId'
+    target_contract:
+      method: 'Preserve POST JSON action names, bearer JWT verification, owner-prefixed object key, status/error behavior, and response fields.'
+      notes: 'Function base URL is deployment-configured; deployed behavior and CORS policy remain NOT VERIFIED.'
+    semantic_divergence: []
+
+  - name: signed-audio-object-operations
+    unit: diary-home
+    type: file
+    stability: must_preserve
+    source_loc: 'src/app/services/neon-audio.repository.ts:25'
+    contract:
+      method: 'Signed PUT for upload; signed GET for download; authenticated Function action for delete'
+      path: 'Private Object Storage bucket key scoped to authenticated user and clip ID'
+      request: 'Upload sends Blob with Content-Type matching validated audio MIME; Function URL expires after 300 seconds'
+      response: 'Downloaded Blob must match declared size and SHA-256 metadata before use'
+      error: 'Signed URL errors, HTTP failures, size mismatch, or hash mismatch stop the operation; SQL and object writes are not atomic'
+      auth: 'Short-lived signed URL is obtained through a JWT-authenticated Function request'
+    target_contract:
+      method: 'Keep private object storage, signed short-lived URL boundary, content metadata checks, and explicit partial-failure messaging.'
+      notes: 'SHA-256 demonstrates byte equality only; it is not evidence of origin/authenticity.'
+    semantic_divergence: []
+
+  - name: encrypted-backup-v1-file
+    unit: diary-home
+    type: file
+    stability: frozen
+    source_loc: 'src/app/services/local-backup.service.ts:18'
+    contract:
+      method: 'JSON encrypted envelope import/export'
+      path: 'User-selected .ndbackup file'
+      request: 'Envelope noise-diary-encrypted-backup v1 decrypts to noise-diary-case-data v1 with exportedAt, events[], audioClips[]; clips include metadata and Base64 data'
+      response: 'Validated event and audio arrays; audio hashes/length/relationships checked before import'
+      error: 'Invalid envelope, password, event/clip IDs, relationship, size, Base64 or hash rejects import without claiming atomic cloud rollback'
+      auth: 'User-provided backup password/passphrase; account export uses a portable backup key rather than local vault credentials'
+    target_contract:
+      method: 'Continue to read/write the current encrypted envelope and payload version 1 without silent format change.'
+      notes: 'Legacy plain JSON import remains warning-gated and current plain-text export remains absent.'
+    semantic_divergence: []
+
+  - name: angular-route-contract
+    unit: global
+    type: file
+    stability: must_preserve
+    source_loc: 'src/app/app.routes.ts:4'
+    contract:
+      method: 'Angular hash routes'
+      path: '/, /guida, /mappa'
+      request: 'Browser navigation; /mappa uses sessionGuard; /guida is public'
+      response: 'Lazy standalone UserGuide/FloorMap components and root App shell'
+      error: 'Closed /mappa session redirects to /'
+      auth: 'Floor map requires an open account/local diary session; guide has no auth guard'
+    target_contract:
+      method: 'Preserve the existing route URLs, public guide reachability, and map session guard as the shell/nav changes.'
+      notes: 'Additional roadmap routes are future design/implementation scope and are not present today.'
+    semantic_divergence: []

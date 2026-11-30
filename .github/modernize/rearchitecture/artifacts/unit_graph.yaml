@@ -1,0 +1,74 @@
+units:
+  - name: diary-home
+    trigger: route
+    trigger_detail: 'Angular root route /; App bootstrapped by src/main.ts. Account/local access, event list/form/detail, import/export, and audio are component states, not distinct routes.'
+    source_anchors:
+      - path: src/main.ts
+        line: 1
+      - path: src/app/app.ts
+        line: 141
+    exported_signature: []
+    dynamic_entrypoints: []
+    depends_on:
+      - unit: diary-audio-function
+        via: 'NeonAudioRepository POST action requests for signed object operations'
+    shared_refs:
+      - module: angular-route-table
+        used_fields: [routes, path, loadComponent, canActivate]
+      - module: noise-event-contract
+        used_fields:
+          [
+            NoiseEvent,
+            NoiseEventDraft,
+            NoiseEventCorrection,
+            NoiseEventType,
+            PerceivedEffect,
+            EVENT_STATUSES,
+            CONTINUITY_TYPES,
+            PERCEIVED_EFFECTS,
+          ]
+      - module: map-context
+        used_fields: [events, sessionState, placeEvent]
+
+  - name: user-guide
+    trigger: route
+    trigger_detail: 'Hash route /guida; lazy-loaded standalone UserGuide component.'
+    source_anchors:
+      - path: src/app/user-guide/user-guide.ts
+        line: 20
+    exported_signature: []
+    dynamic_entrypoints: []
+    depends_on: []
+    shared_refs:
+      - module: angular-route-table
+        used_fields: [routes, path, loadComponent]
+
+  - name: floor-map
+    trigger: route
+    trigger_detail: 'Hash route /mappa; sessionGuard resolves loading state and redirects closed sessions to /.'
+    source_anchors:
+      - path: src/app/floor-map/floor-map.ts
+        line: 127
+    exported_signature: []
+    dynamic_entrypoints: []
+    depends_on:
+      - unit: diary-home
+        via: 'MapContext events/sessionState plus placeEvent callback supplied by App'
+    shared_refs:
+      - module: angular-route-table
+        used_fields: [routes, path, loadComponent, canActivate]
+      - module: noise-event-contract
+        used_fields: [NoiseEvent]
+      - module: map-context
+        used_fields: [events, sessionState, placeEvent]
+
+  - name: diary-audio-function
+    trigger: api
+    trigger_detail: 'Configured Neon Function fetch endpoint: OPTIONS preflight; POST JSON action upload|download|delete; other methods return 405.'
+    source_anchors:
+      - path: functions/diary-audio/index.ts
+        line: 92
+    exported_signature: []
+    dynamic_entrypoints: []
+    depends_on: []
+    shared_refs: []

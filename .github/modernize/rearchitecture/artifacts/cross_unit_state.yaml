@@ -1,0 +1,15 @@
+flows:
+  - name: root-diary-to-map-session-and-event-context
+    medium: framework-context
+    key: 'MapContext.events, MapContext.sessionState, MapContext.placeEvent'
+    writer:
+      unit: diary-home
+      source_loc: 'src/app/app.ts:336'
+    reader:
+      unit: floor-map
+      source_loc: 'src/app/floor-map/floor-map.ts:127'
+    pairing: matched
+    must_preserve: true
+    must_confirm: null
+    verification_hint: 'With synthetic local and account sessions, verify /mappa is available only while the matching diary session is open, renders the matching events, and place/clear actions persist to the active store.'
+    notes: 'App effects publish the events/session state and installs the placeEvent callback; map consumes signals through MapContext. Session switch/lock must invalidate private state and route away.'

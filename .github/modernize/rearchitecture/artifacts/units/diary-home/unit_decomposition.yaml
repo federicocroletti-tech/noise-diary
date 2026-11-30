@@ -1,0 +1,27 @@
+unit: diary-home
+commit: false
+candidate_splits:
+  - id: 'src/app/app.ts:372-588'
+    drivers: [concern_split, lifecycle_split]
+    rationale: 'Account authentication, local-mode switching, and session teardown are mixed into the same route component as event workflows.'
+    source_slice:
+      file: src/app/app.ts
+      lines: [372, 588]
+  - id: 'src/app/app.ts:639-922'
+    drivers: [concern_split, data_ownership_split]
+    rationale: 'Profile/vault lifecycle, recovery, locking, and destructive deletion form a distinct local-privacy boundary.'
+    source_slice:
+      file: src/app/app.ts
+      lines: [639, 922]
+  - id: 'src/app/app.ts:923-1145'
+    drivers: [concern_split, execution_model_split]
+    rationale: 'Backup parsing, user conflict resolution, and persistence span UI, local services, and account cloud operations.'
+    source_slice:
+      file: src/app/app.ts
+      lines: [923, 1145]
+  - id: 'src/app/app.ts:1316-1710'
+    drivers: [concern_split, lifecycle_split]
+    rationale: 'Event capture/edit, audio lifecycle, and export interactions share component state but have distinct user flows and side effects.'
+    source_slice:
+      file: src/app/app.ts
+      lines: [1316, 1710]

@@ -1,0 +1,39 @@
+unit: diary-home
+bindings:
+  - type: route-declaration
+    name: 'Angular root / route and App bootstrap'
+    source_loc: 'src/app/app.routes.ts:16'
+    target: 'App'
+    must_appear_in_target: true
+    notes: 'The root route is hash-based; App is bootstrapped at src/main.ts and owns current account/local/list/form/detail states.'
+  - type: di-registration
+    name: 'Angular providedIn: root services and App constructor injection'
+    source_loc: 'src/app/app.ts:324'
+    target: 'NoiseStorageService, LocalProfileService, LocalVaultService, NeonAuthService, NeonDiaryService, NeonAudioRepository, LocalBackupService, audio services'
+    must_appear_in_target: true
+    notes: 'Existing browser client uses Angular standalone components and injectables.'
+  - type: route-declaration
+    name: 'Hash route location and scroll restoration'
+    source_loc: 'src/app/app.config.ts:1'
+    target: 'provideRouter(routes, withHashLocation(), withInMemoryScrolling(...))'
+    must_appear_in_target: true
+    notes: 'Preserve existing URL strategy while adding shell navigation.'
+runtime_config:
+  - key: 'NEON_AUTH_URL'
+    source_loc: 'src/app/services/neon-config.ts:1'
+    source: code
+    default_value: 'declared public client URL'
+    must_appear_in_target: true
+    notes: 'Static source configuration only; deployed identity/provider health NOT VERIFIED.'
+  - key: 'NEON_DATA_API_URL'
+    source_loc: 'src/app/services/neon-config.ts:3'
+    source: code
+    default_value: 'declared public client URL'
+    must_appear_in_target: true
+    notes: 'Neon client obtains JWT from Neon Auth. Preserve the client/data boundary; do not treat the endpoint as live evidence.'
+  - key: 'NEON_AUDIO_FUNCTION_URL'
+    source_loc: 'src/app/services/neon-config.ts:5'
+    source: code
+    default_value: 'declared public Function URL'
+    must_appear_in_target: true
+    notes: 'The browser contacts the Function with bearer JWT; URL does not contain signing credentials.'
