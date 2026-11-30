@@ -35,6 +35,27 @@ export const PERCEIVED_EFFECTS = [
 ] as const;
 export type PerceivedEffect = (typeof PERCEIVED_EFFECTS)[number];
 
+export const DATA_PROVENANCE_CLASSES = [
+  'USER_DECLARED',
+  'DEVICE_METADATA',
+  'ORIGINAL_FILE',
+  'SYSTEM_CALCULATED',
+  'EXTERNAL_SOURCE',
+  'AI_HYPOTHESIS',
+  'PROFESSIONAL_ASSESSMENT',
+  'UNAVAILABLE',
+  'NOT_VERIFIED',
+] as const;
+export type DataProvenanceClass = (typeof DATA_PROVENANCE_CLASSES)[number];
+
+export interface ProvenanceRecord {
+  field: string;
+  classification: DataProvenanceClass;
+  source?: string;
+  recordedAt: string;
+  note?: string;
+}
+
 export interface FrequencyBand {
   label: string;
   amplitude: number;
@@ -148,6 +169,7 @@ export interface NoiseEvent {
   backgroundRecordingId?: string;
   deletedAt?: string;
   correctionHistory?: NoiseEventCorrection[];
+  provenance?: ProvenanceRecord[];
 }
 
 export interface NoiseEventDraft {
@@ -198,6 +220,23 @@ function isCorrectionHistory(value: unknown): value is NoiseEventCorrection[] {
         return false;
       }
     })
+  );
+}
+
+function isProvenanceRecord(value: unknown): value is ProvenanceRecord {
+  if (value === null || typeof value !== 'object') {
+    return false;
+  }
+  const record = value as Record<string, unknown>;
+  return (
+    typeof record['field'] === 'string' &&
+    record['field'].length > 0 &&
+    typeof record['classification'] === 'string' &&
+    DATA_PROVENANCE_CLASSES.includes(record['classification'] as DataProvenanceClass) &&
+    (record['source'] === undefined || typeof record['source'] === 'string') &&
+    typeof record['recordedAt'] === 'string' &&
+    Number.isFinite(Date.parse(record['recordedAt'])) &&
+    (record['note'] === undefined || typeof record['note'] === 'string')
   );
 }
 
@@ -257,6 +296,8 @@ export function isNoiseEvent(value: unknown): value is NoiseEvent {
     (event.backgroundRecordingId === undefined || typeof event.backgroundRecordingId === 'string') &&
     (event.deletedAt === undefined ||
       (typeof event.deletedAt === 'string' && Number.isFinite(Date.parse(event.deletedAt)))) &&
-    (event.correctionHistory === undefined || isCorrectionHistory(event.correctionHistory))
+    (event.correctionHistory === undefined || isCorrectionHistory(event.correctionHistory)) &&
+    (event.provenance === undefined ||
+      (Array.isArray(event.provenance) && event.provenance.every(isProvenanceRecord)))
   );
 }
