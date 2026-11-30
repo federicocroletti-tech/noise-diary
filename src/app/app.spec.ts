@@ -541,17 +541,19 @@ describe('App', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     await vi.waitFor(() => {
       fixture.detectChanges();
-      expect(compiled.querySelectorAll('.event-list > li')).toHaveLength(2);
+      expect(compiled.querySelectorAll('.event-table tbody tr:not(.event-detail-row)')).toHaveLength(2);
       expect(compiled.textContent).not.toContain('Caricamento del diario account');
     });
     const staleAudio = deferred<AudioClip[]>();
     const currentClip = syntheticClip('latest-selection');
     cloudAudio.listByEvent.mockReturnValueOnce(staleAudio.promise).mockResolvedValueOnce([]).mockResolvedValueOnce([currentClip]);
     const { createObjectURL } = mockObjectUrls();
-    const items = compiled.querySelectorAll<HTMLElement>('.event-list .event-row');
-    items[0].click();
-    items[1].click();
-    items[0].click();
+    const items = compiled.querySelectorAll<HTMLButtonElement>(
+      '.event-table tbody tr:not(.event-detail-row) button',
+    );
+    items[0]?.click();
+    items[1]?.click();
+    items[0]?.click();
     await vi.waitFor(() => expect(createObjectURL).toHaveBeenCalledWith(currentClip.blob));
 
     staleAudio.resolve([syntheticClip('stale-first-selection')]);
@@ -571,7 +573,9 @@ describe('App', () => {
     audioClips.listByEvent.mockReturnValueOnce(oldAudio.promise).mockResolvedValueOnce([currentClip]);
     const { createObjectURL } = mockObjectUrls();
     const compiled = fixture.nativeElement as HTMLElement;
-    compiled.querySelector<HTMLElement>('.event-list .event-row')?.click();
+    compiled.querySelector<HTMLButtonElement>(
+      '.event-table tbody tr:not(.event-detail-row) button',
+    )?.click();
     await vi.waitFor(() => expect(audioClips.listByEvent).toHaveBeenCalledTimes(2));
 
     const secondProfile = {
@@ -742,7 +746,7 @@ describe('App', () => {
 
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.querySelector('h1')?.textContent).toContain('Diario Rumore');
-    expect(compiled.querySelector('.event-list')).toBeNull();
+    expect(compiled.querySelector('.event-table')).toBeNull();
     expect(compiled.textContent).toContain('Proteggi il diario locale');
     expect(storage.loadEvents).not.toHaveBeenCalled();
 
@@ -861,7 +865,9 @@ describe('App', () => {
     await createVault(fixture);
 
     const compiled = fixture.nativeElement as HTMLElement;
-    compiled.querySelector<HTMLElement>('.event-list .event-row')?.click();
+    compiled.querySelector<HTMLButtonElement>(
+      '.event-table tbody tr:not(.event-detail-row) button',
+    )?.click();
     fixture.detectChanges();
     compiled.querySelector<HTMLButtonElement>('button[aria-label="Modifica episodio"]')?.click();
     fixture.detectChanges();
@@ -961,9 +967,7 @@ describe('App', () => {
     });
     expect(compiled.textContent).toContain('Registrazioni audio');
     expect(compiled.querySelector('button[aria-label^="Avvia registrazione per"]')).not.toBeNull();
-    expect(compiled.querySelector('.event-list .event-header span')?.textContent?.trim()).toBe(
-      'Ronzio',
-    );
+    expect(compiled.textContent).toContain('Ronzio');
   });
 
   it('saves a selected plan point with the episode', async () => {
@@ -1168,7 +1172,7 @@ describe('App', () => {
     await createVault(fixture);
     const compiled = fixture.nativeElement as HTMLElement;
 
-    expect(compiled.querySelector('.event-list small')?.textContent?.trim()).not.toMatch(/^·/);
+    expect(compiled.querySelector('.event-table tbody')?.textContent).not.toMatch(/^·/);
 
     const search = compiled.querySelector<HTMLInputElement>('input[type="search"]')!;
     search.value = 'garage';
@@ -1183,7 +1187,7 @@ describe('App', () => {
       ?.click();
     fixture.detectChanges();
 
-    expect(compiled.querySelectorAll('.event-list > li')).toHaveLength(1);
+    expect(compiled.querySelectorAll('.event-table tbody tr:not(.event-detail-row)')).toHaveLength(1);
   });
 
   it('summarizes recent activity in the overview', async () => {

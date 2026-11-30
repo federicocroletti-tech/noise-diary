@@ -91,7 +91,7 @@ test.describe('Layout e stili di base', () => {
     expect(await gapToRightEdge()).toBeLessThan(2);
 
     await createEpisode(page, { location: 'Cucina' });
-    await page.locator('.event-list li').first().click();
+    await page.locator('.event-table tbody tr:not(.event-detail-row) button').first().click();
     await expect(page.locator('.detail-panel')).toBeVisible();
     expect(await gapToRightEdge()).toBeLessThan(2);
   });

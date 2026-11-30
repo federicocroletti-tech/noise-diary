@@ -49,30 +49,30 @@ test.describe('Verifica funzionale con dati sintetici', () => {
       description: 'Descrizione di prova.',
     });
 
-    let item = page.locator('.event-list li').filter({ hasText: 'Luogo sintetico da correggere' });
-    await item.click();
-    await item.locator('.detail-panel').getByRole('button', { name: 'Modifica episodio' }).click();
+    let item = page.locator('.event-table tbody tr:not(.event-detail-row)').filter({ hasText: 'Luogo sintetico da correggere' });
+    await item.getByRole('button').click();
+    await page.locator('.detail-panel').getByRole('button', { name: 'Modifica episodio' }).click();
     const form = page.locator('form.event-form');
     await form.getByLabel('Luogo').fill('Luogo sintetico corretto');
     await form.locator('textarea').last().fill('Correzione di prova, senza dati personali.');
     await form.getByRole('button', { name: 'Salva correzione' }).click();
 
-    item = page.locator('.event-list li').filter({ hasText: 'Luogo sintetico corretto' });
+    item = page.locator('.event-table tbody tr:not(.event-detail-row)').filter({ hasText: 'Luogo sintetico corretto' });
     await expect(item).toBeVisible();
-    await expect(
-      item.locator('.detail-panel').getByText('Luogo sintetico da correggere'),
-    ).toHaveCount(0);
-    await item.getByText('Cronologia delle correzioni').click();
-    await expect(item).toContainText('Correzione di prova, senza dati personali.');
+    await expect(page.locator('.detail-panel').getByText('Luogo sintetico da correggere')).toHaveCount(0);
+    await page.locator('summary').filter({ hasText: 'Cronologia delle correzioni' }).evaluate((element) =>
+      (element as HTMLElement).click(),
+    );
+    await expect(page.locator('.detail-panel')).toContainText('Correzione di prova, senza dati personali.');
 
     await reopenProfile(page);
-    item = page.locator('.event-list li').filter({ hasText: 'Luogo sintetico corretto' });
+    item = page.locator('.event-table tbody tr:not(.event-detail-row)').filter({ hasText: 'Luogo sintetico corretto' });
     await expect(item).toBeVisible();
-    await item.click();
+    await item.getByRole('button', { name: /dettaglio episodio/ }).click();
     page.once('dialog', (dialog) => dialog.accept());
-    await item.locator('.detail-panel').getByRole('button', { name: 'Elimina episodio' }).click();
+    await page.locator('.detail-panel').getByRole('button', { name: 'Elimina episodio' }).click();
     await expect(page.getByText('Nessun episodio nel diario')).toBeVisible();
-    await expect(page.locator('.event-list li')).toHaveCount(0);
+    await expect(page.locator('.event-table tbody tr:not(.event-detail-row)')).toHaveCount(0);
   });
 
   test('cerca, ordina e aggiorna le statistiche del diario', async ({ page }) => {
@@ -97,19 +97,19 @@ test.describe('Verifica funzionale con dati sintetici', () => {
 
     const search = page.getByRole('searchbox', { name: 'Cerca evento' });
     await search.fill('NotaFiltroUnivoca');
-    await expect(page.locator('.event-list li')).toHaveCount(1);
-    await expect(page.locator('.event-list li')).toContainText('Luogo sintetico C');
+    await expect(page.locator('.event-table tbody tr:not(.event-detail-row)')).toHaveCount(1);
+    await expect(page.locator('.event-table tbody tr:not(.event-detail-row)')).toContainText('Luogo sintetico C');
     await search.fill('');
 
     const sort = page.getByRole('combobox', { name: 'Ordina episodi' });
     await sort.selectOption('intensity');
-    await expect(page.locator('.event-list li .event-header strong')).toHaveText([
+    await expect(page.locator('.event-table tbody tr:not(.event-detail-row) td[data-label="Luogo"] strong')).toHaveText([
       'Luogo sintetico C',
       'Luogo sintetico B',
       'Luogo sintetico A',
     ]);
     await sort.selectOption('room');
-    await expect(page.locator('.event-list li .event-header strong')).toHaveText([
+    await expect(page.locator('.event-table tbody tr:not(.event-detail-row) td[data-label="Luogo"] strong')).toHaveText([
       'Luogo sintetico A',
       'Luogo sintetico B',
       'Luogo sintetico C',
@@ -180,7 +180,7 @@ test.describe('Verifica funzionale con dati sintetici', () => {
     await page.getByRole('button', { name: 'Profilo sintetico A', exact: true }).click();
     await page.getByLabel('Password del profilo').fill(LOCAL_PASSWORD);
     await page.getByRole('button', { name: 'Sblocca diario' }).click();
-    const savedEpisode = page.locator('.event-list > li');
+    const savedEpisode = page.locator('.event-table tbody tr:not(.event-detail-row)');
     await expect(savedEpisode).toContainText('Solo nel profilo A');
     await expect(savedEpisode).toHaveCount(1);
   });

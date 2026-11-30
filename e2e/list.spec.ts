@@ -21,6 +21,9 @@ test.describe('Lista episodi', () => {
 
     const search = page.getByRole('searchbox', { name: 'Cerca evento' });
     const sort = page.getByRole('combobox', { name: 'Ordina episodi' });
+    await expect(page.getByRole('table', { name: 'Elenco degli episodi rumorosi' })).toBeVisible();
+    await expect(page.getByRole('columnheader', { name: 'Luogo' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Chiudi dettaglio episodio: Cucina' })).toBeVisible();
     expect((await search.boundingBox())!.width).toBeGreaterThanOrEqual(180);
     const sortFits = await sort.evaluate((element) => {
       const select = element as HTMLSelectElement;
@@ -44,6 +47,6 @@ test.describe('Lista episodi', () => {
     await expect(page.getByText('Nessun episodio nel diario')).toHaveCount(0);
 
     await page.getByRole('button', { name: 'Cancella ricerca' }).click();
-    await expect(page.locator('.event-list > li')).toHaveCount(1);
+    await expect(page.locator('.event-table tbody tr:not(.event-detail-row)')).toHaveCount(1);
   });
 });

@@ -18,23 +18,23 @@ test.describe('Diario locale', () => {
       description: 'Ronzio sintetico per il test.',
     });
 
-    const item = page.locator('.event-list li').filter({ hasText: 'Cucina' });
+    const item = page.locator('.event-table tbody tr:not(.event-detail-row)').filter({ hasText: 'Cucina' });
     await expect(item).toBeVisible();
     await expect(item).toContainText('Ronzio');
     await expect(item).not.toContainText('HUM');
-    await item.click();
+    await item.getByRole('button', { name: 'Chiudi dettaglio episodio: Cucina' }).click();
     await expect(page.getByRole('heading', { name: 'Dettaglio' })).toBeVisible();
     await expect(page.locator('.detail-panel')).toContainText('Ronzio sintetico per il test.');
   });
 
   test('filtra gli episodi con la ricerca', async ({ page }) => {
     await createEpisode(page, { location: 'Cucina' });
-    await expect(page.locator('.event-list > li')).toHaveCount(1);
+    await expect(page.locator('.event-table tbody tr:not(.event-detail-row)')).toHaveCount(1);
     await createEpisode(page, { location: 'Camera da letto' });
-    await expect(page.locator('.event-list > li')).toHaveCount(2);
+    await expect(page.locator('.event-table tbody tr:not(.event-detail-row)')).toHaveCount(2);
 
     await page.getByRole('searchbox', { name: 'Cerca evento' }).fill('camera');
-    await expect(page.locator('.event-list > li')).toHaveCount(1);
-    await expect(page.locator('.event-list > li')).toContainText('Camera da letto');
+    await expect(page.locator('.event-table tbody tr:not(.event-detail-row)')).toHaveCount(1);
+    await expect(page.locator('.event-table tbody tr:not(.event-detail-row)')).toContainText('Camera da letto');
   });
 });

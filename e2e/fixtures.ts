@@ -42,5 +42,7 @@ export async function createEpisode(page: Page, episode: EpisodeInput): Promise<
     await form.getByLabel('Descrizione').fill(episode.description);
   }
   await form.getByRole('button', { name: 'Salva evento' }).click();
-  await expect(page.locator('.event-list li').filter({ hasText: episode.location })).toBeVisible();
+  await expect(
+    page.locator('.event-table tbody tr:not(.event-detail-row)').filter({ hasText: episode.location }),
+  ).toBeVisible();
 }

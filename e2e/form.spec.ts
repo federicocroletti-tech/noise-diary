@@ -31,7 +31,7 @@ test.describe('Modulo episodio', () => {
     await form.getByRole('combobox', { name: 'Porta', exact: true }).selectOption('Socchiusa');
     await form.getByRole('button', { name: 'Salva evento' }).click();
 
-    const episode = page.locator('.event-list li').filter({ hasText: 'Cucina' });
+    const episode = page.locator('.event-table tbody tr:not(.event-detail-row)').filter({ hasText: 'Cucina' });
     await expect(episode).toBeVisible();
     await episode.click();
     const detail = page.locator('.detail-panel');

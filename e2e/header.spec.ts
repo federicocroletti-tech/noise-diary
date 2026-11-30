@@ -141,7 +141,7 @@ test.describe('Intestazione', () => {
     );
     await form.getByRole('button', { name: 'Salva evento' }).click();
     await expect(
-      page.locator('.event-list li').filter({ hasText: 'Luogo sintetico da conservare' }),
+      page.locator('.event-table tbody tr:not(.event-detail-row)').filter({ hasText: 'Luogo sintetico da conservare' }),
     ).toBeVisible();
   });
 });

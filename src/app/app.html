@@ -1078,39 +1078,90 @@
             <option value="intensity">Intensità</option>
             <option value="room">Stanza</option>
           </select>
+          <label class="date-filter">
+            <span>Dal</span>
+            <input
+              type="date"
+              [value]="dateFrom()"
+              (input)="dateFrom.set($any($event.target).value)"
+              aria-label="Mostra eventi dal"
+            />
+          </label>
+          <label class="date-filter">
+            <span>Al</span>
+            <input
+              type="date"
+              [value]="dateTo()"
+              (input)="dateTo.set($any($event.target).value)"
+              aria-label="Mostra eventi fino al"
+            />
+          </label>
+          <button
+            *ngIf="dateFrom() || dateTo()"
+            type="button"
+            class="secondary"
+            (click)="dateFrom.set(''); dateTo.set('')"
+          >
+            Azzera date
+          </button>
         </div>
 
-        <ul class="event-list" *ngIf="filteredEvents().length; else emptyState">
-          <li
-            *ngFor="let event of filteredEvents()"
-            [class.active]="event.id === selectedEvent()?.id"
-          >
-            <div
-              class="event-row"
-              role="button"
-              tabindex="0"
-              [attr.aria-expanded]="event.id === selectedEvent()?.id"
-              [attr.aria-label]="'Seleziona episodio: ' + event.locationLabel"
-              (click)="selectEvent(event.id)"
-              (keydown)="onEventItemKeydown($event, event.id)"
-            >
-              <div class="event-header">
-                <strong>{{ event.locationLabel }}</strong>
-                <span>{{ labelFor(event.eventType) }}</span>
-              </div>
-              <small
-                >{{ event.room ? event.room + ' · ' : ''
-                }}{{ event.startedAt | date: 'dd MMM yyyy, HH:mm' }}</small
-              >
-              <p>{{ event.description || 'Nessuna descrizione inserita.' }}</p>
-            </div>
-            <ng-container
-              *ngIf="event.id === selectedEvent()?.id"
-              [ngTemplateOutlet]="detailTpl"
-              [ngTemplateOutletContext]="{ $implicit: event }"
-            ></ng-container>
-          </li>
-        </ul>
+        <div class="event-table-wrap" *ngIf="filteredEvents().length; else emptyState">
+          <table class="event-table">
+            <caption class="visually-hidden">Elenco degli episodi rumorosi</caption>
+            <thead>
+              <tr>
+                <th scope="col">Data e ora</th>
+                <th scope="col">Luogo</th>
+                <th scope="col">Stanza</th>
+                <th scope="col">Tipo</th>
+                <th scope="col">Intensità</th>
+                <th scope="col">Stato</th>
+                <th scope="col"><span class="visually-hidden">Azioni</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <ng-container *ngFor="let event of filteredEvents()">
+                <tr
+                  [class.active]="event.id === selectedEvent()?.id"
+                  [attr.aria-selected]="event.id === selectedEvent()?.id"
+                >
+                  <td data-label="Data e ora">{{ event.startedAt | date: 'dd MMM yyyy, HH:mm' }}</td>
+                  <td data-label="Luogo"><strong>{{ event.locationLabel || 'Non indicato' }}</strong></td>
+                  <td data-label="Stanza">{{ event.room || 'Non indicata' }}</td>
+                  <td data-label="Tipo">{{ labelFor(event.eventType) }}</td>
+                  <td data-label="Intensità">
+                    {{ event.perceivedIntensity === null ? 'Non indicata' : event.perceivedIntensity + '/5' }}
+                  </td>
+                  <td data-label="Stato">{{ labelFor(event.status) }}</td>
+                  <td class="event-action">
+                    <button
+                      type="button"
+                      class="secondary"
+                      [attr.aria-expanded]="event.id === selectedEvent()?.id"
+                      [attr.aria-label]="
+                        event.id === selectedEvent()?.id
+                          ? 'Chiudi dettaglio episodio: ' + event.locationLabel
+                          : 'Apri dettaglio episodio: ' + event.locationLabel
+                      "
+                      (click)="selectEvent(event.id)"
+                    >
+                      {{ event.id === selectedEvent()?.id ? 'Chiudi' : 'Apri' }}
+                    </button>
+                  </td>
+                </tr>
+                <tr *ngIf="event.id === selectedEvent()?.id" class="event-detail-row">
+                  <td colspan="7">
+                    <ng-container
+                      [ngTemplateOutlet]="detailTpl"
+                      [ngTemplateOutletContext]="{ $implicit: event }"
+                    ></ng-container>
+                  </td>
+                </tr>
+              </ng-container>
+            </tbody>
+          </table>
+        </div>
 
         <ng-template #emptyState>
           <div class="empty-state" *ngIf="events().length; else emptyDiary">

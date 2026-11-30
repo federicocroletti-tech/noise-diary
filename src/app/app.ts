@@ -191,6 +191,8 @@ export class App implements OnDestroy {
   protected readonly storageError = signal('');
   protected readonly search = signal('');
   protected readonly sortMode = signal<SortMode>('recent');
+  protected readonly dateFrom = signal('');
+  protected readonly dateTo = signal('');
   protected readonly draft = signal<NoiseEventDraft>({ ...EMPTY_DRAFT });
   protected readonly draftPlanPoint = computed<PlanPoint | null>(() => {
     const draft = this.draft();
@@ -239,6 +241,18 @@ export class App implements OnDestroy {
   protected readonly filteredEvents = computed(() => {
     const query = this.search().trim().toLowerCase();
     const sorted = [...this.events()].filter((event) => {
+      if (this.dateFrom()) {
+        const start = new Date(`${this.dateFrom()}T00:00:00`).getTime();
+        if (Date.parse(event.startedAt) < start) {
+          return false;
+        }
+      }
+      if (this.dateTo()) {
+        const end = new Date(`${this.dateTo()}T23:59:59.999`).getTime();
+        if (Date.parse(event.startedAt) > end) {
+          return false;
+        }
+      }
       if (!query) {
         return true;
       }
