@@ -1,0 +1,50 @@
+﻿project:
+  scope_path: "."
+  loc: 111900
+  languages: [TypeScript, JavaScript, JSON, HTML, SCSS, SQL, Markdown, YAML]
+  git: true
+  structure:
+    src: "Angular/Ionic application source"
+    functions: "Cloud/serverless functions"
+    database: "Database assets and schema"
+    e2e: "End-to-end tests"
+    android: "Capacitor Android target"
+    docs: "Project documentation and audit materials"
+    tools: "Developer utilities"
+    public: "Static assets"
+  notes: "Noise Diary (Diario Rumore), Angular 22/TypeScript/Ionic/Capacitor/Neon. LOC is a broad repository-safe rough count; authoritative delegated topology finds one in-scope app module (8,586 effective JS/TS LOC) and one group, so no group checkpoint is needed. User requires sequential, compatibility-preserving enterprise modernization, starting with build/test/lint/E2E stabilization and resolving npm EBUSY without disturbing sensitive data."
+
+assessment:
+  change_type: rewrite
+  rationale: |
+    The request is a progressive, broad rearchitecture of an existing application, not a narrow version bump. Preserve the current Angular 22/TypeScript/Ionic/Capacitor/Neon stack, existing IndexedDB/backup/JSON/SQL/auth/cloud API compatibility, and the canonical name Diario Rumore. Audit/source analysis will be delegated to workers.
+  transformations:
+    - fromStack: "Angular 22 / TypeScript / Ionic / Capacitor / Neon"
+      fromStackVersion: "Angular 22 (as specified by user)"
+      toStack: "Angular 22 / TypeScript / Ionic / Capacitor / Neon"
+      toStackVersion: "Angular 22 (retain existing stack; no replacement authorized)"
+  grouping_needed: true
+  deep_planning: true
+
+progress_sync:
+  run_id: "992bb172-2de8-4bfb-8229-ff2265f37f2a"
+  grouping_mode: none
+  execution_mode: null
+  plan_start_time: "2026-11-30T01:27:01Z"
+  plan_completed_time: null
+  execution_start_time: null
+  execution_completed_time: null
+  validation_start_time: null
+  validation_completed_time: null
+  total_phases: null
+  completed_phases: 1
+  total_modules: 1
+  completed_modules: 0
+  total_tasks: null
+  completed_tasks: 1
+  total_commits: 1
+  build_verified: false
+  test_verified: false
+
+
+
