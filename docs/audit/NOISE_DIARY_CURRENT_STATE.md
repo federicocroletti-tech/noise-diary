@@ -90,11 +90,11 @@ Fonti: [audio-clip.repository.ts](../../src/app/audio/audio-clip.repository.ts),
 
 ## Inventario delle pagine e route
 
-| Route | Obiettivo reale | Stato |
-| --- | --- | --- |
-| `/` | Accesso account, profili locali, creazione/modifica episodi, elenco/dettaglio e backup | Implementata, ma il componente principale concentra responsabilità eterogenee |
-| `/guida` | Guida utente integrata | Implementata e accessibile prima del login |
-| `/mappa` | PDF planimetria, crop locali, punti percepiti e filtro temporale | Implementata parzialmente; separata dagli altri dati solo tramite session guard |
+| Route    | Obiettivo reale                                                                        | Stato                                                                           |
+| -------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `/`      | Accesso account, profili locali, creazione/modifica episodi, elenco/dettaglio e backup | Implementata, ma il componente principale concentra responsabilità eterogenee   |
+| `/guida` | Guida utente integrata                                                                 | Implementata e accessibile prima del login                                      |
+| `/mappa` | PDF planimetria, crop locali, punti percepiti e filtro temporale                       | Implementata parzialmente; separata dagli altri dati solo tramite session guard |
 
 Fonte: [app.routes.ts](../../src/app/app.routes.ts),
 [app.html](../../src/app/app.html),
@@ -213,19 +213,19 @@ di server locale e per il blocco del ripristino delle dipendenze.
 
 ## Problemi critici e prioritizzati
 
-| Priorità | Problema | Evidenza |
-| --- | --- | --- |
-| P0 | Errori intermedi tra PostgreSQL e Object Storage possono lasciare stato parziale o sovrascritture incoerenti | [neon-diary.service.ts](../../src/app/services/neon-diary.service.ts), [neon-audio.repository.ts](../../src/app/services/neon-audio.repository.ts) |
-| P0 | Configurazione remota Neon, SMTP, RLS e Function non verificata in esercizio | [neon-config.ts](../../src/app/services/neon-config.ts), [FUNCTION](../../functions/diary-audio/index.ts) |
-| P1 | Nessuna analisi audio reale; il placeholder può generare aspettative errate | [ADR-001](../features/noise-event-analysis/ADR-001-local-audio-analysis.md), [app.html](../../src/app/app.html) |
-| P1 | Il componente principale concentra UI, auth, persistence e dominio | [app.ts](../../src/app/app.ts) |
-| P1 | Mancano fuso originale, precisione, intervallo osservato strutturato e schema/provenance completo | [noise-event.model.ts](../../src/app/domain/noise-event.model.ts) |
-| P1 | Nessuna history append-only firmata o audit trail immutabile; la correzione è mutabile nel client | [noise-event.model.ts](../../src/app/domain/noise-event.model.ts) |
-| P1 | Tabella enterprise assente: filtri, batch, selezione colonne e azioni batch non sono disponibili | [app.html](../../src/app/app.html) |
-| P1 | Nessun CSP, timeout inattività locale rimane da verificare e nessun ruolo applicativo esterno | [index.html](../../src/index.html), [PROJECT_STATUS.md](../../PROJECT_STATUS.md) |
-| P1 | Scritture cloud sull'intero elenco e nessuna revisione ottimistica | [NOYSE_EVOLUTION.md](../NOYSE_EVOLUTION.md) |
-| P1 | Backup/import non garantiscono round-trip completo né riconciliazione atomica cloud | [local-backup.service.ts](../../src/app/services/local-backup.service.ts) |
-| P2 | Performance del bundle, media base64 in memoria e caricamento sequenziale audio da migliorare | [CURRENT_ARCHITECTURE.md](../CURRENT_ARCHITECTURE.md) |
+| Priorità | Problema                                                                                                     | Evidenza                                                                                                                                           |
+| -------- | ------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| P0       | Errori intermedi tra PostgreSQL e Object Storage possono lasciare stato parziale o sovrascritture incoerenti | [neon-diary.service.ts](../../src/app/services/neon-diary.service.ts), [neon-audio.repository.ts](../../src/app/services/neon-audio.repository.ts) |
+| P0       | Configurazione remota Neon, SMTP, RLS e Function non verificata in esercizio                                 | [neon-config.ts](../../src/app/services/neon-config.ts), [FUNCTION](../../functions/diary-audio/index.ts)                                          |
+| P1       | Nessuna analisi audio reale; il placeholder può generare aspettative errate                                  | [ADR-001](../features/noise-event-analysis/ADR-001-local-audio-analysis.md), [app.html](../../src/app/app.html)                                    |
+| P1       | Il componente principale concentra UI, auth, persistence e dominio                                           | [app.ts](../../src/app/app.ts)                                                                                                                     |
+| P1       | Mancano fuso originale, precisione, intervallo osservato strutturato e schema/provenance completo            | [noise-event.model.ts](../../src/app/domain/noise-event.model.ts)                                                                                  |
+| P1       | Nessuna history append-only firmata o audit trail immutabile; la correzione è mutabile nel client            | [noise-event.model.ts](../../src/app/domain/noise-event.model.ts)                                                                                  |
+| P1       | Tabella enterprise assente: filtri, batch, selezione colonne e azioni batch non sono disponibili             | [app.html](../../src/app/app.html)                                                                                                                 |
+| P1       | Nessun CSP, timeout inattività locale rimane da verificare e nessun ruolo applicativo esterno                | [index.html](../../src/index.html), [PROJECT_STATUS.md](../../PROJECT_STATUS.md)                                                                   |
+| P1       | Scritture cloud sull'intero elenco e nessuna revisione ottimistica                                           | [NOYSE_EVOLUTION.md](../NOYSE_EVOLUTION.md)                                                                                                        |
+| P1       | Backup/import non garantiscono round-trip completo né riconciliazione atomica cloud                          | [local-backup.service.ts](../../src/app/services/local-backup.service.ts)                                                                          |
+| P2       | Performance del bundle, media base64 in memoria e caricamento sequenziale audio da migliorare                | [CURRENT_ARCHITECTURE.md](../CURRENT_ARCHITECTURE.md)                                                                                              |
 
 ## Debito tecnico
 
@@ -242,22 +242,22 @@ di server locale e per il blocco del ripristino delle dipendenze.
 
 ## Domini presenti o preparatori
 
-| Entità richiesta | Stato |
-| --- | --- |
-| `NoiseEvent` | Presente |
-| `AudioEvidence`/clip | Presente come `AudioClip`, separato dal modello evento |
-| `AudioDerivative` | Assente |
-| `AudioAnalysis` | Tipo preparatorio, nessuna pipeline |
-| `Property`/`Floor` | Assenti |
-| `FloorPlan` | Presente parzialmente come `StoredPlan/PlanRoom` locale |
-| `Room` | Presente come testo e come locale planimetria |
-| `SpatialObservation` | Presente in parte come `planX/planY/planId` |
-| `Attachment` | Solo audio; tipo generico assente |
-| `Report` | Assente |
-| `Share` | Assente |
-| `AuditEvent` | Tipo preparatorio, nessun flusso persistente |
-| `Measurement` | Solo tipi preparatori; nessuna misura certificata |
-| `DeviceProfile` | Metadati parziali nell'audio, nessun profilo persistente |
+| Entità richiesta     | Stato                                                    |
+| -------------------- | -------------------------------------------------------- |
+| `NoiseEvent`         | Presente                                                 |
+| `AudioEvidence`/clip | Presente come `AudioClip`, separato dal modello evento   |
+| `AudioDerivative`    | Assente                                                  |
+| `AudioAnalysis`      | Tipo preparatorio, nessuna pipeline                      |
+| `Property`/`Floor`   | Assenti                                                  |
+| `FloorPlan`          | Presente parzialmente come `StoredPlan/PlanRoom` locale  |
+| `Room`               | Presente come testo e come locale planimetria            |
+| `SpatialObservation` | Presente in parte come `planX/planY/planId`              |
+| `Attachment`         | Solo audio; tipo generico assente                        |
+| `Report`             | Assente                                                  |
+| `Share`              | Assente                                                  |
+| `AuditEvent`         | Tipo preparatorio, nessun flusso persistente             |
+| `Measurement`        | Solo tipi preparatori; nessuna misura certificata        |
+| `DeviceProfile`      | Metadati parziali nell'audio, nessun profilo persistente |
 
 ## Decisione architetturale
 
@@ -338,15 +338,15 @@ Non avviare nuove feature, pipeline audio, report o condivisione nello stesso st
 
 ## Baseline eseguita
 
-| Comando | Esito | Evidenza/limite |
-| --- | --- | --- |
-| `npm test` | NON VERIFICATO | Dipendenze assenti; Angular builder non trovato |
-| `npm run build` | NON VERIFICATO | Dipendenze assenti; Angular builder non trovato |
-| `npm run lint` | NON VERIFICATO | Prettier non trovato perché dipendenze assenti |
-| `npm run content:check` | PASSATO | Controllo contenuti superato; revisore situazione noise non assegnato |
-| `npm run e2e` | NON VERIFICATO | `@playwright/test` non risolto dall'installazione locale |
-| `npm ci` | BLOCCATO | Windows riscontra `EBUSY` su `node_modules/sass-embedded-win32-x64/dart-sass/src` |
-| `npm install` | BLOCCATO | Stesso `EBUSY`/rename su la stessa directory Sass |
+| Comando                 | Esito          | Evidenza/limite                                                                   |
+| ----------------------- | -------------- | --------------------------------------------------------------------------------- |
+| `npm test`              | NON VERIFICATO | Dipendenze assenti; Angular builder non trovato                                   |
+| `npm run build`         | NON VERIFICATO | Dipendenze assenti; Angular builder non trovato                                   |
+| `npm run lint`          | NON VERIFICATO | Prettier non trovato perché dipendenze assenti                                    |
+| `npm run content:check` | PASSATO        | Controllo contenuti superato; revisore situazione noise non assegnato             |
+| `npm run e2e`           | NON VERIFICATO | `@playwright/test` non risolto dall'installazione locale                          |
+| `npm ci`                | BLOCCATO       | Windows riscontra `EBUSY` su `node_modules/sass-embedded-win32-x64/dart-sass/src` |
+| `npm install`           | BLOCCATO       | Stesso `EBUSY`/rename su la stessa directory Sass                                 |
 
 La build statica preesistente in `dist/` è stata ispezionata nel browser integrato:
 accettato il caricamento della shell account, del cambio profili locali e della

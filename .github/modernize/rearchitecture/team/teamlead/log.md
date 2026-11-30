@@ -1,4 +1,5 @@
 ## [t1] Establish modernization constitution and guardrails
+
 - Codebase/domain discoveries: The current audit describes an incremental
   Angular/Capacitor refactor preserving local IndexedDB/backup formats and
   existing Neon auth/API paths. An older quality-plan document limits scope to

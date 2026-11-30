@@ -20,20 +20,20 @@ storiche del 1, 8 e 10 novembre. Non certifica la versione online.
 
 ## Funzionalita'
 
-| Area          | Stato nel codice                                                                                                                                                                                                         |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Account       | Neon Auth: registrazione email/password, verifica email OTP, accesso, recupero password OTP, sessione e logout.                                                                                                          |
-| Diario        | Creazione, bozze, elenco, dettaglio, ricerca testuale, ordinamento data/intensita'/stanza, modifica motivata con snapshot e cancellazione.                                                                               |
-| Dati evento   | Luogo, stanza, data/ora, tipo/andamento, intensita' soggettiva 1-5, effetti, ipotesi, note, tag, stato e contesto ambientale. Non sono misure fonometriche.                                                              |
-| Locale        | Profili separati nello stesso browser, vault/password/chiave di recupero per profilo, recupero e rotazione chiave, IndexedDB cifrata.                                                                                    |
-| Cloud         | Eventi e metadati in PostgreSQL via Data API; audio in Object Storage privato tramite Function e URL firmati. Policy RLS definite per utente.                                                                            |
-| Audio         | Registrazione esplicita, pausa/ripresa se supportate, massimo 300 secondi/50 MiB, SHA-256, player, download e cancellazione.                                                                                             |
-| Backup        | `.ndbackup` cifrato con eventi/audio, limite UI 120 MiB; import additivo con conflitti o sostitutivo confermato; JSON storico importabile con avviso. Export account con passphrase autonoma, locale con password vault. |
-| Trasferimento | Locale e cloud distinti: passaggio tramite backup/import esplicito, non migrazione automatica.                                                                                                                           |
-| Eliminazione  | Diario locale o diario account secondo la modalita'; non elimina copie esportate e non equivale a secure erase o necessariamente alla cancellazione dell'identita' Auth.                                                 |
-| Sicurezza locale | Blocco automatico dopo 15 minuti di inattivita' e al passaggio della scheda in background; la chiave locale viene rimossa dallo stato attivo finche' non viene reinserita la password. |
-| Guida         | Guida integrata raggiungibile anche prima del login e documento utente; modello JSON importabile.                                                                                                                        |
-| Android       | Capacitor configurato; progetto Android e servizio file nativo presenti nel working tree, parte del lavoro ancora non versionata. Non attestata disponibilita' di APK funzionante/release.                               |
+| Area             | Stato nel codice                                                                                                                                                                                                         |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Account          | Neon Auth: registrazione email/password, verifica email OTP, accesso, recupero password OTP, sessione e logout.                                                                                                          |
+| Diario           | Creazione, bozze, elenco, dettaglio, ricerca testuale, ordinamento data/intensita'/stanza, modifica motivata con snapshot e cancellazione.                                                                               |
+| Dati evento      | Luogo, stanza, data/ora, tipo/andamento, intensita' soggettiva 1-5, effetti, ipotesi, note, tag, stato e contesto ambientale. Non sono misure fonometriche.                                                              |
+| Locale           | Profili separati nello stesso browser, vault/password/chiave di recupero per profilo, recupero e rotazione chiave, IndexedDB cifrata.                                                                                    |
+| Cloud            | Eventi e metadati in PostgreSQL via Data API; audio in Object Storage privato tramite Function e URL firmati. Policy RLS definite per utente.                                                                            |
+| Audio            | Registrazione esplicita, pausa/ripresa se supportate, massimo 300 secondi/50 MiB, SHA-256, player, download e cancellazione.                                                                                             |
+| Backup           | `.ndbackup` cifrato con eventi/audio, limite UI 120 MiB; import additivo con conflitti o sostitutivo confermato; JSON storico importabile con avviso. Export account con passphrase autonoma, locale con password vault. |
+| Trasferimento    | Locale e cloud distinti: passaggio tramite backup/import esplicito, non migrazione automatica.                                                                                                                           |
+| Eliminazione     | Diario locale o diario account secondo la modalita'; non elimina copie esportate e non equivale a secure erase o necessariamente alla cancellazione dell'identita' Auth.                                                 |
+| Sicurezza locale | Blocco automatico dopo 15 minuti di inattivita' e al passaggio della scheda in background; la chiave locale viene rimossa dallo stato attivo finche' non viene reinserita la password.                                   |
+| Guida            | Guida integrata raggiungibile anche prima del login e documento utente; modello JSON importabile.                                                                                                                        |
+| Android          | Capacitor configurato; progetto Android e servizio file nativo presenti nel working tree, parte del lavoro ancora non versionata. Non attestata disponibilita' di APK funzionante/release.                               |
 
 Fonti: [App](./src/app/app.ts), [template](./src/app/app.html),
 [servizi](./src/app/services), [audio](./src/app/audio),

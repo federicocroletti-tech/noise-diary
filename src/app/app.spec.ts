@@ -1301,7 +1301,7 @@ describe('App', () => {
     expect(storage.deleteEvent).toHaveBeenCalledOnce();
     expect(storage.deleteEvent).toHaveBeenCalledWith(existingEvent.id);
     expect(compiled.textContent).toContain('Nessun episodio nel diario');
-    expect(compiled.textContent).toContain('eliminati dall’archivio di questo browser');
+    expect(compiled.textContent).toContain('eliminati dall’archivio locale');
   });
 
   it('offers import instructions and a downloadable JSON template in the open diary', async () => {

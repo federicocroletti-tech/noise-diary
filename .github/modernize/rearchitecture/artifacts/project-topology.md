@@ -1,6 +1,7 @@
 # Project Topology
 
 ## Project Scale
+
 - **Effective LOC**: 8,586 JavaScript/TypeScript LOC
 - **Module count**: 1
 - **Dependency density**: 0 / 1 = 0.000
@@ -10,19 +11,22 @@
 
 ## Module Groups
 
-| Group | Modules | Affinity Rationale (cite edges) | Effective LOC | Scope | Flag |
-|-------|---------|---------------------------------|---------------|-------|------|
-| G1 | app | 0 internal edges and 0 cross-module edges; the decompose.py graph contains one module, so there is no dependency-affinity split signal | 8,586 | in-scope | — |
+| Group | Modules | Affinity Rationale (cite edges)                                                                                                        | Effective LOC | Scope    | Flag |
+| ----- | ------- | -------------------------------------------------------------------------------------------------------------------------------------- | ------------- | -------- | ---- |
+| G1    | app     | 0 internal edges and 0 cross-module edges; the decompose.py graph contains one module, so there is no dependency-affinity split signal | 8,586         | in-scope | —    |
 
 ## Cross-group Dependencies
+
 - None: the authoritative L1 graph has 0 edges and only 1 module.
 
 ## Critical Path
+
 - G1 only; no dependency chain can be derived because the module graph has no edges.
 
 ## Provenance
 
 ### L1 Extract (decompose.py output summary)
+
 - Detected language: javascript (TypeScript and JavaScript aliases: `.ts`, `.tsx`, `.js`, `.jsx`, `.mjs`, `.cjs`)
 - Effective LOC: 8,586 / 9,779 target-language LOC (88% coverage)
 - Modules: 1, Edges: 0, SCCs: 1 (0 non-trivial), mega-SCC/degenerate singleton: yes
@@ -32,6 +36,7 @@
 - Excluded directory evidence: baseline, `.gitignore` directory segments, `dist`, `node_modules`, `.angular/cache`, `coverage`, `test-results`, `playwright-report`, `local-dev`, `backup`, `social`, `android`
 
 ### L2 Grouping decisions
+
 - Path: B: DAG-like with degenerate singleton/mega-SCC prelude (signals: hub-ratio=0.00, depth=1, max SCC size=1, WCC=1)
 - Grouping decision: all discovered source belongs to `app`; no module-level split is supported by the 0-edge graph.
 - Domain overrides: none
@@ -69,13 +74,14 @@ Decision: All OK — submit.
 ```
 
 ## Upstream Artifacts Consumed
+
 - `.github/modernize/rearchitecture/artifacts/project-profile.yaml` — project scope, repository structure, rough LOC, stack, and grouping requirement
 - Project Decomposition skill grouping and threshold references — authoritative grouping protocol and L3 band judgment
 
 ## Evidence Mapping
+
 - `project-profile.yaml#assessment.grouping_needed=true` → topology requested and G1-only grouping assessment
 - `project-profile.yaml#project.languages` → JavaScript/TypeScript effective LOC extraction
 - `project-profile.yaml#project.scope_path="."` → repository-root source path
 - `decompose.py L1 Graph Statistics (1 module, 0 edges, depth 1)` → G1: app
 - `decompose.py L3 output` → no outliers; 0 SCC violations; 0 cycles; complete coverage
-

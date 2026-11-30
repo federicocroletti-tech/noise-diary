@@ -24,4 +24,5 @@ authority. Verify Ionic from project evidence before making framework
 decisions; do not silently substitute or add dependencies.
 
 ## History
+
 - 2026-11-30 (noise-diary/t1): initial
