@@ -224,13 +224,29 @@
     <h3 id="detail-notes-title">Descrizione e note</h3>
     <h4>Descrizione</h4>
     @if (event().description) {
-      <p class="long-text">{{ event().description }}</p>
+      <p class="long-text">
+        @for (part of descriptionParts(); track $index) {
+          @if (part.href) {
+            <a [href]="part.href" target="_blank" rel="noopener noreferrer">{{ part.text }}</a>
+          } @else {
+            <span>{{ part.text }}</span>
+          }
+        }
+      </p>
     } @else {
       <p class="muted">Nessuna descrizione.</p>
     }
     <h4>Note</h4>
     @if (event().notes) {
-      <p class="long-text">{{ event().notes }}</p>
+      <p class="long-text">
+        @for (part of noteParts(); track $index) {
+          @if (part.href) {
+            <a [href]="part.href" target="_blank" rel="noopener noreferrer">{{ part.text }}</a>
+          } @else {
+            <span>{{ part.text }}</span>
+          }
+        }
+      </p>
     } @else {
       <p class="muted">Nessuna nota.</p>
     }

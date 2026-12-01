@@ -27,6 +27,7 @@ import { findFloor } from '../../home-plan/home-plan.model';
 import { describePoint } from '../../home-plan/home-plan.geometry';
 import { HomePlanStore } from '../../home-plan/home-plan.store';
 import { Icon } from '../../shared/icon';
+import { splitTextLinks } from '../../shared/text-links';
 
 @Component({
   selector: 'app-event-detail',
@@ -65,6 +66,8 @@ export class EventDetail {
     return value === null ? 'Non indicata' : `${value}/5 · ${intensityLabel(value)}`;
   });
   protected readonly source = computed(() => sourceWithoutHypothesis(this.event().suspectedSource));
+  protected readonly descriptionParts = computed(() => splitTextLinks(this.event().description));
+  protected readonly noteParts = computed(() => splitTextLinks(this.event().notes));
   protected readonly suggestion = computed(() => suggestNoiseAction(this.event().eventType));
 
   protected readonly listenFloor = computed(() =>

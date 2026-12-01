@@ -1160,7 +1160,7 @@ describe('App', () => {
     storage.loadEvents.mockResolvedValue([
       {
         ...syntheticEvent,
-        notes: 'Nota sintetica distinta',
+        notes: 'Nota sintetica distinta https://example.org/audio-sintetico.',
         tags: ['sera'],
         perceivedEffects: ['awakening'],
       },
@@ -1172,6 +1172,13 @@ describe('App', () => {
     const detail = compiled.querySelector('.event-detail');
 
     expect(detail?.textContent).toContain('Nota sintetica distinta');
+    const link = detail?.querySelector<HTMLAnchorElement>('.long-text a');
+    expect(link?.parentElement?.textContent).toBe(
+      'Nota sintetica distinta https://example.org/audio-sintetico.',
+    );
+    expect(link?.getAttribute('href')).toBe('https://example.org/audio-sintetico');
+    expect(link?.target).toBe('_blank');
+    expect(link?.rel).toContain('noopener');
     expect(detail?.textContent).toContain('#sera');
     expect(detail?.textContent).toContain('Stanza sintetica');
     expect(detail?.textContent).toContain('Risveglio');
