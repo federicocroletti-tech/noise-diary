@@ -13,12 +13,12 @@ test('la guida è accessibile senza login anche da un collegamento diretto', asy
     .click();
   await expect(page).toHaveURL(/#\/guida#backup$/);
   await expect(
-    page.getByRole('heading', { name: '6. Esporta un backup o importa dati' }),
+    page.getByRole('heading', { name: '7. Esporta un backup o importa dati' }),
   ).toBeInViewport();
 
   await page.reload();
   await expect(
-    page.getByRole('heading', { name: '6. Esporta un backup o importa dati' }),
+    page.getByRole('heading', { name: '7. Esporta un backup o importa dati' }),
   ).toBeInViewport();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
     await page.evaluate(() => document.documentElement.clientWidth),
@@ -141,7 +141,9 @@ test.describe('Intestazione', () => {
     );
     await form.getByRole('button', { name: 'Salva evento' }).click();
     await expect(
-      page.locator('.event-table tbody tr:not(.event-detail-row)').filter({ hasText: 'Luogo sintetico da conservare' }),
+      page
+        .locator('.event-table tbody tr:not(.event-detail-row)')
+        .filter({ hasText: 'Luogo sintetico da conservare' }),
     ).toBeVisible();
   });
 });

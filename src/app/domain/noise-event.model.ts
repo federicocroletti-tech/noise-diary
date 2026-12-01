@@ -13,7 +13,14 @@ export const NOISE_EVENT_TYPES = [
 ] as const;
 
 export type NoiseEventType = (typeof NOISE_EVENT_TYPES)[number];
-export const EVENT_STATUSES = ['draft', 'complete', 'to-review', 'corrected', 'exported', 'archived'] as const;
+export const EVENT_STATUSES = [
+  'draft',
+  'complete',
+  'to-review',
+  'corrected',
+  'exported',
+  'archived',
+] as const;
 export type EventStatus = (typeof EVENT_STATUSES)[number];
 export const CONTINUITY_TYPES = [
   'continuous',
@@ -153,6 +160,11 @@ export interface NoiseEvent {
   planY?: number;
   /** Locale della planimetria su cui è espresso il punto di origine percepita (planX/planY). */
   planId?: string;
+  /** Posizione di ascolto o registrazione: dove si trovava chi annota, in frazioni della piantina. */
+  listenX?: number;
+  listenY?: number;
+  /** Piano della piantina su cui è espressa la posizione di ascolto (listenX/listenY). */
+  listenPlanId?: string;
   windowsState?: string;
   doorsState?: string;
   eventType: NoiseEventType;
@@ -178,6 +190,9 @@ export interface NoiseEventDraft {
   planX?: number;
   planY?: number;
   planId?: string;
+  listenX?: number;
+  listenY?: number;
+  listenPlanId?: string;
   eventType: NoiseEventType;
   continuityType: ContinuityType;
   perceivedIntensity: number;
@@ -259,9 +274,16 @@ export function isNoiseEvent(value: unknown): value is NoiseEvent {
     typeof event.locationLabel === 'string' &&
     typeof event.room === 'string' &&
     (event.microphonePosition === undefined || typeof event.microphonePosition === 'string') &&
-    (event.planX === undefined || (typeof event.planX === 'number' && event.planX >= 0 && event.planX <= 1)) &&
-    (event.planY === undefined || (typeof event.planY === 'number' && event.planY >= 0 && event.planY <= 1)) &&
+    (event.planX === undefined ||
+      (typeof event.planX === 'number' && event.planX >= 0 && event.planX <= 1)) &&
+    (event.planY === undefined ||
+      (typeof event.planY === 'number' && event.planY >= 0 && event.planY <= 1)) &&
     (event.planId === undefined || typeof event.planId === 'string') &&
+    (event.listenX === undefined ||
+      (typeof event.listenX === 'number' && event.listenX >= 0 && event.listenX <= 1)) &&
+    (event.listenY === undefined ||
+      (typeof event.listenY === 'number' && event.listenY >= 0 && event.listenY <= 1)) &&
+    (event.listenPlanId === undefined || typeof event.listenPlanId === 'string') &&
     (event.windowsState === undefined || typeof event.windowsState === 'string') &&
     (event.doorsState === undefined || typeof event.doorsState === 'string') &&
     typeof event.eventType === 'string' &&
@@ -275,14 +297,17 @@ export function isNoiseEvent(value: unknown): value is NoiseEvent {
         event.perceivedIntensity <= 5)) &&
     Array.isArray(event.perceivedEffects) &&
     event.perceivedEffects.every(
-      (effect) => typeof effect === 'string' && PERCEIVED_EFFECTS.includes(effect as PerceivedEffect),
+      (effect) =>
+        typeof effect === 'string' && PERCEIVED_EFFECTS.includes(effect as PerceivedEffect),
     ) &&
     typeof event.suspectedSource === 'string' &&
     /ipotesi/i.test(event.suspectedSource) &&
     typeof event.description === 'string' &&
     typeof event.notes === 'string' &&
     (event.duration === undefined ||
-      (typeof event.duration === 'number' && Number.isFinite(event.duration) && event.duration > 0)) &&
+      (typeof event.duration === 'number' &&
+        Number.isFinite(event.duration) &&
+        event.duration > 0)) &&
     (event.witnessesCount === undefined ||
       (typeof event.witnessesCount === 'number' &&
         Number.isInteger(event.witnessesCount) &&
@@ -293,7 +318,8 @@ export function isNoiseEvent(value: unknown): value is NoiseEvent {
     event.tags.every((tag) => typeof tag === 'string') &&
     Array.isArray(event.attachmentIds) &&
     event.attachmentIds.every((id) => typeof id === 'string') &&
-    (event.backgroundRecordingId === undefined || typeof event.backgroundRecordingId === 'string') &&
+    (event.backgroundRecordingId === undefined ||
+      typeof event.backgroundRecordingId === 'string') &&
     (event.deletedAt === undefined ||
       (typeof event.deletedAt === 'string' && Number.isFinite(Date.parse(event.deletedAt)))) &&
     (event.correctionHistory === undefined || isCorrectionHistory(event.correctionHistory)) &&

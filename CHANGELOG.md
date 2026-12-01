@@ -6,7 +6,19 @@ Le modifiche rilevanti per gli utenti sono registrate qui. Il formato segue le c
 
 ### Added
 
+- Tabella episodi con colonne ordinabili, ricerca senza accenti, filtri per periodo, fascia notturna, tipo, intensità, stato, stanza, audio e posizione, scelta delle colonne, paginazione e schede su mobile.
+- Dettaglio episodio a sezioni (quando, dove, percezione, descrizione e note, audio, cronologia) affiancato alla tabella su schermi ampi e a tutto schermo su smartphone, con navigazione tra episodi.
+- Piantina vettoriale della casa con editor (stanze, piani, aree di contesto, import ed export JSON), cifrata nei profili locali; posizione di ascolto per episodio con compilazione automatica della stanza e mappa con conteggio degli episodi per stanza.
+- Rapporto JSON di verifica SHA-256 per le registrazioni audio.
 - Account Neon email/password con verifica OTP, recupero password e sincronizzazione cloud per utente; audio su storage privato tramite Function autenticata.
 - Profili locali indipendenti con vault e archivi cifrati separati; il diario preesistente resta intatto e può essere trasferito solo tramite backup esplicito.
 - Caso documentale pilota per episodi di rumore, indice generato, policy editoriali e controlli pull request senza segreti.
 - Backup locale cifrato di episodi e registrazioni audio, con importazione additiva e ripristino sostitutivo confermato.
+
+### Fixed
+
+- Date in italiano invece che in inglese; ora di inizio del nuovo episodio aggiornata a ogni apertura del modulo.
+- Le note e i tag sono mostrati nel dettaglio; il pulsante per chiudere il dettaglio lo chiude davvero.
+- Le correzioni di episodi con durate non intere non vengono più bloccate dal modulo.
+- Un risultato vuoto dovuto solo ai filtri non mostra più una ricerca vuota e offre di azzerare i filtri.
+- Conferma prima di abbandonare un nuovo episodio non salvato o di rimuovere la planimetria PDF; i punti sulla planimetria sono visibili senza opzioni aggiuntive.

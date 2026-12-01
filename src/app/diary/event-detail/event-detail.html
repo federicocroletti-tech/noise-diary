@@ -1,0 +1,295 @@
+<article
+  id="event-detail"
+  class="event-detail"
+  [class.is-modal]="modal()"
+  aria-labelledby="event-detail-title"
+>
+  <header class="detail-header">
+    <div class="detail-toolbar">
+      <button
+        type="button"
+        class="secondary icon-only"
+        [attr.aria-label]="modal() ? 'Torna all’elenco' : 'Chiudi dettaglio'"
+        [disabled]="locked()"
+        (click)="closed.emit()"
+      >
+        <app-icon [name]="modal() ? 'back' : 'close'" />
+      </button>
+      @if (position() && total()) {
+        <span class="detail-position">Episodio {{ position() }} di {{ total() }}</span>
+      }
+      <div class="detail-stepper">
+        <button
+          type="button"
+          class="secondary icon-only"
+          aria-label="Episodio precedente"
+          [disabled]="locked() || position() <= 1"
+          (click)="previous.emit()"
+        >
+          <app-icon name="chevron-left" />
+        </button>
+        <button
+          type="button"
+          class="secondary icon-only"
+          aria-label="Episodio successivo"
+          [disabled]="locked() || !position() || position() >= total()"
+          (click)="next.emit()"
+        >
+          <app-icon name="chevron-right" />
+        </button>
+      </div>
+    </div>
+
+    <p class="detail-kicker">Dettaglio episodio</p>
+    <h2 id="event-detail-title" #heading tabindex="-1">{{ title() }}</h2>
+    <p class="detail-when">
+      <app-icon name="clock" />
+      {{ event().startedAt | date: 'EEEE d MMMM yyyy, HH:mm' }}
+      @if (night()) {
+        <span class="night-tag"><app-icon name="moon" /> fascia notturna</span>
+      }
+    </p>
+    <div class="detail-badges">
+      <span class="status-pill" [attr.data-tone]="tone()">{{ labelFor(event().status) }}</span>
+      <span class="intensity" [attr.data-level]="event().perceivedIntensity ?? 0">
+        <span class="meter" aria-hidden="true">
+          @for (level of levels; track level) {
+            <i
+              [class.on]="
+                event().perceivedIntensity !== null && level <= event().perceivedIntensity!
+              "
+            ></i>
+          }
+        </span>
+        <span class="intensity-value">{{ intensityText() }}</span>
+      </span>
+    </div>
+    <div class="detail-actions">
+      <button
+        type="button"
+        class="secondary"
+        aria-label="Modifica episodio"
+        [disabled]="locked()"
+        (click)="edit.emit(event())"
+      >
+        <app-icon name="edit" /> Modifica episodio
+      </button>
+      <button
+        type="button"
+        class="danger"
+        aria-label="Elimina episodio"
+        (click)="remove.emit(event())"
+      >
+        <app-icon name="trash" /> Elimina episodio
+      </button>
+    </div>
+  </header>
+
+  <section class="detail-section" aria-labelledby="detail-when-title">
+    <h3 id="detail-when-title">Quando</h3>
+    <dl class="facts">
+      <div>
+        <dt>Inizio</dt>
+        <dd>{{ event().startedAt | date: 'EEEE d MMMM yyyy, HH:mm' }}</dd>
+      </div>
+      <div>
+        <dt>Fine</dt>
+        <dd>
+          @if (event().endedAt; as endedAt) {
+            {{ endedAt | date: 'd MMM yyyy, HH:mm' }}
+          } @else {
+            <span class="muted">Non indicata</span>
+          }
+        </dd>
+      </div>
+      <div>
+        <dt>Durata</dt>
+        <dd>{{ duration() || 'Non indicata' }}</dd>
+      </div>
+      <div>
+        <dt>Fascia oraria</dt>
+        <dd>{{ night() ? 'Notte (22–6)' : 'Giorno (6–22)' }}</dd>
+      </div>
+    </dl>
+  </section>
+
+  <section class="detail-section" aria-labelledby="detail-where-title">
+    <h3 id="detail-where-title">Dove</h3>
+    <dl class="facts">
+      <div>
+        <dt>Stanza</dt>
+        <dd>{{ event().room || 'Non indicata' }}</dd>
+      </div>
+      <div>
+        <dt>Luogo</dt>
+        <dd>{{ event().locationLabel || 'Non indicato' }}</dd>
+      </div>
+      <div>
+        <dt>Posizione di ascolto</dt>
+        <dd>{{ listenRoom() || 'Non segnata sulla piantina' }}</dd>
+      </div>
+      <div>
+        <dt>Origine percepita</dt>
+        <dd>
+          @if (originRoom()) {
+            {{ originRoom() }} <span class="muted">(ipotesi)</span>
+          } @else if (pdfPoint()) {
+            Segnata sulla planimetria PDF
+          } @else {
+            <span class="muted">Non indicata</span>
+          }
+        </dd>
+      </div>
+      <div>
+        <dt>Microfono</dt>
+        <dd>{{ event().microphonePosition || 'Non indicato' }}</dd>
+      </div>
+      <div>
+        <dt>Finestra</dt>
+        <dd>{{ event().windowsState ?? 'non indicata' }}</dd>
+      </div>
+      <div>
+        <dt>Porta</dt>
+        <dd>{{ event().doorsState ?? 'non indicata' }}</dd>
+      </div>
+    </dl>
+    @if (mapFloor(); as floor) {
+      <figure class="detail-map">
+        <app-home-plan-canvas
+          [floor]="floor"
+          [markers]="markers()"
+          [showLink]="true"
+          [compact]="true"
+          [label]="'Piantina ' + floor.label + ' con la posizione dell’episodio'"
+        />
+        <figcaption>
+          <span class="legend"><i class="legend-listen"></i> Dove eri</span>
+          @if (originRoom()) {
+            <span class="legend"><i class="legend-origin"></i> Origine percepita</span>
+          }
+          <a routerLink="/mappa" [queryParams]="{ episodio: event().id }">Apri nella mappa</a>
+        </figcaption>
+      </figure>
+    }
+  </section>
+
+  <section class="detail-section" aria-labelledby="detail-perception-title">
+    <h3 id="detail-perception-title">Percezione</h3>
+    <dl class="facts">
+      <div>
+        <dt>Tipo</dt>
+        <dd>{{ labelFor(event().eventType) }}</dd>
+      </div>
+      <div>
+        <dt>Andamento</dt>
+        <dd>{{ labelFor(event().continuityType) }}</dd>
+      </div>
+      <div>
+        <dt>Intensità percepita</dt>
+        <dd>
+          {{ intensityText() }}
+          @if (event().perceivedIntensity !== null) {
+            <span class="muted">· soggettiva</span>
+          }
+        </dd>
+      </div>
+      <div>
+        <dt>Effetti percepiti</dt>
+        <dd>
+          @if (event().perceivedEffects.length) {
+            <ul class="token-list">
+              @for (effect of event().perceivedEffects; track effect) {
+                <li>{{ labelFor(effect) }}</li>
+              }
+            </ul>
+          } @else {
+            <span class="muted">Non indicati</span>
+          }
+        </dd>
+      </div>
+      <div>
+        <dt>Sorgente sospetta</dt>
+        <dd>
+          @if (source()) {
+            {{ source() }} <span class="muted">(ipotesi)</span>
+          } @else {
+            <span class="muted">Non specificata</span>
+          }
+        </dd>
+      </div>
+    </dl>
+  </section>
+
+  <section class="detail-section" aria-labelledby="detail-notes-title">
+    <h3 id="detail-notes-title">Descrizione e note</h3>
+    <h4>Descrizione</h4>
+    @if (event().description) {
+      <p class="long-text">{{ event().description }}</p>
+    } @else {
+      <p class="muted">Nessuna descrizione.</p>
+    }
+    <h4>Note</h4>
+    @if (event().notes) {
+      <p class="long-text">{{ event().notes }}</p>
+    } @else {
+      <p class="muted">Nessuna nota.</p>
+    }
+    <h4>Tag</h4>
+    @if (event().tags.length) {
+      <ul class="token-list">
+        @for (tag of event().tags; track tag) {
+          <li>#{{ tag }}</li>
+        }
+      </ul>
+    } @else {
+      <p class="muted">Nessun tag.</p>
+    }
+  </section>
+
+  <ng-content />
+
+  <details class="detail-section action-card" aria-labelledby="action-card-heading">
+    <summary id="action-card-heading">Possibile prossima azione: {{ suggestion().title }}</summary>
+    <p>{{ suggestion().summary }}</p>
+    <ol>
+      @for (step of suggestion().steps; track step) {
+        <li>{{ step }}</li>
+      }
+    </ol>
+    <p class="action-card-disclaimer">{{ actionDisclaimer }}</p>
+  </details>
+
+  <section class="detail-section" aria-labelledby="detail-history-title">
+    <h3 id="detail-history-title">Cronologia</h3>
+    <dl class="facts">
+      <div>
+        <dt>Registrato il</dt>
+        <dd>{{ event().createdAt | date: 'd MMM yyyy, HH:mm' }}</dd>
+      </div>
+      <div>
+        <dt>Ultima modifica</dt>
+        <dd>{{ event().updatedAt | date: 'd MMM yyyy, HH:mm' }}</dd>
+      </div>
+    </dl>
+    @if (event().correctionHistory?.length) {
+      <details class="corrections">
+        <summary>Cronologia delle correzioni ({{ event().correctionHistory!.length }})</summary>
+        <ol>
+          @for (correction of event().correctionHistory; track correction.changedAt) {
+            <li>
+              <time [attr.datetime]="correction.changedAt">
+                {{ correction.changedAt | date: 'd MMM yyyy, HH:mm' }}
+              </time>
+              — {{ correction.reason }}
+            </li>
+          }
+        </ol>
+      </details>
+    } @else {
+      <p class="muted">Nessuna correzione registrata.</p>
+    }
+    <p class="technical-id">
+      ID episodio: <code>{{ event().id }}</code>
+    </p>
+  </section>
+</article>

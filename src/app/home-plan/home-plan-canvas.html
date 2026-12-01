@@ -1,0 +1,209 @@
+<svg
+  #svg
+  class="plan-svg"
+  xmlns="http://www.w3.org/2000/svg"
+  [attr.viewBox]="viewBox()"
+  [style.aspect-ratio]="aspectRatio()"
+  [class.is-pick]="mode() === 'pick'"
+  [class.is-edit]="mode() === 'edit'"
+  [class.is-compact]="compact()"
+  [attr.role]="mode() === 'view' && !markers().length ? 'img' : 'group'"
+  [attr.aria-labelledby]="titleId"
+  (click)="onSvgClick($event)"
+  (pointermove)="onPointerMove($event)"
+  (pointerup)="onPointerUp($event)"
+  (pointercancel)="onPointerUp($event)"
+>
+  <title [attr.id]="titleId">{{ label() }}</title>
+  <rect class="plan-bg" x="0" y="0" [attr.width]="floor().width" [attr.height]="floor().height" />
+
+  @for (view of areaViews(); track view.area.id) {
+    <g class="plan-area" [attr.data-kind]="view.area.kind">
+      <rect
+        [attr.x]="view.area.x"
+        [attr.y]="view.area.y"
+        [attr.width]="view.area.width"
+        [attr.height]="view.area.height"
+        [attr.stroke-width]="wall() * 0.5"
+        [attr.stroke-dasharray]="wall() * 2 + ' ' + wall() * 1.5"
+      />
+      @for (line of view.lines; track $index) {
+        <text class="area-label" [attr.x]="view.cx" [attr.y]="line.y" [attr.font-size]="view.size">
+          {{ line.text }}
+        </text>
+      }
+    </g>
+  }
+
+  @for (view of roomViews(); track view.room.id) {
+    <g
+      class="plan-room"
+      [attr.data-kind]="view.room.kind"
+      [class.is-selected]="view.room.id === selectedRoomId()"
+      [class.is-highlight]="view.room.id === highlightRoomId()"
+      [attr.tabindex]="mode() === 'view' ? null : 0"
+      [attr.role]="mode() === 'view' ? null : 'button'"
+      [attr.aria-label]="mode() === 'view' ? null : roomAriaLabel(view.room)"
+      (keydown)="onRoomKeydown(view.room, $event)"
+      (pointerdown)="onRoomPointerDown(view.room, $event)"
+    >
+      <title>{{ roomAriaLabel(view.room) }}</title>
+      <rect
+        class="room-shape"
+        [attr.x]="view.room.x"
+        [attr.y]="view.room.y"
+        [attr.width]="view.room.width"
+        [attr.height]="view.room.height"
+        [attr.stroke-width]="wall()"
+      />
+      @for (line of view.lines; track $index) {
+        <text class="room-label" [attr.x]="view.cx" [attr.y]="line.y" [attr.font-size]="view.size">
+          {{ line.text }}
+        </text>
+      }
+      @if (view.area; as area) {
+        <text
+          class="room-area"
+          [attr.x]="view.cx"
+          [attr.y]="area.y"
+          [attr.font-size]="view.size * 0.72"
+        >
+          {{ area.text }}
+        </text>
+      }
+      @if (view.badge) {
+        <g
+          class="room-badge"
+          [attr.transform]="
+            'translate(' +
+            (view.room.x + view.room.width - fontSize() * 0.9) +
+            ' ' +
+            (view.room.y + fontSize() * 0.9) +
+            ')'
+          "
+        >
+          <circle [attr.r]="fontSize() * 0.75" />
+          <text [attr.font-size]="fontSize() * 0.78">{{ view.badge }}</text>
+        </g>
+      }
+      @if (mode() === 'edit' && view.room.id === selectedRoomId()) {
+        <rect
+          class="resize-handle"
+          [attr.x]="view.room.x + view.room.width - fontSize() * 0.9"
+          [attr.y]="view.room.y + view.room.height - fontSize() * 0.9"
+          [attr.width]="fontSize() * 0.9"
+          [attr.height]="fontSize() * 0.9"
+          (pointerdown)="onRoomPointerDown(view.room, $event, true)"
+        />
+      }
+    </g>
+  }
+
+  @for (opening of floor().openings; track opening.id) {
+    @if (opening.kind === 'passage') {
+      <line
+        class="opening-erase"
+        [attr.x1]="opening.x1"
+        [attr.y1]="opening.y1"
+        [attr.x2]="opening.x2"
+        [attr.y2]="opening.y2"
+        [attr.stroke-width]="wall() * 2.6"
+      />
+      <line
+        class="opening-dash"
+        [attr.x1]="opening.x1"
+        [attr.y1]="opening.y1"
+        [attr.x2]="opening.x2"
+        [attr.y2]="opening.y2"
+        [attr.stroke-width]="wall() * 0.35"
+        [attr.stroke-dasharray]="wall() + ' ' + wall()"
+      />
+    } @else {
+      <line
+        class="opening"
+        [attr.data-kind]="opening.kind"
+        [attr.x1]="opening.x1"
+        [attr.y1]="opening.y1"
+        [attr.x2]="opening.x2"
+        [attr.y2]="opening.y2"
+        [attr.stroke-width]="wall() * (opening.kind === 'window' ? 1.9 : 2.2)"
+      />
+      @if (opening.kind === 'window') {
+        <line
+          class="opening-glass"
+          [attr.x1]="opening.x1"
+          [attr.y1]="opening.y1"
+          [attr.x2]="opening.x2"
+          [attr.y2]="opening.y2"
+          [attr.stroke-width]="wall() * 0.45"
+        />
+      }
+    }
+  }
+
+  @if (link(); as path) {
+    <g class="plan-link" aria-hidden="true">
+      <line
+        [attr.x1]="path.x1"
+        [attr.y1]="path.y1"
+        [attr.x2]="path.x2"
+        [attr.y2]="path.y2"
+        [attr.stroke-width]="wall() * 0.6"
+        [attr.stroke-dasharray]="wall() * 2 + ' ' + wall() * 1.4"
+      />
+      <polygon [attr.points]="path.arrow" />
+    </g>
+  }
+
+  @for (point of placedMarkers(); track point.marker.id) {
+    <g
+      class="plan-marker"
+      [attr.data-kind]="point.marker.kind"
+      [class.is-active]="point.marker.active"
+      [attr.transform]="'translate(' + point.cx + ' ' + point.cy + ')'"
+      [attr.tabindex]="mode() === 'view' && point.marker.kind === 'event' ? 0 : null"
+      [attr.role]="mode() === 'view' && point.marker.kind === 'event' ? 'button' : null"
+      [attr.aria-label]="point.marker.label"
+      (click)="onMarkerClick(point.marker.id, $event)"
+      (keydown)="onMarkerKeydown(point.marker.id, $event)"
+    >
+      <title>{{ point.marker.label }}</title>
+      @if (point.marker.active) {
+        <circle
+          class="marker-halo"
+          [attr.r]="markerRadius() * 1.55"
+          [attr.stroke-width]="wall() * 0.6"
+        />
+      }
+      @switch (point.marker.kind) {
+        @case ('origin') {
+          <rect
+            class="marker-origin"
+            [attr.x]="-markerRadius() * 0.78"
+            [attr.y]="-markerRadius() * 0.78"
+            [attr.width]="markerRadius() * 1.56"
+            [attr.height]="markerRadius() * 1.56"
+            transform="rotate(45)"
+            [attr.stroke-width]="wall() * 0.55"
+          />
+        }
+        @case ('listen') {
+          <circle
+            class="marker-listen"
+            [attr.r]="markerRadius()"
+            [attr.stroke-width]="wall() * 0.55"
+          />
+          <circle class="marker-listen-dot" [attr.r]="markerRadius() * 0.36" />
+        }
+        @default {
+          <circle
+            class="marker-event"
+            [attr.r]="markerRadius() * 0.85"
+            [attr.fill]="point.marker.color ?? '#94a3b8'"
+            [attr.stroke-width]="wall() * 0.5"
+          />
+        }
+      }
+    </g>
+  }
+</svg>

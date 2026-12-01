@@ -1,0 +1,211 @@
+:host {
+  display: block;
+  --plan-bg: #0b1626;
+}
+
+.plan-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: var(--plan-max-height, 74vh);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--plan-bg);
+  user-select: none;
+  touch-action: manipulation;
+}
+
+.is-pick {
+  cursor: crosshair;
+}
+
+.is-edit {
+  touch-action: none;
+}
+
+.plan-bg {
+  fill: var(--plan-bg);
+}
+
+.plan-area rect {
+  fill: rgba(148, 163, 184, 0.06);
+  stroke: rgba(148, 163, 184, 0.4);
+}
+
+.plan-area[data-kind='stairs'] rect {
+  fill: rgba(148, 163, 184, 0.1);
+}
+
+.plan-area[data-kind='outside'] rect {
+  fill: rgba(74, 222, 128, 0.05);
+}
+
+.area-label,
+.room-label,
+.room-area,
+.room-badge text {
+  text-anchor: middle;
+  dominant-baseline: central;
+  pointer-events: none;
+}
+
+.area-label {
+  fill: #9fb0c6;
+  font-style: italic;
+}
+
+.room-shape {
+  fill: rgba(148, 163, 184, 0.1);
+  stroke: #d6dee9;
+  transition:
+    fill var(--motion-fast) ease,
+    stroke var(--motion-fast) ease;
+}
+
+[data-kind='living'] > .room-shape {
+  fill: rgba(103, 232, 249, 0.14);
+}
+
+[data-kind='kitchen'] > .room-shape {
+  fill: rgba(251, 191, 36, 0.13);
+}
+
+[data-kind='bedroom'] > .room-shape {
+  fill: rgba(167, 139, 250, 0.16);
+}
+
+[data-kind='bathroom'] > .room-shape {
+  fill: rgba(56, 189, 248, 0.16);
+}
+
+[data-kind='office'] > .room-shape {
+  fill: rgba(244, 114, 182, 0.12);
+}
+
+[data-kind='balcony'] > .room-shape {
+  fill: rgba(74, 222, 128, 0.12);
+  stroke-dasharray: 18 10;
+}
+
+[data-kind='storage'] > .room-shape,
+[data-kind='cellar'] > .room-shape {
+  fill: rgba(148, 163, 184, 0.16);
+}
+
+.room-label {
+  fill: var(--text);
+  font-weight: 650;
+  paint-order: stroke;
+  stroke: rgba(11, 22, 38, 0.85);
+  stroke-width: 0.22em;
+  stroke-linejoin: round;
+}
+
+.room-area {
+  fill: var(--muted);
+}
+
+.is-pick .plan-room,
+.is-edit .plan-room {
+  cursor: pointer;
+  outline: none;
+}
+
+.is-edit .plan-room {
+  cursor: move;
+}
+
+.is-pick .plan-room:hover > .room-shape,
+.is-edit .plan-room:hover > .room-shape {
+  fill: rgba(103, 232, 249, 0.24);
+}
+
+.plan-room:focus-visible > .room-shape,
+.plan-room.is-highlight > .room-shape {
+  stroke: var(--primary);
+}
+
+.plan-room.is-selected > .room-shape {
+  stroke: var(--accent);
+  fill: rgba(251, 191, 36, 0.2);
+}
+
+.resize-handle {
+  fill: var(--accent);
+  cursor: nwse-resize;
+}
+
+.room-badge circle {
+  fill: #f97316;
+}
+
+.room-badge text {
+  fill: #fff;
+  font-weight: 750;
+}
+
+.opening[data-kind='door'] {
+  stroke: #fbbf24;
+  stroke-linecap: butt;
+}
+
+.opening[data-kind='window'] {
+  stroke: #7dd3fc;
+}
+
+.opening-glass,
+.opening-erase {
+  stroke: var(--plan-bg);
+}
+
+.opening-dash {
+  stroke: #94a3b8;
+}
+
+.plan-link line {
+  stroke: #fbbf24;
+  fill: none;
+}
+
+.plan-link polygon {
+  fill: #fbbf24;
+}
+
+.plan-marker {
+  outline: none;
+}
+
+.is-pick .plan-marker {
+  pointer-events: none;
+}
+
+.plan-marker[role='button'] {
+  cursor: pointer;
+}
+
+.marker-listen {
+  fill: #22d3ee;
+  stroke: #f8fafc;
+}
+
+.marker-listen-dot {
+  fill: #083344;
+}
+
+.marker-origin {
+  fill: rgba(251, 191, 36, 0.45);
+  stroke: #fbbf24;
+}
+
+.marker-event {
+  stroke: #0b1626;
+}
+
+.marker-halo {
+  fill: none;
+  stroke: #f8fafc;
+}
+
+.plan-marker:focus-visible .marker-event {
+  stroke: #f8fafc;
+}

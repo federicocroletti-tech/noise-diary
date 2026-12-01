@@ -1,19 +1,11 @@
-import { CommonModule } from '@angular/common';
-import {
-  afterNextRender,
-  Component,
-  ElementRef,
-  inject,
-  signal,
-  viewChild,
-} from '@angular/core';
+import { afterNextRender, Component, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { NativeFileService } from '../services/native-file.service';
 
 @Component({
   selector: 'app-user-guide',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [RouterLink],
   templateUrl: './user-guide.html',
   styleUrl: './user-guide.scss',
 })

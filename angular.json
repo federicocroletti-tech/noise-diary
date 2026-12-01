@@ -92,6 +92,11 @@
                                  "glob":  "planimetria-dev.pdf",
                                  "input":  "local-dev",
                                  "output":  "dev-local"
+                             },
+                             {
+                                 "glob":  "piantina-casa.json",
+                                 "input":  "local-dev",
+                                 "output":  "dev-local"
                              }
                          ]
             }

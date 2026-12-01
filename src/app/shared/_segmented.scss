@@ -1,0 +1,50 @@
+// Controllo segmentato e legende colore: usati solo da componenti caricati a richiesta.
+.segmented {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-nav);
+}
+
+button.segment {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0.45rem 0.95rem;
+  border-radius: 999px;
+  color: var(--muted);
+  background: transparent;
+  font-weight: 650;
+}
+
+button.segment:hover:not(:disabled) {
+  transform: none;
+  color: var(--text);
+}
+
+button.segment.is-on {
+  color: var(--text);
+  border-color: var(--border-strong);
+  background: var(--surface-nav-active);
+}
+
+.swatch {
+  display: inline-block;
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #22d3ee;
+  box-shadow: 0 0 0 2px rgba(248, 250, 252, 0.8);
+}
+
+.swatch.origin {
+  border-radius: 2px;
+  background: #fbbf24;
+  box-shadow: none;
+  transform: rotate(45deg) scale(0.85);
+}

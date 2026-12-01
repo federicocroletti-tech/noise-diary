@@ -1,0 +1,122 @@
+@use '../shared/segmented';
+
+.point-picker {
+  display: grid;
+  gap: 12px;
+}
+
+h3 {
+  margin: 0 0 4px;
+  font-size: 1rem;
+}
+
+.hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.hint a,
+.empty-plan a {
+  color: var(--primary);
+}
+
+.hint.error {
+  color: #fecaca;
+}
+
+.picked {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.picked li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+}
+
+.picked strong {
+  color: var(--text);
+}
+
+button.small {
+  min-height: 36px;
+  padding: 0.35rem 0.8rem;
+  font-size: 0.82rem;
+}
+
+.empty-plan {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  padding: 16px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 14px;
+  color: var(--muted);
+}
+
+.empty-plan p {
+  margin: 0;
+}
+
+.cta {
+  padding: 0.6rem 1rem;
+  border-radius: 999px;
+  color: #06202b !important;
+  background: linear-gradient(135deg, var(--primary), var(--primary-strong));
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.room-select {
+  display: grid;
+  gap: 4px;
+  max-width: 24rem;
+}
+
+.plan {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: #fff;
+  line-height: 0;
+  cursor: crosshair;
+}
+
+.plan:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.plan img {
+  display: block;
+  width: 100%;
+  height: auto;
+  user-select: none;
+}
+
+.pin {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 2px #172033;
+  transform: translate(-50%, -50%);
+}
+
+.point-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}

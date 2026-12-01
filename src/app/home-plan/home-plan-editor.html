@@ -1,0 +1,308 @@
+<div class="editor">
+  <div class="editor-head">
+    <label class="plan-name">
+      <span>Nome della piantina</span>
+      <input
+        type="text"
+        maxlength="80"
+        [value]="draft().name"
+        (change)="renamePlan($any($event.target).value)"
+      />
+    </label>
+    <div class="editor-actions">
+      <button type="button" class="secondary" (click)="requestCancel()">Annulla</button>
+      <button type="button" class="primary" [disabled]="busy()" (click)="submit()">
+        <app-icon name="check" /> Salva piantina
+      </button>
+    </div>
+  </div>
+
+  <div class="floor-bar">
+    <div class="segmented" role="group" aria-label="Piani">
+      @for (item of draft().floors; track item.id) {
+        <button
+          type="button"
+          class="segment"
+          [class.is-on]="item.id === floor()?.id"
+          [attr.aria-pressed]="item.id === floor()?.id"
+          (click)="selectFloor(item.id)"
+        >
+          {{ item.label }}
+        </button>
+      }
+    </div>
+    <button type="button" class="secondary small" (click)="addFloor()">
+      <app-icon name="plus" /> Piano
+    </button>
+    @if (draft().floors.length > 1) {
+      <button type="button" class="secondary small" (click)="removeFloor()">
+        <app-icon name="trash" /> Elimina piano
+      </button>
+    }
+  </div>
+
+  @if (floor(); as current) {
+    <div class="editor-body">
+      <div class="editor-canvas">
+        <p class="hint">
+          Trascina una stanza per spostarla; trascina il quadratino nell'angolo per ridimensionarla.
+          Da tastiera: seleziona una stanza con Tab e spostala con le frecce. Misure in centimetri,
+          griglia di 5 cm.
+        </p>
+        <app-home-plan-canvas
+          [floor]="current"
+          mode="edit"
+          [selectedRoomId]="selectedRoom()?.id ?? null"
+          [label]="'Modifica della piantina: ' + current.label"
+          (roomSelect)="selectRoom($event)"
+          (roomChange)="onRoomChange($event)"
+        />
+        <p class="hint">
+          Superficie stanze (esclusi balconi): <strong>{{ totalArea() }} m²</strong> · porte e
+          finestre si importano dal file JSON della piantina.
+        </p>
+      </div>
+
+      <aside class="editor-side">
+        <section class="side-card" aria-labelledby="floor-settings-title">
+          <h3 id="floor-settings-title">Piano</h3>
+          <label>
+            <span>Nome del piano</span>
+            <input
+              type="text"
+              maxlength="80"
+              [value]="current.label"
+              (change)="renameFloor($any($event.target).value)"
+            />
+          </label>
+          <div class="pair">
+            <label>
+              <span>Larghezza (cm)</span>
+              <input
+                #floorWidth
+                type="number"
+                min="100"
+                max="10000"
+                step="10"
+                [value]="current.width"
+                (change)="resizeFloor('width', +floorWidth.value, floorWidth)"
+              />
+            </label>
+            <label>
+              <span>Altezza (cm)</span>
+              <input
+                #floorHeight
+                type="number"
+                min="100"
+                max="10000"
+                step="10"
+                [value]="current.height"
+                (change)="resizeFloor('height', +floorHeight.value, floorHeight)"
+              />
+            </label>
+          </div>
+        </section>
+
+        <section class="side-card" aria-labelledby="rooms-title">
+          <h3 id="rooms-title">Stanze ({{ current.rooms.length }})</h3>
+          <div class="add-row">
+            <select
+              aria-label="Tipo della nuova stanza"
+              (change)="newRoomKind.set($any($event.target).value)"
+            >
+              @for (kind of roomKinds; track kind) {
+                <option [value]="kind" [selected]="kind === newRoomKind()">
+                  {{ roomKindLabels[kind] }}
+                </option>
+              }
+            </select>
+            <button type="button" class="secondary" (click)="addRoom()">
+              <app-icon name="plus" /> Stanza
+            </button>
+          </div>
+          <ul class="item-list">
+            @for (room of current.rooms; track room.id) {
+              <li>
+                <button
+                  type="button"
+                  class="item"
+                  [class.is-on]="room.id === selectedRoom()?.id"
+                  [attr.aria-pressed]="room.id === selectedRoom()?.id"
+                  (click)="selectRoom(room.id)"
+                >
+                  <span>{{ room.name }}</span>
+                  <small>{{ areaOf(room).toLocaleString('it-IT') }} m²</small>
+                </button>
+              </li>
+            } @empty {
+              <li class="hint">Nessuna stanza: aggiungi la prima.</li>
+            }
+          </ul>
+        </section>
+
+        @if (selectedRoom(); as room) {
+          <section class="side-card selected" aria-labelledby="room-props-title">
+            <h3 id="room-props-title">Stanza selezionata</h3>
+            <label>
+              <span>Nome</span>
+              <input
+                type="text"
+                maxlength="80"
+                [value]="room.name"
+                (change)="setRoomName(room, $any($event.target).value)"
+              />
+            </label>
+            <label>
+              <span>Tipo</span>
+              <select (change)="setRoomKind(room, $any($event.target).value)">
+                @for (kind of roomKinds; track kind) {
+                  <option [value]="kind" [selected]="kind === room.kind">
+                    {{ roomKindLabels[kind] }}
+                  </option>
+                }
+              </select>
+            </label>
+            <div class="pair">
+              <label>
+                <span>X (cm)</span>
+                <input
+                  type="number"
+                  step="5"
+                  [value]="room.x"
+                  (change)="setRoomRect(room, 'x', +$any($event.target).value)"
+                />
+              </label>
+              <label>
+                <span>Y (cm)</span>
+                <input
+                  type="number"
+                  step="5"
+                  [value]="room.y"
+                  (change)="setRoomRect(room, 'y', +$any($event.target).value)"
+                />
+              </label>
+              <label>
+                <span>Larghezza (cm)</span>
+                <input
+                  type="number"
+                  min="20"
+                  step="5"
+                  [value]="room.width"
+                  (change)="setRoomRect(room, 'width', +$any($event.target).value)"
+                />
+              </label>
+              <label>
+                <span>Profondità (cm)</span>
+                <input
+                  type="number"
+                  min="20"
+                  step="5"
+                  [value]="room.height"
+                  (change)="setRoomRect(room, 'height', +$any($event.target).value)"
+                />
+              </label>
+            </div>
+            <p class="hint">Superficie: {{ areaOf(room).toLocaleString('it-IT') }} m²</p>
+            <div class="side-actions">
+              <button type="button" class="secondary small" (click)="duplicateRoom(room)">
+                Duplica
+              </button>
+              <button type="button" class="danger small" (click)="removeRoom(room)">
+                <app-icon name="trash" /> Elimina
+              </button>
+            </div>
+          </section>
+        }
+
+        <section class="side-card" aria-labelledby="areas-title">
+          <h3 id="areas-title">Contesto: vicini, scale, esterno</h3>
+          <p class="hint">Aree non selezionabili negli episodi, utili per orientarsi.</p>
+          <button type="button" class="secondary small" (click)="addArea()">
+            <app-icon name="plus" /> Area di contesto
+          </button>
+          <ul class="item-list">
+            @for (area of current.areas; track area.id) {
+              <li>
+                <button
+                  type="button"
+                  class="item"
+                  [class.is-on]="area.id === selectedArea()?.id"
+                  (click)="selectArea(area.id)"
+                >
+                  <span>{{ area.label || areaKindLabels[area.kind] }}</span>
+                  <small>{{ areaKindLabels[area.kind] }}</small>
+                </button>
+              </li>
+            }
+          </ul>
+          @if (selectedArea(); as area) {
+            <div class="area-form">
+              <label>
+                <span>Etichetta</span>
+                <input
+                  type="text"
+                  maxlength="80"
+                  [value]="area.label"
+                  (change)="setAreaLabel(area, $any($event.target).value)"
+                />
+              </label>
+              <label>
+                <span>Tipo</span>
+                <select (change)="setAreaKind(area, $any($event.target).value)">
+                  @for (kind of areaKinds; track kind) {
+                    <option [value]="kind" [selected]="kind === area.kind">
+                      {{ areaKindLabels[kind] }}
+                    </option>
+                  }
+                </select>
+              </label>
+              <div class="pair">
+                <label>
+                  <span>X (cm)</span>
+                  <input
+                    type="number"
+                    step="5"
+                    [value]="area.x"
+                    (change)="setAreaRect(area, 'x', +$any($event.target).value)"
+                  />
+                </label>
+                <label>
+                  <span>Y (cm)</span>
+                  <input
+                    type="number"
+                    step="5"
+                    [value]="area.y"
+                    (change)="setAreaRect(area, 'y', +$any($event.target).value)"
+                  />
+                </label>
+                <label>
+                  <span>Larghezza (cm)</span>
+                  <input
+                    type="number"
+                    min="20"
+                    step="5"
+                    [value]="area.width"
+                    (change)="setAreaRect(area, 'width', +$any($event.target).value)"
+                  />
+                </label>
+                <label>
+                  <span>Profondità (cm)</span>
+                  <input
+                    type="number"
+                    min="20"
+                    step="5"
+                    [value]="area.height"
+                    (change)="setAreaRect(area, 'height', +$any($event.target).value)"
+                  />
+                </label>
+              </div>
+              <button type="button" class="danger small" (click)="removeArea(area)">
+                <app-icon name="trash" /> Elimina area
+              </button>
+            </div>
+          }
+        </section>
+      </aside>
+    </div>
+  }
+</div>

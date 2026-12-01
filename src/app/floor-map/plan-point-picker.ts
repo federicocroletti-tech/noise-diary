@@ -1,15 +1,21 @@
-import { CommonModule } from '@angular/common';
 import {
+  ChangeDetectionStrategy,
   Component,
   computed,
-  EventEmitter,
-  Input,
-  OnDestroy,
+  effect,
+  inject,
+  input,
+  linkedSignal,
   OnInit,
-  Output,
+  output,
   signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { HomePlanCanvas, PlanMarker, PlanPick } from '../home-plan/home-plan-canvas';
+import { findFloor, floorIdFromPlanId, planIdForFloor } from '../home-plan/home-plan.model';
+import { describePoint } from '../home-plan/home-plan.geometry';
+import { HomePlanStore } from '../home-plan/home-plan.store';
+import { Icon } from '../shared/icon';
 import { PlanRoom, PlanStore } from './plan-store';
 
 export interface PlanPoint {
@@ -18,176 +24,146 @@ export interface PlanPoint {
   planId?: string;
 }
 
+/** Posizione di ascolto con il nome della stanza della piantina, se il punto cade in una stanza. */
+export interface ListeningPoint extends PlanPoint {
+  roomName?: string;
+}
+
+export type PickerTool = 'listen' | 'origin';
+
 @Component({
   selector: 'app-plan-point-picker',
-  standalone: true,
-  imports: [CommonModule, RouterLink],
-  template: `
-    <section class="point-picker" aria-labelledby="plan-point-title">
-      <div>
-        <h3 id="plan-point-title">Da dove hai sentito il rumore?</h3>
-        <p class="hint">
-          Facoltativo: seleziona un punto sulla planimetria. Il punto viene salvato nell’episodio;
-          il PDF resta su questo dispositivo.
-        </p>
-      </div>
-
-      <p *ngIf="loading()" class="hint">Caricamento della planimetria…</p>
-      <p *ngIf="error()" class="hint error" role="alert">{{ error() }}</p>
-      <p *ngIf="!loading() && !error() && !rooms().length" class="hint">
-        Nessuna planimetria disponibile. <a routerLink="/mappa">Apri Mappa per caricarne una.</a>
-      </p>
-
-      <ng-container *ngIf="room() as current">
-        <label *ngIf="rooms().length > 1" class="room-select">
-          <span>Locale</span>
-          <select [value]="current.id" (change)="selectRoom($any($event.target).value)">
-            <option *ngFor="let item of rooms()" [value]="item.id">{{ item.label }}</option>
-          </select>
-        </label>
-
-        <p *ngIf="pointOnAnotherRoom(current.id)" class="hint">
-          Il punto attuale è su {{ pointRoomLabel() }}. Seleziona un punto qui per sostituirlo.
-        </p>
-
-        <div
-          class="plan"
-          role="button"
-          tabindex="0"
-          [attr.aria-label]="'Seleziona il punto di origine percepita su ' + current.label"
-          (click)="selectPoint($event)"
-          (keydown)="onPlanKeydown($event)"
-        >
-          <img [src]="imageUrl()" [alt]="'Planimetria: ' + current.label" draggable="false" />
-          <span
-            *ngIf="hasPointOnRoom(current.id)"
-            class="pin"
-            [style.left.%]="point()?.x! * 100"
-            [style.top.%]="point()?.y! * 100"
-            aria-hidden="true"
-          ></span>
-        </div>
-
-        <div class="point-actions">
-          <span *ngIf="hasPointOnRoom(current.id)" class="hint">Punto selezionato.</span>
-          <button *ngIf="point()" type="button" class="secondary" (click)="clearPoint()">
-            Rimuovi punto
-          </button>
-        </div>
-      </ng-container>
-    </section>
-  `,
-  styles: `
-    .point-picker {
-      display: grid;
-      gap: 10px;
-    }
-    h3 {
-      margin: 0 0 4px;
-      font-size: 1rem;
-    }
-    .hint {
-      margin: 0;
-      color: var(--muted);
-    }
-    .hint.error {
-      color: #ef4444;
-    }
-    .room-select {
-      display: grid;
-      gap: 4px;
-      max-width: 24rem;
-    }
-    .plan {
-      position: relative;
-      width: 100%;
-      line-height: 0;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      overflow: hidden;
-      background: #fff;
-      cursor: crosshair;
-    }
-    .plan:focus-visible {
-      outline: 3px solid var(--accent);
-      outline-offset: 2px;
-    }
-    .plan img {
-      width: 100%;
-      height: auto;
-      display: block;
-      user-select: none;
-    }
-    .pin {
-      position: absolute;
-      width: 20px;
-      height: 20px;
-      border-radius: 50%;
-      border: 2px solid #fff;
-      background: var(--accent);
-      transform: translate(-50%, -50%);
-      box-shadow: 0 0 0 2px #172033;
-    }
-    .point-actions {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 10px;
-    }
-  `,
+  imports: [RouterLink, HomePlanCanvas, Icon],
+  templateUrl: './plan-point-picker.html',
+  styleUrl: './plan-point-picker.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class PlanPointPicker implements OnDestroy, OnInit {
-  @Output() readonly pointChange = new EventEmitter<PlanPoint | null>();
+export class PlanPointPicker implements OnInit {
+  private readonly homePlans = inject(HomePlanStore);
 
+  /** Origine percepita (ipotesi), salvata in planX/planY/planId. */
+  readonly initialPoint = input<PlanPoint | null>(null);
+  /** Posizione di ascolto, salvata in listenX/listenY/listenPlanId. */
+  readonly initialListen = input<PlanPoint | null>(null);
+
+  readonly pointChange = output<PlanPoint | null>();
+  readonly listenChange = output<ListeningPoint | null>();
+
+  protected readonly plan = this.homePlans.plan;
+  protected readonly planState = this.homePlans.state;
+  protected readonly tool = signal<PickerTool>('listen');
+  protected readonly point = linkedSignal(() => this.initialPoint());
+  protected readonly listen = linkedSignal(() => this.initialListen());
+
+  protected readonly floorId = linkedSignal(() => {
+    const plan = this.plan();
+    const preferred =
+      floorIdFromPlanId(this.initialListen()?.planId) ??
+      floorIdFromPlanId(this.initialPoint()?.planId);
+    return plan?.floors.find((floor) => floor.id === preferred)?.id ?? plan?.floors[0]?.id ?? '';
+  });
+  protected readonly floor = computed(
+    () => this.plan()?.floors.find((floor) => floor.id === this.floorId()) ?? null,
+  );
+
+  protected readonly listenRoom = computed(() => this.describe(this.listen()));
+  protected readonly originRoom = computed(() => this.describe(this.point()));
+  protected readonly originOnPdf = computed(() => {
+    const point = this.point();
+    return !!point && !floorIdFromPlanId(point.planId);
+  });
+
+  protected readonly markers = computed<PlanMarker[]>(() => {
+    const floor = this.floor();
+    if (!floor) {
+      return [];
+    }
+    const planId = planIdForFloor(floor.id);
+    const markers: PlanMarker[] = [];
+    const listen = this.listen();
+    if (listen && listen.planId === planId) {
+      markers.push({ id: 'listen', kind: 'listen', x: listen.x, y: listen.y, label: 'Dove eri' });
+    }
+    const origin = this.point();
+    if (origin && origin.planId === planId) {
+      markers.push({
+        id: 'origin',
+        kind: 'origin',
+        x: origin.x,
+        y: origin.y,
+        label: 'Origine percepita (ipotesi)',
+      });
+    }
+    return markers;
+  });
+
+  // Planimetria PDF: funzione precedente, usata solo se non esiste una piantina.
   protected readonly rooms = signal<PlanRoom[]>([]);
-  protected readonly roomId = signal('');
-  protected readonly imageUrl = signal('');
   protected readonly loading = signal(true);
   protected readonly error = signal('');
-  protected readonly point = signal<PlanPoint | null>(null);
-
-  private objectUrl: string | null = null;
-
-  @Input()
-  set initialPoint(value: PlanPoint | null) {
-    this.point.set(value);
-    if (value?.planId && value.planId !== this.roomId()) {
-      this.roomId.set(value.planId);
-      if (this.rooms().length) {
-        this.updateImageUrl();
-      }
-    }
-  }
-
+  protected readonly imageUrl = signal('');
+  protected readonly roomId = linkedSignal(() => {
+    const rooms = this.rooms();
+    const preferred = this.point()?.planId;
+    return rooms.find((room) => room.id === preferred)?.id ?? rooms[0]?.id ?? '';
+  });
   protected readonly room = computed(
     () => this.rooms().find((item) => item.id === this.roomId()) ?? null,
   );
 
+  constructor() {
+    effect((onCleanup) => {
+      const room = this.room();
+      if (!room) {
+        this.imageUrl.set('');
+        return;
+      }
+      const url = URL.createObjectURL(room.image);
+      this.imageUrl.set(url);
+      onCleanup(() => URL.revokeObjectURL(url));
+    });
+  }
+
   async ngOnInit(): Promise<void> {
     try {
       const stored = await PlanStore.load();
-      const rooms = stored?.rooms ?? [];
-      this.rooms.set(rooms);
-      const initialRoomId = this.point()?.planId;
-      this.roomId.set(rooms.find((item) => item.id === initialRoomId)?.id ?? rooms[0]?.id ?? '');
-      this.updateImageUrl();
+      this.rooms.set(stored?.rooms ?? []);
     } catch {
-      this.error.set('Impossibile leggere la planimetria salvata su questo dispositivo.');
+      this.error.set('Impossibile leggere la planimetria PDF salvata su questo dispositivo.');
     } finally {
       this.loading.set(false);
     }
   }
 
-  ngOnDestroy(): void {
-    this.revokeImageUrl();
+  protected onPick(pick: PlanPick): void {
+    const floor = this.floor();
+    if (!floor) {
+      return;
+    }
+    const planId = planIdForFloor(floor.id);
+    if (this.tool() === 'listen') {
+      const point: ListeningPoint = { x: pick.x, y: pick.y, planId };
+      this.listen.set(point);
+      this.listenChange.emit(pick.room ? { ...point, roomName: pick.room.name } : point);
+    } else {
+      this.setPoint({ x: pick.x, y: pick.y, planId });
+    }
+  }
+
+  protected clearListen(): void {
+    this.listen.set(null);
+    this.listenChange.emit(null);
+  }
+
+  protected clearPoint(): void {
+    this.setPoint(null);
   }
 
   protected selectRoom(id: string): void {
     this.roomId.set(id);
-    this.updateImageUrl();
   }
 
-  protected selectPoint(event: MouseEvent): void {
+  protected selectPdfPoint(event: MouseEvent): void {
     const room = this.room();
     const image = (event.currentTarget as HTMLElement).querySelector('img');
     const rect = image?.getBoundingClientRect();
@@ -201,7 +177,7 @@ export class PlanPointPicker implements OnDestroy, OnInit {
     });
   }
 
-  protected onPlanKeydown(event: KeyboardEvent): void {
+  protected onPdfKeydown(event: KeyboardEvent): void {
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
       const room = this.room();
@@ -211,21 +187,12 @@ export class PlanPointPicker implements OnDestroy, OnInit {
     }
   }
 
-  protected clearPoint(): void {
-    this.setPoint(null);
-  }
-
-  protected hasPointOnRoom(roomId: string): boolean {
+  protected hasPdfPointOnRoom(roomId: string): boolean {
     const point = this.point();
     return !!point && (point.planId ?? this.rooms()[0]?.id) === roomId;
   }
 
-  protected pointOnAnotherRoom(roomId: string): boolean {
-    const point = this.point();
-    return !!point && (point.planId ?? this.rooms()[0]?.id) !== roomId;
-  }
-
-  protected pointRoomLabel(): string {
+  protected pdfPointRoomLabel(): string {
     const point = this.point();
     const roomId = point?.planId ?? this.rooms()[0]?.id;
     return this.rooms().find((room) => room.id === roomId)?.label ?? 'un altro locale';
@@ -236,21 +203,13 @@ export class PlanPointPicker implements OnDestroy, OnInit {
     this.pointChange.emit(point);
   }
 
-  private updateImageUrl(): void {
-    this.revokeImageUrl();
-    const room = this.room();
-    if (room) {
-      this.objectUrl = URL.createObjectURL(room.image);
-      this.imageUrl.set(this.objectUrl);
-    } else {
-      this.imageUrl.set('');
+  private describe(point: PlanPoint | null): string {
+    const floor = findFloor(this.plan(), point?.planId);
+    if (!point || !floor) {
+      return '';
     }
-  }
-
-  private revokeImageUrl(): void {
-    if (this.objectUrl) {
-      URL.revokeObjectURL(this.objectUrl);
-      this.objectUrl = null;
-    }
+    const place = describePoint(floor, point.x, point.y);
+    const multiple = (this.plan()?.floors.length ?? 0) > 1;
+    return multiple && place !== floor.label ? `${place} · ${floor.label}` : place;
   }
 }

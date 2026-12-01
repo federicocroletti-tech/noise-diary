@@ -1,5 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
-import { createEpisode, isolateFromCloud, openLocalDiary } from './fixtures';
+import {
+  closeDetail,
+  createEpisode,
+  eventRows,
+  isolateFromCloud,
+  openEpisode,
+  openLocalDiary,
+  saveFormAndCloseDetail,
+} from './fixtures';
 
 const LOCAL_PASSWORD = 'e2e-password-sintetica';
 
@@ -49,67 +57,69 @@ test.describe('Verifica funzionale con dati sintetici', () => {
       description: 'Descrizione di prova.',
     });
 
-    let item = page.locator('.event-table tbody tr:not(.event-detail-row)').filter({ hasText: 'Luogo sintetico da correggere' });
-    await item.getByRole('button').click();
-    await page.locator('.detail-panel').getByRole('button', { name: 'Modifica episodio' }).click();
+    let detail = await openEpisode(page, 'Luogo sintetico da correggere');
+    await detail.getByRole('button', { name: 'Modifica episodio' }).click();
     const form = page.locator('form.event-form');
     await form.getByLabel('Luogo').fill('Luogo sintetico corretto');
     await form.locator('textarea').last().fill('Correzione di prova, senza dati personali.');
     await form.getByRole('button', { name: 'Salva correzione' }).click();
 
-    item = page.locator('.event-table tbody tr:not(.event-detail-row)').filter({ hasText: 'Luogo sintetico corretto' });
-    await expect(item).toBeVisible();
-    await expect(page.locator('.detail-panel').getByText('Luogo sintetico da correggere')).toHaveCount(0);
-    await page.locator('summary').filter({ hasText: 'Cronologia delle correzioni' }).evaluate((element) =>
-      (element as HTMLElement).click(),
-    );
-    await expect(page.locator('.detail-panel')).toContainText('Correzione di prova, senza dati personali.');
+    detail = page.locator('.event-detail');
+    await expect(detail).toBeVisible();
+    await expect(eventRows(page).filter({ hasText: 'Luogo sintetico corretto' })).toHaveCount(1);
+    await expect(detail.getByText('Luogo sintetico da correggere')).toHaveCount(0);
+    await detail
+      .locator('summary')
+      .filter({ hasText: 'Cronologia delle correzioni' })
+      .evaluate((element) => (element as HTMLElement).click());
+    await expect(detail).toContainText('Correzione di prova, senza dati personali.');
 
     await reopenProfile(page);
-    item = page.locator('.event-table tbody tr:not(.event-detail-row)').filter({ hasText: 'Luogo sintetico corretto' });
-    await expect(item).toBeVisible();
-    await item.getByRole('button', { name: /dettaglio episodio/ }).click();
+    detail = await openEpisode(page, 'Luogo sintetico corretto');
     page.once('dialog', (dialog) => dialog.accept());
-    await page.locator('.detail-panel').getByRole('button', { name: 'Elimina episodio' }).click();
+    await detail.getByRole('button', { name: 'Elimina episodio' }).click();
     await expect(page.getByText('Nessun episodio nel diario')).toBeVisible();
-    await expect(page.locator('.event-table tbody tr:not(.event-detail-row)')).toHaveCount(0);
+    await expect(eventRows(page)).toHaveCount(0);
   });
 
   test('cerca, ordina e aggiorna le statistiche del diario', async ({ page }) => {
     await openLocalDiary(page);
+    const form = page.locator('form.event-form');
     await page.getByRole('button', { name: 'Nuovo episodio' }).click();
-    await page.locator('form.event-form').getByLabel('Luogo').fill('Luogo sintetico C');
-    await page.locator('form.event-form').getByLabel('Stanza (se applicabile)').fill('Studio');
-    await page.locator('form.event-form').getByLabel('Note').fill('NotaFiltroUnivoca');
+    await form.getByLabel('Luogo').fill('Luogo sintetico C');
+    await form.getByLabel('Stanza (se applicabile)').fill('Studio');
+    await form.getByLabel('Note').fill('NotaFiltroUnivoca');
     await setIntensity(page, 5);
-    await page.locator('form.event-form').getByRole('button', { name: 'Salva evento' }).click();
+    await saveFormAndCloseDetail(page, 'Luogo sintetico C');
 
     await page.getByRole('button', { name: 'Nuovo episodio' }).click();
-    await page.locator('form.event-form').getByLabel('Luogo').fill('Luogo sintetico A');
-    await page.locator('form.event-form').getByLabel('Stanza (se applicabile)').fill('Camera');
+    await form.getByLabel('Luogo').fill('Luogo sintetico A');
+    await form.getByLabel('Stanza (se applicabile)').fill('Camera');
     await setIntensity(page, 1);
-    await page.locator('form.event-form').getByRole('button', { name: 'Salva evento' }).click();
+    await saveFormAndCloseDetail(page, 'Luogo sintetico A');
+
     await page.getByRole('button', { name: 'Nuovo episodio' }).click();
-    await page.locator('form.event-form').getByLabel('Luogo').fill('Luogo sintetico B');
-    await page.locator('form.event-form').getByLabel('Stanza (se applicabile)').fill('Soggiorno');
+    await form.getByLabel('Luogo').fill('Luogo sintetico B');
+    await form.getByLabel('Stanza (se applicabile)').fill('Soggiorno');
     await setIntensity(page, 3);
-    await page.locator('form.event-form').getByRole('button', { name: 'Salva evento' }).click();
+    await saveFormAndCloseDetail(page, 'Luogo sintetico B');
 
     const search = page.getByRole('searchbox', { name: 'Cerca evento' });
     await search.fill('NotaFiltroUnivoca');
-    await expect(page.locator('.event-table tbody tr:not(.event-detail-row)')).toHaveCount(1);
-    await expect(page.locator('.event-table tbody tr:not(.event-detail-row)')).toContainText('Luogo sintetico C');
+    await expect(eventRows(page)).toHaveCount(1);
+    await expect(eventRows(page)).toContainText('Luogo sintetico C');
     await search.fill('');
 
+    const locations = page.locator('.event-table tbody tr td.col-locationLabel');
     const sort = page.getByRole('combobox', { name: 'Ordina episodi' });
-    await sort.selectOption('intensity');
-    await expect(page.locator('.event-table tbody tr:not(.event-detail-row) td[data-label="Luogo"] strong')).toHaveText([
+    await sort.selectOption('perceivedIntensity:desc');
+    await expect(locations).toHaveText([
       'Luogo sintetico C',
       'Luogo sintetico B',
       'Luogo sintetico A',
     ]);
-    await sort.selectOption('room');
-    await expect(page.locator('.event-table tbody tr:not(.event-detail-row) td[data-label="Luogo"] strong')).toHaveText([
+    await sort.selectOption('room:asc');
+    await expect(locations).toHaveText([
       'Luogo sintetico A',
       'Luogo sintetico B',
       'Luogo sintetico C',
@@ -125,6 +135,7 @@ test.describe('Verifica funzionale con dati sintetici', () => {
   test('allega audio sintetico e scarica un backup cifrato', async ({ page }) => {
     await openLocalDiary(page);
     await createEpisode(page, { location: 'Evento audio sintetico' });
+    await openEpisode(page, 'Evento audio sintetico');
 
     await page.locator('input[type="file"][accept*="audio"]').setInputFiles({
       name: 'campione-sintetico.wav',
@@ -141,6 +152,7 @@ test.describe('Verifica funzionale con dati sintetici', () => {
       .poll(() => audio.evaluate((element) => (element as HTMLAudioElement).duration))
       .toBeCloseTo(0.1, 1);
 
+    await closeDetail(page);
     page.once('dialog', (dialog) => dialog.accept(LOCAL_PASSWORD));
     const downloadPromise = page.waitForEvent('download');
     await page.getByText('Backup', { exact: true }).click();
@@ -152,6 +164,7 @@ test.describe('Verifica funzionale con dati sintetici', () => {
       'Backup cifrato creato con 1 episodi e 1 registrazioni audio.',
     );
 
+    await openEpisode(page, 'Evento audio sintetico');
     page.once('dialog', (dialog) => dialog.accept());
     await page.locator('.audio-list').getByRole('button', { name: 'Elimina' }).click();
     await expect(
@@ -180,8 +193,7 @@ test.describe('Verifica funzionale con dati sintetici', () => {
     await page.getByRole('button', { name: 'Profilo sintetico A', exact: true }).click();
     await page.getByLabel('Password del profilo').fill(LOCAL_PASSWORD);
     await page.getByRole('button', { name: 'Sblocca diario' }).click();
-    const savedEpisode = page.locator('.event-table tbody tr:not(.event-detail-row)');
-    await expect(savedEpisode).toContainText('Solo nel profilo A');
-    await expect(savedEpisode).toHaveCount(1);
+    await expect(eventRows(page)).toContainText('Solo nel profilo A');
+    await expect(eventRows(page)).toHaveCount(1);
   });
 });

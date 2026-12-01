@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { createEpisode, openLocalDiary } from './fixtures';
+import { createEpisode, openEpisode, openLocalDiary } from './fixtures';
 
 test.describe('Layout e stili di base', () => {
   test('la pagina non ha bordi chiari e usa controlli nativi scuri', async ({ page }) => {
@@ -82,18 +82,29 @@ test.describe('Layout e stili di base', () => {
   test('i pannelli occupano tutta la larghezza senza colonne vuote', async ({ page }) => {
     await openLocalDiary(page);
     const workspace = page.locator('.workspace');
-    const gapToRightEdge = async () => {
+    const rightGap = async (selector: string) => {
       const workspaceBox = (await workspace.boundingBox())!;
-      const lastPanel = (await workspace.locator(':scope > .panel').last().boundingBox())!;
-      return Math.abs(lastPanel.x + lastPanel.width - (workspaceBox.x + workspaceBox.width));
+      const box = (await page.locator(selector).boundingBox())!;
+      return Math.abs(box.x + box.width - (workspaceBox.x + workspaceBox.width));
     };
 
-    expect(await gapToRightEdge()).toBeLessThan(2);
+    expect(await rightGap('.diary-main')).toBeLessThan(2);
+    expect(await rightGap('app-event-grid')).toBeLessThan(2);
 
     await createEpisode(page, { location: 'Cucina' });
-    await page.locator('.event-table tbody tr:not(.event-detail-row) button').first().click();
-    await expect(page.locator('.detail-panel')).toBeVisible();
-    expect(await gapToRightEdge()).toBeLessThan(2);
+    await openEpisode(page, 'Cucina');
+    if (page.viewportSize()!.width >= 1100) {
+      expect(await rightGap('.detail-host')).toBeLessThan(2);
+      const grid = (await page.locator('app-event-grid').boundingBox())!;
+      const detail = (await page.locator('.detail-host').boundingBox())!;
+      expect(grid.x + grid.width).toBeLessThanOrEqual(detail.x);
+    } else {
+      const detail = (await page.locator('.detail-host').boundingBox())!;
+      expect(detail.width).toBeGreaterThanOrEqual(page.viewportSize()!.width - 1);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      await page.evaluate(() => document.documentElement.clientWidth),
+    );
   });
 
   test('il pannello lista non si allunga oltre il suo contenuto', async ({ page }) => {

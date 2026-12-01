@@ -27,119 +27,144 @@
         class="nav-link"
         [routerLink]="recordingActive() ? null : '/guida'"
         [attr.aria-disabled]="recordingActive() ? 'true' : null"
-        [attr.title]="recordingActive() ? 'Ferma e salva la registrazione prima di aprire la guida.' : null"
+        [attr.title]="
+          recordingActive() ? 'Ferma e salva la registrazione prima di aprire la guida.' : null
+        "
         routerLinkActive="is-active"
         ariaCurrentWhenActive="page"
       >
         Guida
       </a>
-      <a
-        *ngIf="diaryOpen() && !recoveryCode()"
-        class="nav-link"
-        routerLink="/mappa"
-        routerLinkActive="is-active"
-        ariaCurrentWhenActive="page"
-      >
-        Mappa
-      </a>
+      @if (diaryOpen() && !recoveryCode()) {
+        <a
+          class="nav-link"
+          routerLink="/mappa"
+          routerLinkActive="is-active"
+          ariaCurrentWhenActive="page"
+        >
+          Mappa
+        </a>
+      }
     </nav>
 
     <div class="header-actions">
-      <ng-container *ngIf="diaryOpen() && !recoveryCode() && !guideOpen()">
-      <button
-        type="button"
-        [class.primary]="!showForm()"
-        [class.secondary]="showForm()"
-        (click)="toggleForm()"
-        [disabled]="editingEventId() !== null || authBusy()"
-      >
-        {{ showForm() ? 'Nascondi modulo' : 'Nuovo episodio' }}
-      </button>
-
-      <details class="menu">
-        <summary class="secondary">Backup</summary>
-        <div class="menu-panel" (click)="closeMenus()">
-          <button type="button" class="menu-item" [disabled]="authBusy()" (click)="downloadExport()">
-            Esporta backup cifrato
-          </button>
-          <button type="button" class="menu-item" [disabled]="authBusy()" (click)="importInput.click()">
-            Importa file (aggiungi)
-          </button>
-          <button type="button" class="menu-item" [disabled]="authBusy()" (click)="replaceInput.click()">
-            Ripristina backup
-          </button>
-        </div>
-      </details>
-      <input
-        #importInput
-        class="visually-hidden"
-        type="file"
-        accept=".ndbackup,.json,application/json"
-        (change)="importDiary($event, 'append')"
-      />
-      <input
-        #replaceInput
-        class="visually-hidden"
-        type="file"
-        accept=".ndbackup,.json,application/json"
-        (change)="importDiary($event, 'replace')"
-      />
-
-      <details class="menu">
-        <summary class="secondary">{{ accountMode() === 'signed-in' ? 'Account' : 'Profilo' }}</summary>
-        <div class="menu-panel" (click)="closeMenus()">
-          <button
-            *ngIf="accountMode() === 'local'"
-            type="button"
-            class="menu-item"
-            [disabled]="authBusy()"
-            (click)="lockDiary()"
-          >
-            Blocca
-          </button>
-          <button
-            *ngIf="accountMode() === 'local'"
-            type="button"
-            class="menu-item"
-            [disabled]="authBusy()"
-            (click)="showProfiles()"
-          >
-            Cambia profilo
-          </button>
-          <button
-            *ngIf="accountMode() === 'local'"
-            type="button"
-            class="menu-item"
-            [disabled]="authBusy()"
-            (click)="rotateRecoveryKey()"
-          >
-            Rigenera chiave di recupero
-          </button>
-          <button
-            *ngIf="accountMode() === 'local'"
-            type="button"
-            class="menu-item"
-            [disabled]="authBusy()"
-            (click)="returnToAccount()"
-          >
-            Torna all’account
-          </button>
-          <button
-            *ngIf="accountMode() === 'signed-in'"
-            type="button"
-            class="menu-item"
-            [disabled]="accountBusy()"
-            (click)="signOutAccount()"
-          >
-            Esci
-          </button>
-          <hr />
-          <button type="button" class="menu-item danger" [disabled]="authBusy()" (click)="deleteLocalDiary()">
-            {{ accountMode() === 'signed-in' ? 'Elimina diario account…' : 'Elimina diario locale…' }}
-          </button>
-        </div>
-      </details>
-      </ng-container>
+      @if (diaryOpen() && !recoveryCode() && !guideOpen()) {
+        <button
+          type="button"
+          [class.primary]="!showForm()"
+          [class.secondary]="showForm()"
+          (click)="toggleForm()"
+          [disabled]="editingEventId() !== null || authBusy()"
+        >
+          {{ showForm() ? 'Nascondi modulo' : 'Nuovo episodio' }}
+        </button>
+        <details class="menu">
+          <summary class="secondary">Backup</summary>
+          <div class="menu-panel" (click)="closeMenus()">
+            <button
+              type="button"
+              class="menu-item"
+              [disabled]="authBusy()"
+              (click)="downloadExport()"
+            >
+              Esporta backup cifrato
+            </button>
+            <button
+              type="button"
+              class="menu-item"
+              [disabled]="authBusy()"
+              (click)="importInput.click()"
+            >
+              Importa file (aggiungi)
+            </button>
+            <button
+              type="button"
+              class="menu-item"
+              [disabled]="authBusy()"
+              (click)="replaceInput.click()"
+            >
+              Ripristina backup
+            </button>
+          </div>
+        </details>
+        <input
+          #importInput
+          class="visually-hidden"
+          type="file"
+          accept=".ndbackup,.json,application/json"
+          (change)="importDiary($event, 'append')"
+        />
+        <input
+          #replaceInput
+          class="visually-hidden"
+          type="file"
+          accept=".ndbackup,.json,application/json"
+          (change)="importDiary($event, 'replace')"
+        />
+        <details class="menu">
+          <summary class="secondary">
+            {{ accountMode() === 'signed-in' ? 'Account' : 'Profilo' }}
+          </summary>
+          <div class="menu-panel" (click)="closeMenus()">
+            @if (accountMode() === 'local') {
+              <button type="button" class="menu-item" [disabled]="authBusy()" (click)="lockDiary()">
+                Blocca
+              </button>
+            }
+            @if (accountMode() === 'local') {
+              <button
+                type="button"
+                class="menu-item"
+                [disabled]="authBusy()"
+                (click)="showProfiles()"
+              >
+                Cambia profilo
+              </button>
+            }
+            @if (accountMode() === 'local') {
+              <button
+                type="button"
+                class="menu-item"
+                [disabled]="authBusy()"
+                (click)="rotateRecoveryKey()"
+              >
+                Rigenera chiave di recupero
+              </button>
+            }
+            @if (accountMode() === 'local') {
+              <button
+                type="button"
+                class="menu-item"
+                [disabled]="authBusy()"
+                (click)="returnToAccount()"
+              >
+                Torna all’account
+              </button>
+            }
+            @if (accountMode() === 'signed-in') {
+              <button
+                type="button"
+                class="menu-item"
+                [disabled]="accountBusy()"
+                (click)="signOutAccount()"
+              >
+                Esci
+              </button>
+            }
+            <hr />
+            <button
+              type="button"
+              class="menu-item danger"
+              [disabled]="authBusy()"
+              (click)="deleteLocalDiary()"
+            >
+              {{
+                accountMode() === 'signed-in' ? 'Elimina diario account…' : 'Elimina diario locale…'
+              }}
+            </button>
+          </div>
+        </details>
+      }
     </div>
   </header>
 
@@ -149,1281 +174,1215 @@
   ></router-outlet>
 
   <div [hidden]="guideOpen()">
-  <section class="panel auth-panel" *ngIf="accountMode() === 'loading'" role="status">
-    Verifica della sessione account…
-  </section>
+    @if (accountMode() === 'loading') {
+      <section class="panel auth-panel" role="status">Verifica della sessione account…</section>
+    }
 
-  <section
-    class="panel auth-panel"
-    *ngIf="accountMode() !== 'loading' && accountMode() !== 'signed-in' && accountMode() !== 'local'"
-  >
-    <ng-container [ngSwitch]="accountMode()">
-      <ng-container *ngSwitchCase="'login'">
-        <h2>Accedi al tuo diario</h2>
-        <p>Usa l’indirizzo email e la password dell’account. La sessione viene mantenuta su questo browser.</p>
-        <form class="auth-form" (submit)="$event.preventDefault(); submitAccountSignIn()">
-          <label>
-            <span>Email</span>
-            <input
-              type="email"
-              autocomplete="username"
-              required
-              [value]="accountEmailInput()"
-              (input)="accountEmailInput.set($any($event.target).value)"
-            />
-          </label>
-          <label>
-            <span>Password</span>
-            <input
-              type="password"
-              autocomplete="current-password"
-              required
-              [value]="accountPasswordInput()"
-              (input)="accountPasswordInput.set($any($event.target).value)"
-            />
-          </label>
-          <button type="submit" class="primary" [disabled]="accountBusy()">Accedi</button>
-        </form>
-        <div class="auth-actions">
-          <button type="button" class="secondary" (click)="setAccountMode('signup')">Crea account</button>
-          <button type="button" class="secondary" (click)="setAccountMode('forgot-password')">
-            Password dimenticata?
-          </button>
-          <button type="button" class="secondary" (click)="openLocalDiary()" [disabled]="accountBusy()">
-            Apri diario salvato in questo browser
-          </button>
-        </div>
-      </ng-container>
+    @if (
+      accountMode() !== 'loading' && accountMode() !== 'signed-in' && accountMode() !== 'local'
+    ) {
+      <section class="panel auth-panel">
+        @switch (accountMode()) {
+          @case ('login') {
+            <h2>Accedi al tuo diario</h2>
+            <p>
+              Usa l’indirizzo email e la password dell’account. La sessione viene mantenuta su
+              questo browser.
+            </p>
+            <form class="auth-form" (submit)="$event.preventDefault(); submitAccountSignIn()">
+              <label>
+                <span>Email</span>
+                <input
+                  type="email"
+                  autocomplete="username"
+                  required
+                  [value]="accountEmailInput()"
+                  (input)="accountEmailInput.set($any($event.target).value)"
+                />
+              </label>
+              <label>
+                <span>Password</span>
+                <input
+                  type="password"
+                  autocomplete="current-password"
+                  required
+                  [value]="accountPasswordInput()"
+                  (input)="accountPasswordInput.set($any($event.target).value)"
+                />
+              </label>
+              <button type="submit" class="primary" [disabled]="accountBusy()">Accedi</button>
+            </form>
+            <div class="auth-actions">
+              <button type="button" class="secondary" (click)="setAccountMode('signup')">
+                Crea account
+              </button>
+              <button type="button" class="secondary" (click)="setAccountMode('forgot-password')">
+                Password dimenticata?
+              </button>
+              <button
+                type="button"
+                class="secondary"
+                (click)="openLocalDiary()"
+                [disabled]="accountBusy()"
+              >
+                Apri diario salvato in questo browser
+              </button>
+            </div>
+          }
+          @case ('signup') {
+            <h2>Crea un account</h2>
+            <p>La verifica email è necessaria prima di poter accedere al diario.</p>
+            <form class="auth-form" (submit)="$event.preventDefault(); submitAccountSignUp()">
+              <label>
+                <span>Email</span>
+                <input
+                  type="email"
+                  autocomplete="username"
+                  required
+                  [value]="accountEmailInput()"
+                  (input)="accountEmailInput.set($any($event.target).value)"
+                />
+              </label>
+              <label>
+                <span>Password (almeno 12 caratteri)</span>
+                <input
+                  type="password"
+                  autocomplete="new-password"
+                  minlength="12"
+                  required
+                  [value]="accountPasswordInput()"
+                  (input)="accountPasswordInput.set($any($event.target).value)"
+                />
+              </label>
+              <label>
+                <span>Conferma password</span>
+                <input
+                  type="password"
+                  autocomplete="new-password"
+                  required
+                  [value]="accountPasswordConfirmation()"
+                  (input)="accountPasswordConfirmation.set($any($event.target).value)"
+                />
+              </label>
+              <button type="submit" class="primary" [disabled]="accountBusy()">Crea account</button>
+              <button type="button" class="secondary" (click)="setAccountMode('login')">
+                Torna all’accesso
+              </button>
+            </form>
+          }
+          @case ('verify-email') {
+            <h2>Verifica la tua email</h2>
+            <p>Inserisci il codice ricevuto via email all’indirizzo {{ accountEmailInput() }}.</p>
+            <form class="auth-form" (submit)="$event.preventDefault(); verifyAccountEmail()">
+              <label>
+                <span>Codice di verifica</span>
+                <input
+                  type="text"
+                  inputmode="numeric"
+                  autocomplete="one-time-code"
+                  required
+                  [value]="accountOtpInput()"
+                  (input)="accountOtpInput.set($any($event.target).value)"
+                />
+              </label>
+              <button type="submit" class="primary" [disabled]="accountBusy()">
+                Verifica email
+              </button>
+            </form>
+            <button
+              type="button"
+              class="secondary"
+              [disabled]="accountBusy()"
+              (click)="resendVerificationOtp()"
+            >
+              Invia un nuovo codice
+            </button>
+            <button type="button" class="secondary" (click)="setAccountMode('login')">
+              Torna all’accesso
+            </button>
+          }
+          @case ('forgot-password') {
+            <h2>Recupera la password</h2>
+            <p>Ti invieremo un codice email per scegliere una nuova password.</p>
+            <form
+              class="auth-form"
+              (submit)="$event.preventDefault(); requestAccountPasswordReset()"
+            >
+              <label>
+                <span>Email dell’account</span>
+                <input
+                  type="email"
+                  autocomplete="username"
+                  required
+                  [value]="accountEmailInput()"
+                  (input)="accountEmailInput.set($any($event.target).value)"
+                />
+              </label>
+              <button type="submit" class="primary" [disabled]="accountBusy()">Invia codice</button>
+              <button type="button" class="secondary" (click)="setAccountMode('login')">
+                Torna all’accesso
+              </button>
+            </form>
+          }
+          @case ('reset-password') {
+            <h2>Scegli una nuova password</h2>
+            <p>Inserisci il codice inviato a {{ accountEmailInput() }}.</p>
+            <form class="auth-form" (submit)="$event.preventDefault(); resetAccountPassword()">
+              <label>
+                <span>Codice ricevuto via email</span>
+                <input
+                  type="text"
+                  inputmode="numeric"
+                  autocomplete="one-time-code"
+                  required
+                  [value]="accountOtpInput()"
+                  (input)="accountOtpInput.set($any($event.target).value)"
+                />
+              </label>
+              <label>
+                <span>Nuova password (almeno 12 caratteri)</span>
+                <input
+                  type="password"
+                  autocomplete="new-password"
+                  minlength="12"
+                  required
+                  [value]="accountPasswordInput()"
+                  (input)="accountPasswordInput.set($any($event.target).value)"
+                />
+              </label>
+              <label>
+                <span>Conferma password</span>
+                <input
+                  type="password"
+                  autocomplete="new-password"
+                  required
+                  [value]="accountPasswordConfirmation()"
+                  (input)="accountPasswordConfirmation.set($any($event.target).value)"
+                />
+              </label>
+              <button type="submit" class="primary" [disabled]="accountBusy()">
+                Aggiorna password
+              </button>
+              <button type="button" class="secondary" (click)="setAccountMode('login')">
+                Torna all’accesso
+              </button>
+            </form>
+          }
+        }
+        @if (accountError()) {
+          <p class="storage-message" role="alert">{{ accountError() }}</p>
+        }
+        @if (accountStatus()) {
+          <p class="import-message" role="status">{{ accountStatus() }}</p>
+        }
+      </section>
+    }
 
-      <ng-container *ngSwitchCase="'signup'">
-        <h2>Crea un account</h2>
-        <p>La verifica email è necessaria prima di poter accedere al diario.</p>
-        <form class="auth-form" (submit)="$event.preventDefault(); submitAccountSignUp()">
-          <label>
-            <span>Email</span>
-            <input
-              type="email"
-              autocomplete="username"
-              required
-              [value]="accountEmailInput()"
-              (input)="accountEmailInput.set($any($event.target).value)"
-            />
-          </label>
-          <label>
-            <span>Password (almeno 12 caratteri)</span>
-            <input
-              type="password"
-              autocomplete="new-password"
-              minlength="12"
-              required
-              [value]="accountPasswordInput()"
-              (input)="accountPasswordInput.set($any($event.target).value)"
-            />
-          </label>
-          <label>
-            <span>Conferma password</span>
-            <input
-              type="password"
-              autocomplete="new-password"
-              required
-              [value]="accountPasswordConfirmation()"
-              (input)="accountPasswordConfirmation.set($any($event.target).value)"
-            />
-          </label>
-          <button type="submit" class="primary" [disabled]="accountBusy()">Crea account</button>
-          <button type="button" class="secondary" (click)="setAccountMode('login')">
-            Torna all’accesso
-          </button>
-        </form>
-      </ng-container>
+    @if (accountMode() === 'local' && authMode() === 'loading') {
+      <section class="panel auth-panel" role="status">Verifica della protezione locale…</section>
+    }
 
-      <ng-container *ngSwitchCase="'verify-email'">
-        <h2>Verifica la tua email</h2>
-        <p>Inserisci il codice ricevuto via email all’indirizzo {{ accountEmailInput() }}.</p>
-        <form class="auth-form" (submit)="$event.preventDefault(); verifyAccountEmail()">
-          <label>
-            <span>Codice di verifica</span>
-            <input
-              type="text"
-              inputmode="numeric"
-              autocomplete="one-time-code"
-              required
-              [value]="accountOtpInput()"
-              (input)="accountOtpInput.set($any($event.target).value)"
-            />
-          </label>
-          <button type="submit" class="primary" [disabled]="accountBusy()">Verifica email</button>
-        </form>
-        <button type="button" class="secondary" [disabled]="accountBusy()" (click)="resendVerificationOtp()">
-          Invia un nuovo codice
+    @if (accountMode() === 'local' && authMode() === 'profiles') {
+      <section class="panel auth-panel">
+        <button type="button" class="secondary" (click)="returnToAccount()">
+          Torna all’accesso account
         </button>
-        <button type="button" class="secondary" (click)="setAccountMode('login')">Torna all’accesso</button>
-      </ng-container>
-
-      <ng-container *ngSwitchCase="'forgot-password'">
-        <h2>Recupera la password</h2>
-        <p>Ti invieremo un codice email per scegliere una nuova password.</p>
-        <form class="auth-form" (submit)="$event.preventDefault(); requestAccountPasswordReset()">
-          <label>
-            <span>Email dell’account</span>
-            <input
-              type="email"
-              autocomplete="username"
-              required
-              [value]="accountEmailInput()"
-              (input)="accountEmailInput.set($any($event.target).value)"
-            />
-          </label>
-          <button type="submit" class="primary" [disabled]="accountBusy()">Invia codice</button>
-          <button type="button" class="secondary" (click)="setAccountMode('login')">
-            Torna all’accesso
-          </button>
-        </form>
-      </ng-container>
-
-      <ng-container *ngSwitchCase="'reset-password'">
-        <h2>Scegli una nuova password</h2>
-        <p>Inserisci il codice inviato a {{ accountEmailInput() }}.</p>
-        <form class="auth-form" (submit)="$event.preventDefault(); resetAccountPassword()">
-          <label>
-            <span>Codice ricevuto via email</span>
-            <input
-              type="text"
-              inputmode="numeric"
-              autocomplete="one-time-code"
-              required
-              [value]="accountOtpInput()"
-              (input)="accountOtpInput.set($any($event.target).value)"
-            />
-          </label>
-          <label>
-            <span>Nuova password (almeno 12 caratteri)</span>
-            <input
-              type="password"
-              autocomplete="new-password"
-              minlength="12"
-              required
-              [value]="accountPasswordInput()"
-              (input)="accountPasswordInput.set($any($event.target).value)"
-            />
-          </label>
-          <label>
-            <span>Conferma password</span>
-            <input
-              type="password"
-              autocomplete="new-password"
-              required
-              [value]="accountPasswordConfirmation()"
-              (input)="accountPasswordConfirmation.set($any($event.target).value)"
-            />
-          </label>
-          <button type="submit" class="primary" [disabled]="accountBusy()">Aggiorna password</button>
-          <button type="button" class="secondary" (click)="setAccountMode('login')">
-            Torna all’accesso
-          </button>
-        </form>
-      </ng-container>
-    </ng-container>
-    <p *ngIf="accountError()" class="storage-message" role="alert">{{ accountError() }}</p>
-    <p *ngIf="accountStatus()" class="import-message" role="status">{{ accountStatus() }}</p>
-  </section>
-
-  <section class="panel auth-panel" *ngIf="accountMode() === 'local' && authMode() === 'loading'" role="status">
-    Verifica della protezione locale…
-  </section>
-
-  <section class="panel auth-panel" *ngIf="accountMode() === 'local' && authMode() === 'profiles'">
-    <button type="button" class="secondary" (click)="returnToAccount()">Torna all’accesso account</button>
-    <h2>Profili locali</h2>
-    <p>
-      Ogni profilo ha password, chiave di recupero, episodi e registrazioni separati e cifrati in
-      questo browser. Non sono account online e non si sincronizzano tra dispositivi.
-    </p>
-    <div class="profile-list" *ngIf="profiles().length > 0">
-      <button
-        *ngFor="let profile of profiles()"
-        type="button"
-        class="secondary profile-button"
-        (click)="selectProfile(profile)"
-      >
-        {{ profile.name }}{{ profile.legacy ? ' · diario esistente' : '' }}
-      </button>
-    </div>
-    <form class="auth-form" (submit)="$event.preventDefault(); createProfile()">
-      <label>
-        <span>Crea un nuovo profilo</span>
-        <input
-          type="text"
-          autocomplete="off"
-          maxlength="40"
-          required
-          [value]="profileNameInput()"
-          (input)="profileNameInput.set($any($event.target).value)"
-        />
-      </label>
-      <button type="submit" class="primary" [disabled]="authBusy()">Crea profilo</button>
-    </form>
-    <p class="privacy-note" *ngIf="profiles().length === 0">
-      Il diario precedente non viene cancellato né importato automaticamente. Per trasferirlo,
-      sbloccane il profilo e crea prima un backup cifrato.
-    </p>
-    <p *ngIf="authError()" class="storage-message" role="alert">{{ authError() }}</p>
-    <p *ngIf="authStatus()" class="import-message" role="status">{{ authStatus() }}</p>
-  </section>
-
-  <section
-    class="panel auth-panel"
-    *ngIf="accountMode() === 'local' && authMode() !== 'loading' && authMode() !== 'unlocked' && authMode() !== 'profiles'"
-  >
-    <button type="button" class="secondary" [disabled]="authBusy()" (click)="showProfiles()">
-      Torna ai profili
-    </button>
-    <ng-container *ngIf="authMode() === 'setup'; else existingVault">
-      <h2>Proteggi il diario locale</h2>
-      <p>
-        Profilo <strong>{{ activeProfile()?.name }}</strong
-        >. Dati e registrazioni saranno cifrati su questo dispositivo. La password non viene inviata
-        a un server. La chiave di recupero ti permette di impostare una nuova password se la
-        dimentichi.
-      </p>
-      <form class="auth-form" (submit)="$event.preventDefault(); submitVaultAccess()">
-        <label>
-          <span>Crea una password (almeno 12 caratteri)</span>
-          <input
-            type="password"
-            autocomplete="new-password"
-            minlength="12"
-            required
-            [value]="passwordInput()"
-            (input)="passwordInput.set($any($event.target).value)"
-          />
-        </label>
-        <label>
-          <span>Conferma password</span>
-          <input
-            type="password"
-            autocomplete="new-password"
-            required
-            [value]="passwordConfirmation()"
-            (input)="passwordConfirmation.set($any($event.target).value)"
-          />
-        </label>
-        <button type="submit" class="primary" [disabled]="authBusy()">
-          Crea password e sblocca
-        </button>
-      </form>
-    </ng-container>
-
-    <ng-template #existingVault>
-      <ng-container *ngIf="authMode() === 'locked'; else unavailableVault">
-        <h2>Sblocca {{ activeProfile()?.name }}</h2>
+        <h2>Profili locali</h2>
         <p>
-          La password appartiene solo a questo profilo locale. Se non viene accettata, verifica di
-          aver selezionato il profilo corretto; per cambiarla senza perdere i dati serve la relativa
-          chiave di recupero.
+          Ogni profilo ha password, chiave di recupero, episodi e registrazioni separati e cifrati
+          in questo browser. Non sono account online e non si sincronizzano tra dispositivi.
         </p>
-        <form class="auth-form" (submit)="$event.preventDefault(); submitVaultAccess()">
+        @if (profiles().length > 0) {
+          <div class="profile-list">
+            @for (profile of profiles(); track profile) {
+              <button
+                type="button"
+                class="secondary profile-button"
+                (click)="selectProfile(profile)"
+              >
+                {{ profile.name }}{{ profile.legacy ? ' · diario esistente' : '' }}
+              </button>
+            }
+          </div>
+        }
+        <form class="auth-form" (submit)="$event.preventDefault(); createProfile()">
           <label>
-            <span>Password del profilo</span>
-            <input
-              type="password"
-              autocomplete="current-password"
-              required
-              [value]="passwordInput()"
-              (input)="passwordInput.set($any($event.target).value)"
-            />
-          </label>
-          <button type="submit" class="primary" [disabled]="authBusy()">Sblocca diario</button>
-        </form>
-        <button type="button" class="secondary" (click)="toggleRecoveryMode()">
-          {{
-            recoveryMode()
-              ? 'Torna allo sblocco'
-              : 'Password dimenticata? Usa la chiave di recupero'
-          }}
-        </button>
-        <form
-          *ngIf="recoveryMode()"
-          class="auth-form"
-          (submit)="$event.preventDefault(); recoverDiary()"
-        >
-          <label>
-            <span>Chiave di recupero</span>
+            <span>Crea un nuovo profilo</span>
             <input
               type="text"
               autocomplete="off"
-              autocapitalize="characters"
+              maxlength="40"
               required
-              [value]="recoveryKeyInput()"
-              (input)="recoveryKeyInput.set($any($event.target).value)"
+              [value]="profileNameInput()"
+              (input)="profileNameInput.set($any($event.target).value)"
             />
           </label>
-          <label>
-            <span>Nuova password (almeno 12 caratteri)</span>
-            <input
-              type="password"
-              autocomplete="new-password"
-              minlength="12"
-              required
-              [value]="recoveryPassword()"
-              (input)="recoveryPassword.set($any($event.target).value)"
-            />
-          </label>
-          <label>
-            <span>Conferma nuova password</span>
-            <input
-              type="password"
-              autocomplete="new-password"
-              required
-              [value]="recoveryPasswordConfirmation()"
-              (input)="recoveryPasswordConfirmation.set($any($event.target).value)"
-            />
-          </label>
-          <button type="submit" class="primary" [disabled]="authBusy()">
-            Recupera diario e imposta nuova password
-          </button>
+          <button type="submit" class="primary" [disabled]="authBusy()">Crea profilo</button>
         </form>
-      </ng-container>
-    </ng-template>
-
-    <ng-template #unavailableVault>
-      <h2>Diario non disponibile</h2>
-      <p>La configurazione di cifratura non è leggibile. Non cancellare i dati del browser.</p>
-    </ng-template>
-
-    <p *ngIf="authError()" class="storage-message" role="alert">{{ authError() }}</p>
-    <p *ngIf="authStatus()" class="import-message" role="status">{{ authStatus() }}</p>
-    <p *ngIf="authMode() === 'setup'" class="privacy-note">
-      Conserva password e chiave di recupero separatamente. La chiave consente di impostare una
-      nuova password, ma non viene salvata dall’app.
-    </p>
-  </section>
-
-  <section
-    class="panel recovery-panel"
-    *ngIf="recoveryCode()"
-    role="alertdialog"
-    aria-modal="true"
-    aria-labelledby="recovery-title"
-  >
-    <h2 id="recovery-title">Conserva la chiave di recupero</h2>
-    <p>
-      Questa chiave viene mostrata una sola volta. Conservala offline e separatamente dal
-      dispositivo. Chiunque la possieda può impostare una nuova password e accedere ai dati cifrati.
-      Se la perdi, il recupero non sarà possibile.
-    </p>
-    <label>
-      <span>Chiave di recupero</span>
-      <input
-        #recoveryDisplay
-        class="recovery-code"
-        type="text"
-        readonly
-        [value]="recoveryCode()"
-        (click)="recoveryDisplay.select()"
-        aria-label="Chiave di recupero del diario"
-      />
-    </label>
-    <div class="actions">
-      <button type="button" class="secondary" (click)="recoveryDisplay.select()">
-        Seleziona chiave
-      </button>
-      <button type="button" class="secondary" (click)="downloadRecoveryKey()">
-        Scarica file della chiave
-      </button>
-    </div>
-    <label class="recovery-confirmation">
-      <input
-        type="checkbox"
-        [checked]="recoveryCodeSaved()"
-        (change)="recoveryCodeSaved.set($any($event.target).checked)"
-      />
-      <span>Ho conservato la chiave in un luogo sicuro separato</span>
-    </label>
-    <button
-      type="button"
-      class="primary"
-      [disabled]="!recoveryCodeSaved()"
-      (click)="finishRecoverySetup()"
-    >
-      Ho salvato la chiave, continua
-    </button>
-  </section>
-
-  <p class="panel import-message" *ngIf="recoveryNotice()" role="status">{{ recoveryNotice() }}</p>
-  <p class="panel storage-message" *ngIf="deletingDiary()" role="status">
-    {{ storageError() || 'Cancellazione del diario in corso…' }}
-  </p>
-
-  <main class="layout" *ngIf="diaryOpen() && !recoveryCode() && !deletingDiary()">
-    <section class="overview" aria-label="Riepilogo del diario">
-      <div class="stat-card">
-        <span class="label">Episodi</span>
-        <strong>{{ events().length }}</strong>
-      </div>
-      <div class="stat-card">
-        <span class="label">Ultimi 7 giorni</span>
-        <strong>{{ recentEventCount() }}</strong>
-      </div>
-      <div class="stat-card">
-        <span class="label">Ultimo episodio</span>
-        <strong *ngIf="latestEventAt() as latest; else noLatest">{{
-          latest | date: 'dd MMM, HH:mm'
-        }}</strong>
-        <ng-template #noLatest><strong class="empty-value">Nessuno</strong></ng-template>
-      </div>
-      <div class="stat-card">
-        <span class="label">Intensità media</span>
-        <strong [class.empty-value]="averageIntensity() === 'Non disponibile'"
-          >{{ averageIntensity() }}<small *ngIf="averageIntensity() !== 'Non disponibile'"> /5</small></strong
-        >
-      </div>
-    </section>
-
-    <section class="panel storage-message" *ngIf="storageError()" role="alert">
-      {{ storageError() }}
-    </section>
-    <section class="panel import-message" *ngIf="importStatus()" role="status">
-      {{ importStatus() }}
-    </section>
-    <details class="panel import-guide">
-      <summary>Come importare i dati: formati e modello da compilare</summary>
-      <h2>Prepara il file del diario</h2>
-      <p>
-        Hai già un backup <code>.ndbackup</code>? Importalo senza modificarlo: contiene episodi
-        e audio e richiede la password scelta all’esportazione, non quella dell’account.
-        Per inserire dati preparati a mano, usa invece il modello <code>.json</code> qui sotto.
-        CSV, Excel, Word e PDF non sono accettati. Limite per file: 120 MiB.
-      </p>
-      <p>
-        <a
-          href="modello-importazione-diario.json"
-          download="modello-importazione-diario.json"
-          (click)="downloadImportTemplate($event)"
-        >
-          Scarica il modello JSON con un episodio di esempio
-        </a>
-      </p>
-      <ol>
-        <li>Apri il modello con un editor di testo e sostituisci i dati di esempio con i tuoi.</li>
-        <li>
-          Conserva tutti i campi presenti. Per più episodi, duplica l’oggetto dentro
-          <code>events</code>, separando gli oggetti con una virgola e assegnando a ciascuno
-          un <code>id</code> diverso (per esempio <code>episodio-002</code>).
-        </li>
-        <li>
-          Salva come testo UTF-8 con estensione <code>.json</code>, non <code>.json.txt</code>.
-          Usa virgolette doppie, senza commenti né virgole dopo l’ultimo elemento.
-        </li>
-        <li>
-          Dal menu <strong>Backup → Importa file (aggiungi)</strong>, seleziona il file e
-          conferma l’avviso sul JSON non cifrato. Controlla poi gli episodi importati.
-        </li>
-      </ol>
-      <h3>Regole per compilare il JSON</h3>
-      <ul>
-        <li>
-          <code>startedAt</code> è l’inizio dell’episodio; <code>createdAt</code> e
-          <code>updatedAt</code> sono creazione e ultima modifica della scheda.
-          Usa date come <code>2026-11-12T22:30:00+01:00</code>, indicando il fuso
-          (<code>+02:00</code> per l’ora legale italiana; <code>Z</code> per UTC).
-        </li>
-        <li>
-          <code>locationLabel</code>, <code>room</code>, <code>description</code> e
-          <code>notes</code> sono testi liberi; puoi lasciare <code>""</code> se non compilati.
-          <code>suspectedSource</code> deve contenere la parola <strong>ipotesi</strong>,
-          per esempio <code>Non identificata (ipotesi)</code>.
-        </li>
-        <li>
-          <code>perceivedIntensity</code>: numero intero da 1 a 5, oppure <code>null</code>
-          se non indicata. Non usare virgolette per numeri o <code>null</code>.
-        </li>
-        <li>
-          <code>eventType</code>: <code>HUM</code> (ronzio), <code>VIBRATION</code> (vibrazione),
-          <code>IMPACT</code> (colpo), <code>DRAGGING</code> (trascinamento),
-          <code>MUSIC</code> (musica), <code>VOICES</code> (voci), <code>SYSTEM</code> (impianto),
-          <code>APPLIANCE</code> (elettrodomestico), <code>TRAFFIC</code> (traffico),
-          <code>UNKNOWN</code> (sconosciuto), <code>OTHER</code> (altro).
-        </li>
-        <li>
-          <code>continuityType</code>: <code>continuous</code> (continuo),
-          <code>intermittent</code> (intermittente), <code>impulsive</code> (impulsivo),
-          <code>periodic</code> (periodico), <code>variable</code> (variabile),
-          <code>unknown</code> (non noto).
-        </li>
-        <li>
-          <code>status</code>: <code>draft</code> (bozza), <code>complete</code> (completo),
-          <code>to-review</code> (da rivedere), <code>corrected</code> (corretto),
-          <code>exported</code> (esportato), <code>archived</code> (archiviato).
-        </li>
-        <li>
-          <code>perceivedEffects</code>: elenco di codici tra virgolette, oppure <code>[]</code>.
-          Codici ammessi: <code>awakening</code> (risveglio),
-          <code>difficulty-falling-asleep</code> (difficoltà ad addormentarsi),
-          <code>activity-interruption</code> (interruzione attività),
-          <code>vibration-perceived</code> (vibrazione percepita),
-          <code>concentration-difficulty</code> (difficoltà di concentrazione),
-          <code>simple-observation</code> (semplice osservazione), <code>other</code> (altro).
-        </li>
-        <li>
-          <code>tags</code>: elenco di etichette, per esempio <code>["sera", "camera"]</code>,
-          oppure <code>[]</code>. Lascia <code>attachmentIds</code> a <code>[]</code>:
-          il modello non importa registrazioni audio.
-        </li>
-        <li>
-          Campi facoltativi: <code>endedAt</code> (data di fine nello stesso formato),
-          <code>duration</code> (durata in secondi, maggiore di zero),
-          <code>witnessesCount</code> (numero intero di testimoni, da zero in su),
-          <code>microphonePosition</code>, <code>windowsState</code> e <code>doorsState</code>
-          (testi liberi). Se non servono, omettili.
-        </li>
-      </ul>
-      <p>
-        <strong>Aggiungi</strong> conserva gli episodi esistenti: quelli identici con lo stesso ID
-        vengono saltati; se i dati differiscono, scegli quale versione mantenere.
-        ID ripetuti nello stesso file o campi non validi causano il rifiuto del JSON.
-        <strong>Ripristina backup</strong>, invece, sostituisce tutti gli episodi e gli audio
-        del diario aperto dopo conferma: con un JSON senza audio, gli audio esistenti vengono eliminati.
-        Prima di un ripristino, esporta un backup cifrato.
-      </p>
-      <p class="privacy-note">
-        Il modello contiene solo dati fittizi. Una volta compilato, il JSON è in chiaro:
-        conservalo privatamente e non pubblicarlo. Nel diario locale i dati restano nel browser;
-        importando nell’account online vengono trasferiti al cloud dell’account attivo.
-      </p>
-    </details>
-    <section
-      class="panel import-review"
-      *ngIf="pendingAppendImport() as pending"
-      aria-labelledby="import-review-title"
-    >
-      <h2 id="import-review-title">Episodi con lo stesso ID</h2>
-      <p>Le registrazioni audio vengono aggiunte senza eliminare quelle locali.</p>
-      <ul>
-        <li *ngFor="let conflict of pending.conflicts">
-          <strong>{{ conflict.current.locationLabel || 'Episodio senza luogo' }}</strong>
-          <span>{{ conflict.current.startedAt | date: 'dd MMM yyyy, HH:mm' }}</span>
-          <label>
-            <input
-              type="radio"
-              [name]="'import-conflict-' + conflict.current.id"
-              [checked]="conflict.choice === 'keep-current'"
-              (change)="resolveImportConflict(conflict.current.id, 'keep-current')"
-            />
-            Mantieni episodio locale
-          </label>
-          <label>
-            <input
-              type="radio"
-              [name]="'import-conflict-' + conflict.current.id"
-              [checked]="conflict.choice === 'use-file'"
-              (change)="resolveImportConflict(conflict.current.id, 'use-file')"
-            />
-            Usa episodio del backup
-          </label>
-        </li>
-      </ul>
-      <div class="actions">
-        <button type="button" class="secondary" (click)="cancelAppendImport()">
-          Annulla importazione
-        </button>
-        <button type="button" class="primary" (click)="confirmAppendImport()">
-          Completa importazione
-        </button>
-      </div>
-    </section>
-    <section class="panel storage-message" *ngIf="loadingEvents()" role="status">
-      {{ accountMode() === 'signed-in' ? 'Caricamento del diario account…' : 'Caricamento del diario locale…' }}
-    </section>
-
-    <div class="workspace">
-      <section class="panel form-panel" *ngIf="showForm() && !loadingEvents()">
-        <div class="section-heading">
-          <h2>{{ editingEventId() ? 'Modifica episodio' : 'Nuovo episodio' }}</h2>
-          <span>
-            {{ accountMode() === 'signed-in' ? 'Dati associati al tuo account' : 'Dati locali di questo dispositivo' }}
-          </span>
-        </div>
-
-        <form class="event-form" (submit)="$event.preventDefault(); submitDraft()">
-          <p class="form-required-note"><span aria-hidden="true">*</span> Campo obbligatorio</p>
-
-          <fieldset class="field-group">
-            <legend>Quando</legend>
-            <div class="two-columns">
-              <label>
-                <span>Data e ora di inizio <span class="required-marker" aria-hidden="true">*</span></span>
-                <input
-                  type="datetime-local"
-                  required
-                  [value]="draft().startedAt"
-                  (input)="onFieldChange('startedAt', $any($event.target).value)"
-                />
-              </label>
-              <label>
-                <span>Durata (minuti, facoltativa)</span>
-                <input
-                  type="number"
-                  min="1"
-                  step="1"
-                  [value]="draft().durationMinutes ?? ''"
-                  (input)="
-                    onFieldChange(
-                      'durationMinutes',
-                      $any($event.target).value ? +$any($event.target).value : null
-                    )
-                  "
-                />
-              </label>
-            </div>
-          </fieldset>
-
-          <fieldset class="field-group">
-            <legend>Dove</legend>
-            <div class="two-columns">
-              <label>
-                <span>Luogo</span>
-                <input
-                  id="episode-location"
-                  type="text"
-                  [value]="draft().locationLabel"
-                  (input)="onFieldChange('locationLabel', $any($event.target).value)"
-                  placeholder="Es. Cucina, pianerottolo, giardino"
-                  aria-describedby="episode-location-help"
-                />
-                <small id="episode-location-help" class="field-help">
-                  Dove hai percepito il rumore?
-                </small>
-              </label>
-              <label>
-                <span>Stanza (se applicabile)</span>
-                <input
-                  type="text"
-                  [value]="draft().room"
-                  (input)="onFieldChange('room', $any($event.target).value)"
-                  placeholder="Es. Camera da letto"
-                  aria-describedby="episode-room-help"
-                />
-                <small id="episode-room-help" class="field-help">
-                  La stanza in cui ti trovavi, se vuoi specificarla.
-                </small>
-              </label>
-            </div>
-            <app-plan-point-picker
-              [initialPoint]="draftPlanPoint()"
-              (pointChange)="setDraftPlanPoint($event)"
-            ></app-plan-point-picker>
-          </fieldset>
-
-          <fieldset class="field-group">
-            <legend>Cosa hai percepito</legend>
-            <div class="two-columns">
-              <label>
-                <span>Tipo di evento</span>
-                <select
-                  [value]="draft().eventType"
-                  (change)="onFieldChange('eventType', $any($event.target).value)"
-                >
-                  <option
-                    *ngFor="let option of eventTypeOptions"
-                    [value]="option"
-                    [selected]="option === draft().eventType"
-                  >
-                    {{ labelFor(option) }}
-                  </option>
-                </select>
-              </label>
-              <div>
-                <label>
-                  <span>Intensità percepita (1–5, soggettiva)</span>
-                  <input
-                    type="range"
-                    min="1"
-                    max="5"
-                    step="1"
-                    [value]="draft().perceivedIntensity"
-                    (input)="
-                      intensityUnreported.set(false);
-                      onFieldChange('perceivedIntensity', +$any($event.target).value)
-                    "
-                    aria-describedby="intensity-help"
-                  />
-                  <small id="intensity-help" class="field-help" *ngIf="intensityUnreported()">
-                    Non indicata; aggiungi una valutazione solo se vuoi.
-                  </small>
-                  <small id="intensity-help" class="field-help" *ngIf="!intensityUnreported()">
-                    {{ draft().perceivedIntensity }}/5 · valutazione personale
-                  </small>
-                </label>
-                <button
-                  *ngIf="intensityUnreported()"
-                  type="button"
-                  class="secondary"
-                  (click)="intensityUnreported.set(false)"
-                >
-                  Indica un'intensità
-                </button>
-              </div>
-            </div>
-
-            <div class="two-columns">
-              <label>
-                <span>Andamento</span>
-                <select
-                  [value]="draft().continuityType"
-                  (change)="onFieldChange('continuityType', $any($event.target).value)"
-                >
-                  <option
-                    *ngFor="let option of continuityOptions"
-                    [value]="option"
-                    [selected]="option === draft().continuityType"
-                  >
-                    {{ labelFor(option) }}
-                  </option>
-                </select>
-              </label>
-              <div *ngIf="effectsUnreported(); else effectsControl">
-                <span>Effetto percepito</span>
-                <p>Non indicato</p>
-                <button type="button" class="secondary" (click)="effectsUnreported.set(false)">
-                  Seleziona un effetto
-                </button>
-              </div>
-              <ng-template #effectsControl>
-                <label>
-                  <span>Effetto percepito</span>
-                  <select
-                    [value]="draft().perceivedEffects"
-                    (change)="onFieldChange('perceivedEffects', $any($event.target).value)"
-                  >
-                    <option
-                      *ngFor="let option of perceivedEffectOptions"
-                      [value]="option"
-                      [selected]="option === draft().perceivedEffects"
-                    >
-                      {{ labelFor(option) }}
-                    </option>
-                  </select>
-                </label>
-              </ng-template>
-            </div>
-
-            <div class="two-columns">
-              <label>
-                <span>Stato dell'episodio</span>
-                <select
-                  [value]="draft().status"
-                  (change)="onFieldChange('status', $any($event.target).value)"
-                >
-                  <option
-                    *ngFor="let option of statusOptions"
-                    [value]="option"
-                    [selected]="option === draft().status"
-                  >
-                    {{ labelFor(option) }}
-                  </option>
-                </select>
-              </label>
-            </div>
-          </fieldset>
-
-          <fieldset class="field-group">
-            <legend>Contesto</legend>
-            <label>
-              <span>Sorgente sospetta (facoltativa)</span>
-              <input
-                type="text"
-                [value]="draft().suspectedSource"
-                (input)="onFieldChange('suspectedSource', $any($event.target).value)"
-                placeholder="Solo se hai un'ipotesi"
-              />
-            </label>
-
-            <div class="two-columns">
-              <label>
-                <span>Finestra</span>
-                <select
-                  [value]="draft().windowsState"
-                  (change)="onFieldChange('windowsState', $any($event.target).value)"
-                >
-                  <option value="" [selected]="!draft().windowsState">Non indicata</option>
-                  <option
-                    *ngIf="draft().windowsState && !openingStateOptions.includes(draft().windowsState)"
-                    [value]="draft().windowsState"
-                    [selected]="true"
-                  >
-                    Valore salvato: {{ draft().windowsState }}
-                  </option>
-                  <option
-                    *ngFor="let option of openingStateOptions"
-                    [value]="option"
-                    [selected]="option === draft().windowsState"
-                  >
-                    {{ option }}
-                  </option>
-                </select>
-              </label>
-              <label>
-                <span>Porta</span>
-                <select
-                  [value]="draft().doorsState"
-                  (change)="onFieldChange('doorsState', $any($event.target).value)"
-                >
-                  <option value="" [selected]="!draft().doorsState">Non indicata</option>
-                  <option
-                    *ngIf="draft().doorsState && !openingStateOptions.includes(draft().doorsState)"
-                    [value]="draft().doorsState"
-                    [selected]="true"
-                  >
-                    Valore salvato: {{ draft().doorsState }}
-                  </option>
-                  <option
-                    *ngFor="let option of openingStateOptions"
-                    [value]="option"
-                    [selected]="option === draft().doorsState"
-                  >
-                    {{ option }}
-                  </option>
-                </select>
-              </label>
-            </div>
-            <label>
-              <span>Posizione del microfono (facoltativa)</span>
-              <input
-                id="microphone-position"
-                type="text"
-                [value]="draft().microphonePosition"
-                (input)="onFieldChange('microphonePosition', $any($event.target).value)"
-                placeholder="Es. tavolo vicino alla finestra"
-              />
-            </label>
-            <p class="field-help">Seleziona la condizione osservata durante l'episodio.</p>
-
-            <label>
-              <span>Descrizione</span>
-              <textarea
-                rows="3"
-                [value]="draft().description"
-                (input)="onFieldChange('description', $any($event.target).value)"
-                placeholder="Descrivi la percezione soggettiva e il contesto."
-              ></textarea>
-            </label>
-
-            <label>
-              <span>Note</span>
-              <textarea
-                rows="2"
-                [value]="draft().notes"
-                (input)="onFieldChange('notes', $any($event.target).value)"
-                placeholder="Eventi e osservazioni rilevanti."
-              ></textarea>
-            </label>
-
-            <label>
-              <span>Tag (separati da virgola)</span>
-              <input
-                type="text"
-                [value]="draft().tags"
-                (input)="onFieldChange('tags', $any($event.target).value)"
-              />
-            </label>
-
-            <label *ngIf="editingEventId()">
-              <span>Motivo della modifica <span class="required-marker" aria-hidden="true">*</span></span>
-              <textarea
-                rows="2"
-                required
-                [value]="correctionReason()"
-                (input)="correctionReason.set($any($event.target).value)"
-                aria-describedby="correction-reason-help"
-              ></textarea>
-              <small id="correction-reason-help" class="field-help">
-                Obbligatorio: motivo e versione precedente vengono conservati nella cronologia locale.
-              </small>
-            </label>
-          </fieldset>
-
-          <div class="form-actions">
-            <button type="submit" class="primary submit">
-              {{ editingEventId() ? 'Salva correzione' : 'Salva evento' }}
-            </button>
-            <button *ngIf="editingEventId()" type="button" class="secondary" (click)="cancelEdit()">
-              Annulla modifica
-            </button>
-          </div>
-        </form>
+        @if (profiles().length === 0) {
+          <p class="privacy-note">
+            Il diario precedente non viene cancellato né importato automaticamente. Per trasferirlo,
+            sbloccane il profilo e crea prima un backup cifrato.
+          </p>
+        }
+        @if (authError()) {
+          <p class="storage-message" role="alert">{{ authError() }}</p>
+        }
+        @if (authStatus()) {
+          <p class="import-message" role="status">{{ authStatus() }}</p>
+        }
       </section>
+    }
 
-      <section class="panel list-panel">
-        <div class="section-heading">
-          <h2>Diario</h2>
-          <span *ngIf="events().length">
-            {{ filteredEvents().length }} di {{ events().length }} episodi
-          </span>
-        </div>
-        <div class="filters" *ngIf="events().length">
+    @if (
+      accountMode() === 'local' &&
+      authMode() !== 'loading' &&
+      authMode() !== 'unlocked' &&
+      authMode() !== 'profiles'
+    ) {
+      <section class="panel auth-panel">
+        <button type="button" class="secondary" [disabled]="authBusy()" (click)="showProfiles()">
+          Torna ai profili
+        </button>
+        @if (authMode() === 'setup') {
+          <h2>Proteggi il diario locale</h2>
+          <p>
+            Profilo <strong>{{ activeProfile()?.name }}</strong
+            >. Dati e registrazioni saranno cifrati su questo dispositivo. La password non viene
+            inviata a un server. La chiave di recupero ti permette di impostare una nuova password
+            se la dimentichi.
+          </p>
+          <form class="auth-form" (submit)="$event.preventDefault(); submitVaultAccess()">
+            <label>
+              <span>Crea una password (almeno 12 caratteri)</span>
+              <input
+                type="password"
+                autocomplete="new-password"
+                minlength="12"
+                required
+                [value]="passwordInput()"
+                (input)="passwordInput.set($any($event.target).value)"
+              />
+            </label>
+            <label>
+              <span>Conferma password</span>
+              <input
+                type="password"
+                autocomplete="new-password"
+                required
+                [value]="passwordConfirmation()"
+                (input)="passwordConfirmation.set($any($event.target).value)"
+              />
+            </label>
+            <button type="submit" class="primary" [disabled]="authBusy()">
+              Crea password e sblocca
+            </button>
+          </form>
+        } @else {
+          @if (authMode() === 'locked') {
+            <h2>Sblocca {{ activeProfile()?.name }}</h2>
+            <p>
+              La password appartiene solo a questo profilo locale. Se non viene accettata, verifica
+              di aver selezionato il profilo corretto; per cambiarla senza perdere i dati serve la
+              relativa chiave di recupero.
+            </p>
+            <form class="auth-form" (submit)="$event.preventDefault(); submitVaultAccess()">
+              <label>
+                <span>Password del profilo</span>
+                <input
+                  type="password"
+                  autocomplete="current-password"
+                  required
+                  [value]="passwordInput()"
+                  (input)="passwordInput.set($any($event.target).value)"
+                />
+              </label>
+              <button type="submit" class="primary" [disabled]="authBusy()">Sblocca diario</button>
+            </form>
+            <button type="button" class="secondary" (click)="toggleRecoveryMode()">
+              {{
+                recoveryMode()
+                  ? 'Torna allo sblocco'
+                  : 'Password dimenticata? Usa la chiave di recupero'
+              }}
+            </button>
+            @if (recoveryMode()) {
+              <form class="auth-form" (submit)="$event.preventDefault(); recoverDiary()">
+                <label>
+                  <span>Chiave di recupero</span>
+                  <input
+                    type="text"
+                    autocomplete="off"
+                    autocapitalize="characters"
+                    required
+                    [value]="recoveryKeyInput()"
+                    (input)="recoveryKeyInput.set($any($event.target).value)"
+                  />
+                </label>
+                <label>
+                  <span>Nuova password (almeno 12 caratteri)</span>
+                  <input
+                    type="password"
+                    autocomplete="new-password"
+                    minlength="12"
+                    required
+                    [value]="recoveryPassword()"
+                    (input)="recoveryPassword.set($any($event.target).value)"
+                  />
+                </label>
+                <label>
+                  <span>Conferma nuova password</span>
+                  <input
+                    type="password"
+                    autocomplete="new-password"
+                    required
+                    [value]="recoveryPasswordConfirmation()"
+                    (input)="recoveryPasswordConfirmation.set($any($event.target).value)"
+                  />
+                </label>
+                <button type="submit" class="primary" [disabled]="authBusy()">
+                  Recupera diario e imposta nuova password
+                </button>
+              </form>
+            }
+          } @else {
+            <h2>Diario non disponibile</h2>
+            <p>
+              La configurazione di cifratura non è leggibile. Non cancellare i dati del browser.
+            </p>
+          }
+        }
+        @if (authError()) {
+          <p class="storage-message" role="alert">{{ authError() }}</p>
+        }
+        @if (authStatus()) {
+          <p class="import-message" role="status">{{ authStatus() }}</p>
+        }
+        @if (authMode() === 'setup') {
+          <p class="privacy-note">
+            Conserva password e chiave di recupero separatamente. La chiave consente di impostare
+            una nuova password, ma non viene salvata dall’app.
+          </p>
+        }
+      </section>
+    }
+
+    @if (recoveryCode()) {
+      <section
+        class="panel recovery-panel"
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="recovery-title"
+      >
+        <h2 id="recovery-title">Conserva la chiave di recupero</h2>
+        <p>
+          Questa chiave viene mostrata una sola volta. Conservala offline e separatamente dal
+          dispositivo. Chiunque la possieda può impostare una nuova password e accedere ai dati
+          cifrati. Se la perdi, il recupero non sarà possibile.
+        </p>
+        <label>
+          <span>Chiave di recupero</span>
           <input
-            type="search"
-            [value]="search()"
-            (input)="search.set($any($event.target).value)"
-            placeholder="Cerca per luogo, stanza, note…"
-            aria-label="Cerca evento"
+            #recoveryDisplay
+            class="recovery-code"
+            type="text"
+            readonly
+            [value]="recoveryCode()"
+            (click)="recoveryDisplay.select()"
+            aria-label="Chiave di recupero del diario"
           />
-          <select
-            [value]="sortMode()"
-            (change)="sortMode.set($any($event.target).value)"
-            aria-label="Ordina episodi"
-          >
-            <option value="recent">Più recenti</option>
-            <option value="intensity">Intensità</option>
-            <option value="room">Stanza</option>
-          </select>
-          <label class="date-filter">
-            <span>Dal</span>
-            <input
-              type="date"
-              [value]="dateFrom()"
-              (input)="dateFrom.set($any($event.target).value)"
-              aria-label="Mostra eventi dal"
-            />
-          </label>
-          <label class="date-filter">
-            <span>Al</span>
-            <input
-              type="date"
-              [value]="dateTo()"
-              (input)="dateTo.set($any($event.target).value)"
-              aria-label="Mostra eventi fino al"
-            />
-          </label>
-          <button
-            *ngIf="dateFrom() || dateTo()"
-            type="button"
-            class="secondary"
-            (click)="dateFrom.set(''); dateTo.set('')"
-          >
-            Azzera date
+        </label>
+        <div class="actions">
+          <button type="button" class="secondary" (click)="recoveryDisplay.select()">
+            Seleziona chiave
+          </button>
+          <button type="button" class="secondary" (click)="downloadRecoveryKey()">
+            Scarica file della chiave
           </button>
         </div>
+        <label class="recovery-confirmation">
+          <input
+            type="checkbox"
+            [checked]="recoveryCodeSaved()"
+            (change)="recoveryCodeSaved.set($any($event.target).checked)"
+          />
+          <span>Ho conservato la chiave in un luogo sicuro separato</span>
+        </label>
+        <button
+          type="button"
+          class="primary"
+          [disabled]="!recoveryCodeSaved()"
+          (click)="finishRecoverySetup()"
+        >
+          Ho salvato la chiave, continua
+        </button>
+      </section>
+    }
 
-        <div class="event-table-wrap" *ngIf="filteredEvents().length; else emptyState">
-          <table class="event-table">
-            <caption class="visually-hidden">Elenco degli episodi rumorosi</caption>
-            <thead>
-              <tr>
-                <th scope="col">Data e ora</th>
-                <th scope="col">Luogo</th>
-                <th scope="col">Stanza</th>
-                <th scope="col">Tipo</th>
-                <th scope="col">Intensità</th>
-                <th scope="col">Stato</th>
-                <th scope="col"><span class="visually-hidden">Azioni</span></th>
-              </tr>
-            </thead>
-            <tbody>
-              <ng-container *ngFor="let event of filteredEvents()">
-                <tr
-                  [class.active]="event.id === selectedEvent()?.id"
-                  [attr.aria-selected]="event.id === selectedEvent()?.id"
-                >
-                  <td data-label="Data e ora">{{ event.startedAt | date: 'dd MMM yyyy, HH:mm' }}</td>
-                  <td data-label="Luogo"><strong>{{ event.locationLabel || 'Non indicato' }}</strong></td>
-                  <td data-label="Stanza">{{ event.room || 'Non indicata' }}</td>
-                  <td data-label="Tipo">{{ labelFor(event.eventType) }}</td>
-                  <td data-label="Intensità">
-                    {{ event.perceivedIntensity === null ? 'Non indicata' : event.perceivedIntensity + '/5' }}
-                  </td>
-                  <td data-label="Stato">{{ labelFor(event.status) }}</td>
-                  <td class="event-action">
-                    <button
-                      type="button"
-                      class="secondary"
-                      [attr.aria-expanded]="event.id === selectedEvent()?.id"
-                      [attr.aria-label]="
-                        event.id === selectedEvent()?.id
-                          ? 'Chiudi dettaglio episodio: ' + event.locationLabel
-                          : 'Apri dettaglio episodio: ' + event.locationLabel
-                      "
-                      (click)="selectEvent(event.id)"
-                    >
-                      {{ event.id === selectedEvent()?.id ? 'Chiudi' : 'Apri' }}
-                    </button>
-                  </td>
-                </tr>
-                <tr *ngIf="event.id === selectedEvent()?.id" class="event-detail-row">
-                  <td colspan="7">
-                    <ng-container
-                      [ngTemplateOutlet]="detailTpl"
-                      [ngTemplateOutletContext]="{ $implicit: event }"
-                    ></ng-container>
-                  </td>
-                </tr>
-              </ng-container>
-            </tbody>
-          </table>
-        </div>
+    @if (recoveryNotice()) {
+      <p class="panel import-message" role="status">{{ recoveryNotice() }}</p>
+    }
+    @if (deletingDiary()) {
+      <p class="panel storage-message" role="status">
+        {{ storageError() || 'Cancellazione del diario in corso…' }}
+      </p>
+    }
 
-        <ng-template #emptyState>
-          <div class="empty-state" *ngIf="events().length; else emptyDiary">
-            <p>Nessun episodio corrisponde a “{{ search() }}”.</p>
-            <button type="button" class="secondary" (click)="search.set('')">
-              Cancella ricerca
-            </button>
+    @if (diaryOpen() && !recoveryCode() && !deletingDiary()) {
+      <main class="layout" [class.has-detail]="!!selectedEvent()">
+        <section class="overview" aria-label="Riepilogo del diario">
+          <div class="stat-card">
+            <span class="label">Episodi</span>
+            <strong>{{ events().length }}</strong>
           </div>
-        </ng-template>
-        <ng-template #emptyDiary>
-          <div class="empty-state">
+          <div class="stat-card">
+            <span class="label">Ultimi 7 giorni</span>
+            <strong>{{ recentEventCount() }}</strong>
+          </div>
+          <div class="stat-card">
+            <span class="label">Ultimo episodio</span>
+            @if (latestEventAt(); as latest) {
+              <strong>{{ latest | date: 'dd MMM, HH:mm' }}</strong>
+            } @else {
+              <strong class="empty-value">Nessuno</strong>
+            }
+          </div>
+          <div class="stat-card">
+            <span class="label">Intensità media</span>
+            <strong [class.empty-value]="averageIntensity() === 'Non disponibile'"
+              >{{ averageIntensity() }}
+              @if (averageIntensity() !== 'Non disponibile') {
+                <small> /5</small>
+              }
+            </strong>
+          </div>
+        </section>
+        @if (storageError()) {
+          <section class="panel storage-message" role="alert">
+            {{ storageError() }}
+          </section>
+        }
+        @if (importStatus()) {
+          <section class="panel import-message" role="status">
+            <span>{{ importStatus() }}</span>
+            <button
+              type="button"
+              class="secondary icon-only dismiss"
+              aria-label="Chiudi messaggio"
+              (click)="importStatus.set('')"
+            >
+              <app-icon name="close" />
+            </button>
+          </section>
+        }
+        @if (pendingAppendImport(); as pending) {
+          <section class="panel import-review" aria-labelledby="import-review-title">
+            <h2 id="import-review-title">Episodi con lo stesso ID</h2>
             <p>
-              {{
+              Scegli quale versione mantenere. Le registrazioni audio vengono aggiunte senza
+              eliminare quelle locali.
+            </p>
+            <ul>
+              @for (conflict of pending.conflicts; track conflict.current.id) {
+                <li>
+                  <div class="conflict-versions">
+                    <div>
+                      <span class="conflict-label">Nel diario</span>
+                      <strong>{{
+                        conflict.current.locationLabel ||
+                          conflict.current.room ||
+                          'Episodio senza luogo'
+                      }}</strong>
+                      <span>{{ conflict.current.startedAt | date: 'dd MMM yyyy, HH:mm' }}</span>
+                      <small
+                        >Modificato il
+                        {{ conflict.current.updatedAt | date: 'dd MMM yyyy, HH:mm' }}</small
+                      >
+                    </div>
+                    <div>
+                      <span class="conflict-label">Nel file</span>
+                      <strong>{{
+                        conflict.incoming.locationLabel ||
+                          conflict.incoming.room ||
+                          'Episodio senza luogo'
+                      }}</strong>
+                      <span>{{ conflict.incoming.startedAt | date: 'dd MMM yyyy, HH:mm' }}</span>
+                      <small
+                        >Modificato il
+                        {{ conflict.incoming.updatedAt | date: 'dd MMM yyyy, HH:mm' }}</small
+                      >
+                    </div>
+                  </div>
+                  <label>
+                    <input
+                      type="radio"
+                      [name]="'import-conflict-' + conflict.current.id"
+                      [checked]="conflict.choice === 'keep-current'"
+                      (change)="resolveImportConflict(conflict.current.id, 'keep-current')"
+                    />
+                    Mantieni episodio locale
+                  </label>
+                  <label>
+                    <input
+                      type="radio"
+                      [name]="'import-conflict-' + conflict.current.id"
+                      [checked]="conflict.choice === 'use-file'"
+                      (change)="resolveImportConflict(conflict.current.id, 'use-file')"
+                    />
+                    Usa episodio del backup
+                  </label>
+                </li>
+              }
+            </ul>
+            <div class="actions">
+              <button type="button" class="secondary" (click)="cancelAppendImport()">
+                Annulla importazione
+              </button>
+              <button type="button" class="primary" (click)="confirmAppendImport()">
+                Completa importazione
+              </button>
+            </div>
+          </section>
+        }
+        @if (loadingEvents()) {
+          <section class="panel storage-message" role="status">
+            {{
+              accountMode() === 'signed-in'
+                ? 'Caricamento del diario account…'
+                : 'Caricamento del diario locale…'
+            }}
+          </section>
+        }
+        <div class="workspace">
+          @if (showForm() && !loadingEvents()) {
+            <section
+              class="panel form-panel"
+              id="episode-form-panel"
+              aria-labelledby="episode-form-title"
+            >
+              <div class="section-heading">
+                <div>
+                  <h2 id="episode-form-title">
+                    {{ editingEventId() ? 'Modifica episodio' : 'Nuovo episodio' }}
+                  </h2>
+                  <span>
+                    {{
+                      accountMode() === 'signed-in'
+                        ? 'Dati associati al tuo account'
+                        : 'Dati locali di questo dispositivo'
+                    }}
+                  </span>
+                </div>
+                @if (!editingEventId()) {
+                  <button
+                    type="button"
+                    class="secondary icon-only"
+                    aria-label="Chiudi il modulo"
+                    (click)="discardNewEpisode()"
+                  >
+                    <app-icon name="close" />
+                  </button>
+                }
+              </div>
+
+              <form class="event-form" (submit)="$event.preventDefault(); submitDraft()">
+                <p class="form-required-note">
+                  <span aria-hidden="true">*</span> Campo obbligatorio
+                </p>
+
+                <fieldset class="field-group">
+                  <legend>Quando</legend>
+                  <div class="two-columns">
+                    <div class="labelled-field">
+                      <label for="episode-start"
+                        >Data e ora di inizio
+                        <span class="required-marker" aria-hidden="true">*</span></label
+                      >
+                      <span class="input-with-action">
+                        <input
+                          id="episode-start"
+                          type="datetime-local"
+                          required
+                          [value]="draft().startedAt"
+                          (input)="onFieldChange('startedAt', $any($event.target).value)"
+                        />
+                        <button
+                          type="button"
+                          class="secondary"
+                          aria-label="Adesso: usa data e ora attuali"
+                          (click)="setStartNow()"
+                        >
+                          Adesso
+                        </button>
+                      </span>
+                    </div>
+                    <label>
+                      <span>Durata (minuti, facoltativa)</span>
+                      <input
+                        type="number"
+                        min="0"
+                        step="any"
+                        inputmode="decimal"
+                        [value]="draft().durationMinutes ?? ''"
+                        (input)="
+                          onFieldChange(
+                            'durationMinutes',
+                            $any($event.target).value ? +$any($event.target).value : null
+                          )
+                        "
+                      />
+                    </label>
+                  </div>
+                </fieldset>
+
+                <fieldset class="field-group">
+                  <legend>Dove</legend>
+                  <div class="where-grid">
+                    <div class="where-fields">
+                      <label>
+                        <span>Luogo</span>
+                        <input
+                          id="episode-location"
+                          type="text"
+                          [value]="draft().locationLabel"
+                          (input)="onFieldChange('locationLabel', $any($event.target).value)"
+                          placeholder="Es. Casa, pianerottolo, giardino"
+                          aria-describedby="episode-location-help"
+                        />
+                        <small id="episode-location-help" class="field-help">
+                          Dove hai percepito il rumore?
+                        </small>
+                      </label>
+                      <label>
+                        <span>Stanza (se applicabile)</span>
+                        <input
+                          type="text"
+                          [value]="draft().room"
+                          (input)="onFieldChange('room', $any($event.target).value)"
+                          placeholder="Es. Camera da letto"
+                          aria-describedby="episode-room-help"
+                        />
+                        <small id="episode-room-help" class="field-help">
+                          La stanza in cui ti trovavi, se vuoi specificarla.
+                          @if (autoRoom() && autoRoom() === draft().room) {
+                            Compilata dalla piantina.
+                          }
+                        </small>
+                      </label>
+                      <label>
+                        <span>Posizione del microfono (facoltativa)</span>
+                        <input
+                          id="microphone-position"
+                          type="text"
+                          [value]="draft().microphonePosition"
+                          (input)="onFieldChange('microphonePosition', $any($event.target).value)"
+                          placeholder="Es. tavolo vicino alla finestra"
+                        />
+                      </label>
+                    </div>
+                    @defer (on immediate) {
+                      <app-plan-point-picker
+                        [initialPoint]="draftPlanPoint()"
+                        [initialListen]="draftListenPoint()"
+                        (pointChange)="setDraftPlanPoint($event)"
+                        (listenChange)="setDraftListenPoint($event)"
+                      ></app-plan-point-picker>
+                    } @placeholder {
+                      <p class="field-help">Caricamento della piantina…</p>
+                    }
+                  </div>
+                </fieldset>
+
+                <fieldset class="field-group">
+                  <legend>Cosa hai percepito</legend>
+                  <div class="two-columns">
+                    <label>
+                      <span>Tipo di evento</span>
+                      <select
+                        [value]="draft().eventType"
+                        (change)="onFieldChange('eventType', $any($event.target).value)"
+                      >
+                        @for (option of eventTypeOptions; track option) {
+                          <option [value]="option" [selected]="option === draft().eventType">
+                            {{ labelFor(option) }}
+                          </option>
+                        }
+                      </select>
+                    </label>
+                    <div class="intensity-field">
+                      <label>
+                        <span>Intensità percepita (1–5, soggettiva)</span>
+                        <input
+                          type="range"
+                          min="1"
+                          max="5"
+                          step="1"
+                          [value]="draft().perceivedIntensity"
+                          [attr.aria-valuetext]="
+                            draft().perceivedIntensity +
+                            ' su 5, ' +
+                            intensityLabel(draft().perceivedIntensity)
+                          "
+                          (input)="
+                            intensityUnreported.set(false);
+                            onFieldChange('perceivedIntensity', +$any($event.target).value)
+                          "
+                          aria-describedby="intensity-help"
+                        />
+                      </label>
+                      <div class="range-scale" aria-hidden="true">
+                        @for (level of intensityLevels; track level) {
+                          <span
+                            [class.is-current]="
+                              !intensityUnreported() && level === draft().perceivedIntensity
+                            "
+                          >
+                            {{ level }}
+                          </span>
+                        }
+                      </div>
+                      @if (intensityUnreported()) {
+                        <small id="intensity-help" class="field-help">
+                          Non indicata; aggiungi una valutazione solo se vuoi.
+                        </small>
+                        <button
+                          type="button"
+                          class="secondary"
+                          (click)="intensityUnreported.set(false)"
+                        >
+                          Indica un'intensità
+                        </button>
+                      } @else {
+                        <small id="intensity-help" class="field-help">
+                          {{ draft().perceivedIntensity }}/5 ·
+                          {{ intensityLabel(draft().perceivedIntensity) }} · valutazione personale
+                        </small>
+                      }
+                    </div>
+                  </div>
+                  <div class="two-columns">
+                    <label>
+                      <span>Andamento</span>
+                      <select
+                        [value]="draft().continuityType"
+                        (change)="onFieldChange('continuityType', $any($event.target).value)"
+                      >
+                        @for (option of continuityOptions; track option) {
+                          <option [value]="option" [selected]="option === draft().continuityType">
+                            {{ labelFor(option) }}
+                          </option>
+                        }
+                      </select>
+                    </label>
+                    @if (effectsUnreported()) {
+                      <div class="unreported-field">
+                        <span>Effetto percepito</span>
+                        <p>Non indicato</p>
+                        <button
+                          type="button"
+                          class="secondary"
+                          (click)="effectsUnreported.set(false)"
+                        >
+                          Seleziona un effetto
+                        </button>
+                      </div>
+                    } @else {
+                      <label>
+                        <span>Effetto percepito</span>
+                        <select
+                          [value]="draft().perceivedEffects"
+                          (change)="onFieldChange('perceivedEffects', $any($event.target).value)"
+                        >
+                          @for (option of perceivedEffectOptions; track option) {
+                            <option
+                              [value]="option"
+                              [selected]="option === draft().perceivedEffects"
+                            >
+                              {{ labelFor(option) }}
+                            </option>
+                          }
+                        </select>
+                      </label>
+                    }
+                  </div>
+                  <div class="two-columns">
+                    <label>
+                      <span>Stato dell'episodio</span>
+                      <select
+                        [value]="draft().status"
+                        (change)="onFieldChange('status', $any($event.target).value)"
+                      >
+                        @for (option of statusOptions; track option) {
+                          <option [value]="option" [selected]="option === draft().status">
+                            {{ labelFor(option) }}
+                          </option>
+                        }
+                      </select>
+                    </label>
+                  </div>
+                </fieldset>
+
+                <fieldset class="field-group">
+                  <legend>Contesto</legend>
+                  <div class="two-columns">
+                    <label>
+                      <span>Finestra</span>
+                      <select
+                        [value]="draft().windowsState"
+                        (change)="onFieldChange('windowsState', $any($event.target).value)"
+                      >
+                        <option value="" [selected]="!draft().windowsState">Non indicata</option>
+                        @if (
+                          draft().windowsState &&
+                          !openingStateOptions.includes(draft().windowsState)
+                        ) {
+                          <option [value]="draft().windowsState" [selected]="true">
+                            Valore salvato: {{ draft().windowsState }}
+                          </option>
+                        }
+                        @for (option of openingStateOptions; track option) {
+                          <option [value]="option" [selected]="option === draft().windowsState">
+                            {{ option }}
+                          </option>
+                        }
+                      </select>
+                    </label>
+                    <label>
+                      <span>Porta</span>
+                      <select
+                        [value]="draft().doorsState"
+                        (change)="onFieldChange('doorsState', $any($event.target).value)"
+                      >
+                        <option value="" [selected]="!draft().doorsState">Non indicata</option>
+                        @if (
+                          draft().doorsState && !openingStateOptions.includes(draft().doorsState)
+                        ) {
+                          <option [value]="draft().doorsState" [selected]="true">
+                            Valore salvato: {{ draft().doorsState }}
+                          </option>
+                        }
+                        @for (option of openingStateOptions; track option) {
+                          <option [value]="option" [selected]="option === draft().doorsState">
+                            {{ option }}
+                          </option>
+                        }
+                      </select>
+                    </label>
+                  </div>
+                  <p class="field-help">
+                    Finestra e porta: seleziona la condizione osservata durante l'episodio.
+                  </p>
+                  <label>
+                    <span>Sorgente sospetta (facoltativa)</span>
+                    <input
+                      type="text"
+                      [value]="draft().suspectedSource"
+                      (input)="onFieldChange('suspectedSource', $any($event.target).value)"
+                      placeholder="Solo se hai un'ipotesi"
+                    />
+                  </label>
+                  <label>
+                    <span>Descrizione</span>
+                    <textarea
+                      rows="3"
+                      [value]="draft().description"
+                      (input)="onFieldChange('description', $any($event.target).value)"
+                      placeholder="Descrivi la percezione soggettiva e il contesto."
+                    ></textarea>
+                  </label>
+                  <label>
+                    <span>Note</span>
+                    <textarea
+                      rows="2"
+                      [value]="draft().notes"
+                      (input)="onFieldChange('notes', $any($event.target).value)"
+                      placeholder="Eventi e osservazioni rilevanti."
+                    ></textarea>
+                  </label>
+                  <label>
+                    <span>Tag (separati da virgola)</span>
+                    <input
+                      type="text"
+                      [value]="draft().tags"
+                      (input)="onFieldChange('tags', $any($event.target).value)"
+                      placeholder="Es. notte, ricorrente"
+                    />
+                  </label>
+                  @if (editingEventId()) {
+                    <label>
+                      <span
+                        >Motivo della modifica
+                        <span class="required-marker" aria-hidden="true">*</span></span
+                      >
+                      <textarea
+                        rows="2"
+                        required
+                        [value]="correctionReason()"
+                        (input)="correctionReason.set($any($event.target).value)"
+                        aria-describedby="correction-reason-help"
+                      ></textarea>
+                      <small id="correction-reason-help" class="field-help">
+                        Obbligatorio: motivo e versione precedente vengono conservati nella
+                        cronologia locale.
+                      </small>
+                    </label>
+                  }
+                </fieldset>
+
+                <div class="form-actions">
+                  <button type="submit" class="primary submit">
+                    {{ editingEventId() ? 'Salva correzione' : 'Salva evento' }}
+                  </button>
+                  @if (editingEventId()) {
+                    <button type="button" class="secondary" (click)="cancelEdit()">
+                      Annulla modifica
+                    </button>
+                  } @else {
+                    <button type="button" class="secondary" (click)="discardNewEpisode()">
+                      Annulla
+                    </button>
+                  }
+                </div>
+              </form>
+            </section>
+          }
+
+          <div class="diary-main" [class.has-detail]="!!selectedEvent() && !detailModal()">
+            <app-event-grid
+              [selectedId]="selectedEventId()"
+              [emptyMessage]="
                 accountMode() === 'signed-in'
                   ? 'Nessun episodio nel diario. I nuovi episodi saranno salvati nel tuo account cloud.'
                   : 'Nessun episodio nel diario. Crea un episodio o importa un backup cifrato; i dati restano cifrati su questo dispositivo.'
-              }}
-            </p>
-            <button
-              *ngIf="!showForm()"
-              type="button"
-              class="primary"
-              [disabled]="editingEventId() !== null || authBusy()"
-              (click)="openNewEpisode()"
-            >
-              Crea il primo episodio
-            </button>
-          </div>
-        </ng-template>
-      </section>
-
-      <ng-template #detailTpl let-event>
-      <div class="detail-panel">
-        <div class="section-heading compact">
-          <h2>Dettaglio</h2>
-          <span class="status-badge">{{ labelFor(event.status) }}</span>
-        </div>
-
-        <div class="detail-summary">
-          <div class="tag-row">
-            <span class="tag">{{ labelFor(event.eventType) }}</span>
-            <span class="tag secondary">{{ labelFor(event.continuityType) }}</span>
-          </div>
-          <h3>{{ event.locationLabel }}</h3>
-          <p>{{ event.description }}</p>
-        </div>
-
-        <aside class="action-card" aria-labelledby="action-card-heading">
-          <h4 id="action-card-heading">Possibile prossima azione</h4>
-          <strong>{{ actionSuggestionFor(event).title }}</strong>
-          <p>{{ actionSuggestionFor(event).summary }}</p>
-          <ol>
-            <li *ngFor="let step of actionSuggestionFor(event).steps">{{ step }}</li>
-          </ol>
-          <p class="action-card-disclaimer">{{ actionDisclaimer }}</p>
-        </aside>
-
-        <div class="actions detail-actions">
-          <button
-            type="button"
-            class="secondary"
-            (click)="beginEdit(event)"
-            aria-label="Modifica episodio"
-          >
-            Modifica episodio
-          </button>
-          <button
-            type="button"
-            class="danger"
-            (click)="deleteEvent(event)"
-            aria-label="Elimina episodio"
-          >
-            Elimina episodio
-          </button>
-        </div>
-
-        <section class="audio-section" aria-labelledby="audio-heading">
-          <div class="audio-heading">
-            <div>
-              <h4 id="audio-heading">Registrazioni audio</h4>
-              <p>
-                {{
-                  accountMode() === 'signed-in'
-                    ? 'Acquisite dal microfono o allegate da file, e caricate nello storage privato del tuo account. Non sono cifrate end-to-end.'
-                    : 'Acquisite dal microfono o allegate da file, e conservate solo in questo browser.'
-                }}
-              </p>
-            </div>
-            <span *ngIf="recordingActive()" class="recording-indicator" role="status">
-              <span class="recording-dot"></span>
-              {{ recordingPaused() ? 'In pausa' : 'Registrazione attiva' }}
-              · {{ formatDuration(recordingDurationMs()) }}
-            </span>
-          </div>
-
-          <label class="audio-kind">
-            <span>Tipo di registrazione</span>
-            <select
-              [value]="recordingKind()"
-              [disabled]="recordingActive()"
-              (change)="setRecordingKind($any($event.target).value)"
-            >
-              <option value="event">Evento</option>
-              <option value="background">Rumore di fondo</option>
-            </select>
-          </label>
-
-          <p class="audio-consent">
-            La registrazione inizia solo dopo aver premuto il pulsante. Evita di acquisire
-            conversazioni o persone non necessarie. Limite massimo:
-            {{ maxRecordingSeconds / 60 }} minuti o 50 MB.
-            {{
-              accountMode() === 'signed-in'
-                ? 'Al salvataggio, l’audio viene caricato nel tuo account cloud.'
-                : 'Nessun audio viene caricato online.'
-            }}
-          </p>
-
-          <div class="audio-controls">
-            <button
-              *ngIf="!recordingActive()"
-              type="button"
-              class="primary"
-              (click)="startAudioRecording()"
-              [attr.aria-label]="'Avvia registrazione per ' + event.locationLabel"
-            >
-              Avvia registrazione
-            </button>
-            <ng-container *ngIf="recordingActive()">
-              <button
-                *ngIf="!recordingPaused() && recordingPauseSupported()"
-                type="button"
-                class="secondary"
-                (click)="pauseAudioRecording()"
-                aria-label="Metti in pausa la registrazione"
-              >
-                Pausa
-              </button>
-              <button
-                *ngIf="recordingPaused()"
-                type="button"
-                class="secondary"
-                (click)="resumeAudioRecording()"
-                aria-label="Riprendi la registrazione"
-              >
-                Riprendi
-              </button>
-              <button
-                type="button"
-                class="danger"
-                (click)="stopAudioRecording()"
-                aria-label="Ferma e salva la registrazione"
-              >
-                Ferma e salva
-              </button>
-            </ng-container>
-            <button
-              *ngIf="!recordingActive()"
-              type="button"
-              class="secondary"
-              (click)="audioFileInput.click()"
-              [attr.aria-label]="'Allega un file audio già registrato per ' + event.locationLabel"
-            >
-              Allega file audio
-            </button>
-            <input
-              #audioFileInput
-              type="file"
-              accept="audio/*,.m4a,.opus,.flac"
-              hidden
-              (change)="attachAudioFile($event)"
+              "
+              [canCreate]="editingEventId() === null && !authBusy()"
+              [showCreate]="!showForm()"
+              (openEvent)="openEventDetail($event)"
+              (createFirst)="openNewEpisode()"
             />
-          </div>
 
-          <p *ngIf="audioStatus()" class="audio-status" role="status" aria-live="polite">
-            {{ audioStatus() }}
+            @defer (when !!selectedEvent(); prefetch on idle) {
+              @if (selectedEvent(); as event) {
+                <div
+                  class="detail-host"
+                  [class.is-modal]="detailModal()"
+                  [attr.role]="detailModal() ? 'dialog' : null"
+                  [attr.aria-modal]="detailModal() ? 'true' : null"
+                  [attr.aria-labelledby]="detailModal() ? 'event-detail-title' : null"
+                >
+                  <app-event-detail
+                    [event]="event"
+                    [position]="detailPosition()"
+                    [total]="gridState.sorted().length"
+                    [locked]="recordingActive()"
+                    [modal]="detailModal()"
+                    (closed)="closeEventDetail()"
+                    (edit)="beginEdit($event)"
+                    (remove)="deleteEvent($event)"
+                    (previous)="stepDetail(-1)"
+                    (next)="stepDetail(1)"
+                  >
+                    <section class="audio-section" aria-labelledby="audio-heading">
+                      <div class="audio-heading">
+                        <div>
+                          <h3 id="audio-heading">Registrazioni audio</h3>
+                          <p>
+                            {{
+                              accountMode() === 'signed-in'
+                                ? 'Acquisite dal microfono o allegate da file, e caricate nello storage privato del tuo account. Non sono cifrate end-to-end.'
+                                : 'Acquisite dal microfono o allegate da file, e conservate solo in questo browser.'
+                            }}
+                          </p>
+                        </div>
+                        @if (recordingActive()) {
+                          <span class="recording-indicator" role="status">
+                            <span class="recording-dot"></span>
+                            {{ recordingPaused() ? 'In pausa' : 'Registrazione attiva' }}
+                            · {{ formatDuration(recordingDurationMs()) }}
+                          </span>
+                        }
+                      </div>
+                      <div class="audio-toolbar">
+                        <label class="audio-kind">
+                          <span>Tipo di registrazione</span>
+                          <select
+                            [value]="recordingKind()"
+                            [disabled]="recordingActive()"
+                            (change)="setRecordingKind($any($event.target).value)"
+                          >
+                            <option value="event">Evento</option>
+                            <option value="background">Rumore di fondo</option>
+                          </select>
+                        </label>
+                        <div class="audio-controls">
+                          @if (!recordingActive()) {
+                            <button
+                              type="button"
+                              class="primary"
+                              (click)="startAudioRecording()"
+                              [attr.aria-label]="
+                                'Avvia registrazione per ' +
+                                (event.room || event.locationLabel || labelFor(event.eventType))
+                              "
+                            >
+                              <app-icon name="mic" /> Avvia registrazione
+                            </button>
+                          } @else {
+                            @if (!recordingPaused() && recordingPauseSupported()) {
+                              <button
+                                type="button"
+                                class="secondary"
+                                (click)="pauseAudioRecording()"
+                                aria-label="Metti in pausa la registrazione"
+                              >
+                                Pausa
+                              </button>
+                            }
+                            @if (recordingPaused()) {
+                              <button
+                                type="button"
+                                class="secondary"
+                                (click)="resumeAudioRecording()"
+                                aria-label="Riprendi la registrazione"
+                              >
+                                Riprendi
+                              </button>
+                            }
+                            <button
+                              type="button"
+                              class="danger"
+                              (click)="stopAudioRecording()"
+                              aria-label="Ferma e salva la registrazione"
+                            >
+                              Ferma e salva
+                            </button>
+                          }
+                          @if (!recordingActive()) {
+                            <button
+                              type="button"
+                              class="secondary"
+                              (click)="audioFileInput.click()"
+                              [attr.aria-label]="
+                                'Allega un file audio già registrato per ' +
+                                (event.room || event.locationLabel || labelFor(event.eventType))
+                              "
+                            >
+                              <app-icon name="upload" /> Allega file audio
+                            </button>
+                          }
+                          <input
+                            #audioFileInput
+                            type="file"
+                            accept="audio/*,.m4a,.opus,.flac"
+                            hidden
+                            (change)="attachAudioFile($event)"
+                          />
+                        </div>
+                      </div>
+                      <p class="audio-consent">
+                        La registrazione inizia solo dopo aver premuto il pulsante. Evita di
+                        acquisire conversazioni o persone non necessarie. Limite massimo:
+                        {{ maxRecordingSeconds / 60 }} minuti o 50 MB.
+                        {{
+                          accountMode() === 'signed-in'
+                            ? 'Al salvataggio, l’audio viene caricato nel tuo account cloud.'
+                            : 'Nessun audio viene caricato online.'
+                        }}
+                      </p>
+                      @if (audioStatus()) {
+                        <p class="audio-status" role="status" aria-live="polite">
+                          {{ audioStatus() }}
+                        </p>
+                      }
+                      @if (audioError()) {
+                        <p class="audio-error" role="alert">{{ audioError() }}</p>
+                      }
+                      @if (audioClips().length) {
+                        <ul class="audio-list">
+                          @for (clip of audioClips(); track clip.id) {
+                            <li>
+                              <div class="audio-file-heading">
+                                <strong>{{
+                                  clip.kind === 'background' ? 'Rumore di fondo' : 'Evento'
+                                }}</strong>
+                                <span>{{ clip.createdAt | date: 'dd MMM yyyy, HH:mm' }}</span>
+                              </div>
+                              <audio controls preload="none" [src]="getAudioUrl(clip.id)">
+                                Il browser non supporta la riproduzione audio.
+                              </audio>
+                              <div class="audio-meta">
+                                <span>{{ formatDuration(clip.durationMs) }}</span>
+                                <span>{{ (clip.sizeBytes / 1024 / 1024).toFixed(2) }} MB</span>
+                                <span>{{ clip.mimeType }}</span>
+                              </div>
+                              <details>
+                                <summary>Integrità e provenienza</summary>
+                                <p>
+                                  SHA-256: <code>{{ clip.sha256 }}</code>
+                                </p>
+                                <p>
+                                  Origine:
+                                  {{
+                                    clip.origin === 'file'
+                                      ? 'file audio allegato dall’utente'
+                                      : 'microfono · piattaforma: ' +
+                                        (clip.device.platform || 'non disponibile')
+                                  }}
+                                </p>
+                              </details>
+                              <div class="audio-file-actions">
+                                <button
+                                  type="button"
+                                  class="secondary"
+                                  (click)="downloadAudioIntegrityReport(clip)"
+                                  [attr.aria-label]="
+                                    'Verifica hash SHA-256 e scarica il rapporto per ' +
+                                    clip.fileName
+                                  "
+                                >
+                                  Verifica e scarica rapporto
+                                </button>
+                                <button
+                                  type="button"
+                                  class="secondary"
+                                  (click)="downloadAudioClip(clip)"
+                                >
+                                  Scarica copia
+                                </button>
+                                <button
+                                  type="button"
+                                  class="danger"
+                                  (click)="deleteAudioClip(clip)"
+                                >
+                                  Elimina
+                                </button>
+                              </div>
+                            </li>
+                          }
+                        </ul>
+                      } @else {
+                        <p class="empty-audio">
+                          Nessuna registrazione associata a questo episodio.
+                        </p>
+                      }
+                    </section>
+                  </app-event-detail>
+                </div>
+              }
+            } @loading {
+              <p class="panel detail-loading" role="status">Caricamento del dettaglio…</p>
+            }
+          </div>
+        </div>
+        @defer (on idle) {
+          <app-import-guide />
+        } @placeholder {
+          <p class="panel import-guide-placeholder">
+            Come importare i dati: formati e modello da compilare
           </p>
-          <p *ngIf="audioError()" class="audio-error" role="alert">{{ audioError() }}</p>
-
-          <ul class="audio-list" *ngIf="audioClips().length; else noAudio">
-            <li *ngFor="let clip of audioClips()">
-              <div class="audio-file-heading">
-                <strong>{{ clip.kind === 'background' ? 'Rumore di fondo' : 'Evento' }}</strong>
-                <span>{{ clip.createdAt | date: 'dd MMM yyyy, HH:mm' }}</span>
-              </div>
-              <audio controls preload="none" [src]="getAudioUrl(clip.id)">
-                Il browser non supporta la riproduzione audio.
-              </audio>
-              <div class="audio-meta">
-                <span>{{ formatDuration(clip.durationMs) }}</span>
-                <span>{{ (clip.sizeBytes / 1024 / 1024).toFixed(2) }} MB</span>
-                <span>{{ clip.mimeType }}</span>
-              </div>
-              <details>
-                <summary>Integrità e provenienza</summary>
-                <p>
-                  SHA-256: <code>{{ clip.sha256 }}</code>
-                </p>
-                <p>
-                  Origine:
-                  {{
-                    clip.origin === 'file'
-                      ? 'file audio allegato dall’utente'
-                      : 'microfono · piattaforma: ' + (clip.device.platform || 'non disponibile')
-                  }}
-                </p>
-              </details>
-              <div class="audio-file-actions">
-                <button type="button" class="secondary" (click)="downloadAudioClip(clip)">
-                  Scarica copia
-                </button>
-                <button type="button" class="danger" (click)="deleteAudioClip(clip)">Elimina</button>
-              </div>
-            </li>
-          </ul>
-          <ng-template #noAudio>
-            <p class="empty-audio">Nessuna registrazione associata a questo episodio.</p>
-          </ng-template>
-        </section>
-
-        <div class="meta-grid">
-          <div>
-            <span>Intensità percepita</span
-            ><strong>{{
-              event.perceivedIntensity === null
-                ? 'Non indicata'
-                : event.perceivedIntensity + '/5 · soggettiva'
-            }}</strong>
-          </div>
-          <div>
-            <span>Sorgente</span><strong>{{ event.suspectedSource }}</strong>
-          </div>
-          <div>
-            <span>Finestra</span><strong>{{ event.windowsState ?? 'non indicata' }}</strong>
-          </div>
-          <div>
-            <span>Porta</span><strong>{{ event.doorsState ?? 'non indicata' }}</strong>
-          </div>
-        </div>
-
-        <div class="notes-block">
-          <h4>Note</h4>
-          <ul>
-            <li *ngFor="let effect of event.perceivedEffects">{{ labelFor(effect) }}</li>
-          </ul>
-        </div>
-
-        <details *ngIf="event.correctionHistory?.length">
-          <summary>Cronologia delle correzioni</summary>
-          <ol>
-            <li *ngFor="let correction of event.correctionHistory">
-              <time [attr.datetime]="correction.changedAt">
-                {{ correction.changedAt | date: 'dd MMM yyyy, HH:mm' }}
-              </time>
-              — {{ correction.reason }}
-            </li>
-          </ol>
-        </details>
-      </div>
-      </ng-template>
-    </div>
-  </main>
+        }
+      </main>
+    }
   </div>
 
   <footer class="disclaimer">

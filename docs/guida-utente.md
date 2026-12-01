@@ -9,7 +9,8 @@ Nell’app trovi le stesse istruzioni dal collegamento **Guida all’uso** nell�
 - [Primi passi](#primi-passi)
 - [Account o diario locale](#account-o-diario-locale)
 - [Annotare un episodio](#annotare-un-episodio)
-- [Cercare, correggere o eliminare](#cercare-correggere-o-eliminare)
+- [Piantina della casa](#piantina-della-casa)
+- [Cercare, filtrare e correggere](#cercare-filtrare-e-correggere)
 - [Registrare e riascoltare audio](#registrare-e-riascoltare-audio)
 - [Backup e importazione](#backup-e-importazione)
 - [Password e recupero](#password-e-recupero)
@@ -20,8 +21,8 @@ Nell’app trovi le stesse istruzioni dal collegamento **Guida all’uso** nell�
 
 1. Scegli se usare un account online o un diario locale in questo browser.
 2. Apri **Nuovo episodio** e controlla data e ora di inizio.
-3. Compila luogo, percezione e contesto, poi premi **Salva evento**.
-4. Seleziona l’episodio nel diario per rivederlo o aggiungere una registrazione audio.
+3. Compila luogo, percezione e contesto; se hai disegnato la piantina, tocca il punto in cui ti trovi. Poi premi **Salva evento**.
+4. Si apre il dettaglio dell’episodio: da lì puoi aggiungere subito una registrazione audio.
 5. Dal menu **Backup**, esporta una copia cifrata e conservala privatamente.
 
 I dati non compilati non vanno inventati. Se non conosci la sorgente, lascia il campo vuoto; distingui sempre osservazioni dirette e ipotesi.
@@ -55,8 +56,8 @@ Un diario locale non viene importato automaticamente nell’account. Per trasfer
 
 Il modulo è organizzato in quattro gruppi. I campi obbligatori sono segnati con un asterisco.
 
-- **Quando:** data e ora di inizio sono obbligatorie. La durata è facoltativa, espressa in minuti e deve essere maggiore di zero.
-- **Dove:** indica il luogo in cui hai percepito il rumore e, se utile, la stanza. Non è necessario inserire un indirizzo preciso.
+- **Quando:** data e ora di inizio sono obbligatorie e partono dall’ora attuale; **Adesso** le riporta all’ora corrente. La durata è facoltativa, espressa in minuti e deve essere maggiore di zero.
+- **Dove:** indica il luogo e, se utile, la stanza. Se hai creato la piantina, tocca **Dove sei** e poi il punto in cui ti trovi: la stanza si compila da sola (puoi sempre cambiarla). Con **Da dove arriva (ipotesi)** puoi segnare anche il punto da cui ti sembra provenire il rumore. Non è necessario inserire un indirizzo preciso.
 - **Cosa hai percepito:** scegli tipologia, intensità da 1 a 5, andamento, effetto e stato dell’episodio. L’intensità non rappresenta decibel.
 - **Contesto:** aggiungi un’eventuale sorgente sospetta, condizione di finestra e porta, descrizione, note e tag separati da virgole. La sorgente è salvata come ipotesi, non come fatto accertato.
 
@@ -64,19 +65,30 @@ Esempio di descrizione:
 
 > Ronzio intermittente percepito dalla camera per circa dieci minuti; finestra chiusa. Sorgente non identificata.
 
-Premi **Salva evento** anche se scegli lo stato **Bozza**. Il modulo non viene salvato automaticamente. Controlla che l’episodio compaia nel diario e verifica eventuali messaggi di errore prima di chiudere la pagina.
+Premi **Salva evento** anche se scegli lo stato **Bozza**. Il modulo non viene salvato automaticamente. Dopo il salvataggio si apre il dettaglio: verifica i dati e gli eventuali messaggi di errore prima di chiudere la pagina. **Annulla** chiude il modulo e chiede conferma se contiene dati non salvati.
 
-## Cercare, correggere o eliminare
+## Piantina della casa
 
-La ricerca trova testi in luogo, stanza, descrizione, note, sorgente sospetta e tag. Puoi ordinare per episodi più recenti, intensità o stanza. Se non trovi un episodio, svuota la ricerca e verifica di essere nell’account o profilo corretto.
+Dalla pagina **Mappa** scegli **Piantina**. Puoi partire da un modello da adattare, da zero oppure importare un file di piantina JSON. La piantina si disegna una volta sola e serve a segnare, in ogni episodio, dove ti trovavi.
 
-Seleziona un episodio per aprire il dettaglio. Con **Modifica episodio** puoi correggere i dati; indica il **Motivo della modifica** e premi **Salva correzione**. La cronologia conserva motivo e versione precedente. **Annulla modifica** non applica la correzione.
+- **Modifica piantina:** aggiungi stanze scegliendone il tipo, trascinale per spostarle e usa il quadratino nell’angolo per ridimensionarle. Da tastiera seleziona una stanza con Tab e spostala con le frecce. Nome, posizione e misure in centimetri sono modificabili anche dal pannello laterale.
+- **Piani:** aggiungi un piano per cantina, mansarda o box. Le aree di contesto (vicini, scale, esterno) aiutano a orientarsi ma non sono stanze selezionabili.
+- **Mappa degli episodi:** ogni punto è un episodio, colorato secondo l’intensità percepita; il numero arancione indica quanti episodi sono stati annotati in quella stanza nel periodo scelto. Nell’elenco **Senza posizione** puoi segnare il punto anche dopo.
+- **Planimetria PDF:** la scheda dedicata conserva la funzione precedente per segnare l’origine percepita su un PDF caricato.
+
+La piantina resta su questo dispositivo: nei profili locali è cifrata insieme al diario, nell’account non viene caricata nel cloud. **Esporta piantina** crea un file in chiaro che descrive l’abitazione: conservalo privatamente e non pubblicarlo. Cambiare le dimensioni di un piano sposta in proporzione i punti già segnati.
+
+## Cercare, filtrare e correggere
+
+Gli episodi sono in una tabella: tocca l’intestazione di una colonna per ordinarla (di nuovo per invertire l’ordine) oppure usa **Ordina episodi**. La ricerca trova testi in luogo, stanza, descrizione, note, sorgente sospetta, tag e tipo, anche senza accenti. **Filtri** restringe per periodo, fascia oraria notturna o diurna, tipo, intensità minima, stato, stanza, audio e posizione; i filtri attivi compaiono come etichette rimovibili. **Colonne** sceglie le colonne visibili e con molti episodi la tabella è divisa in pagine. Su schermi stretti ogni episodio diventa una scheda.
+
+Tocca un episodio per aprire il dettaglio: su schermi ampi compare accanto alla tabella, su smartphone a tutto schermo. Il dettaglio è diviso in sezioni (quando, dove con la piantina, percezione, descrizione e note, audio, cronologia); le frecce passano all’episodio precedente o successivo ed `Esc` lo chiude. Con **Modifica episodio** puoi correggere i dati; indica il **Motivo della modifica** e premi **Salva correzione**. La cronologia conserva motivo e versione precedente. **Annulla modifica** non applica la correzione.
 
 **Elimina episodio** rimuove l’episodio e i relativi audio dopo conferma: dal cloud nell’account online, dal profilo attivo nella modalità locale. Non c’è un cestino di recupero; le copie già esportate non vengono eliminate.
 
 ## Registrare e riascoltare audio
 
-1. Salva e seleziona un episodio; nel dettaglio apri la sezione **Registrazioni audio**.
+1. Salva l’episodio (oppure aprilo dalla tabella): nel dettaglio trovi la sezione **Registrazioni audio**.
 2. Scegli **Evento** oppure **Rumore di fondo**.
 3. Premi **Avvia registrazione** e autorizza il microfono nel browser.
 4. Se il browser lo supporta, usa **Pausa** e **Riprendi**.

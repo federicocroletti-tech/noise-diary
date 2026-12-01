@@ -1,0 +1,367 @@
+<section class="panel map-page" aria-labelledby="map-title">
+  <header class="map-header">
+    <div>
+      <h2 id="map-title">Mappa della casa</h2>
+      <p class="hint">
+        Segna in ogni episodio dove ti trovavi: qui vedi dove li hai annotati e quali stanze
+        ricorrono di più.
+      </p>
+    </div>
+    <div class="segmented" role="group" aria-label="Tipo di mappa">
+      <button
+        type="button"
+        class="segment"
+        [class.is-on]="tab() === 'piantina'"
+        [attr.aria-pressed]="tab() === 'piantina'"
+        (click)="selectTab('piantina')"
+      >
+        <app-icon name="home" /> Piantina
+      </button>
+      <button
+        type="button"
+        class="segment"
+        [class.is-on]="tab() === 'pdf'"
+        [attr.aria-pressed]="tab() === 'pdf'"
+        (click)="selectTab('pdf')"
+      >
+        Planimetria PDF
+      </button>
+    </div>
+  </header>
+
+  @if (message()) {
+    <p class="notice success" role="status">{{ message() }}</p>
+  }
+  @if (error() || planError()) {
+    <p class="notice error" role="alert">{{ error() || planError() }}</p>
+  }
+  @if (planNotice()) {
+    <p class="notice" role="status">{{ planNotice() }}</p>
+  }
+
+  @if (tab() === 'piantina') {
+    @if (editorPlan(); as draftPlan) {
+      <app-home-plan-editor
+        [plan]="draftPlan"
+        [usageByFloor]="usageByFloor()"
+        [busy]="saving()"
+        (save)="savePlan($event)"
+        (cancel)="editorPlan.set(null)"
+      />
+    } @else if (planState() === 'loading') {
+      <p class="hint">Caricamento della piantina…</p>
+    } @else if (plan(); as homePlan) {
+      <div class="map-toolbar">
+        @if (homePlan.floors.length > 1) {
+          <div class="segmented" role="group" aria-label="Piano">
+            @for (item of homePlan.floors; track item.id) {
+              <button
+                type="button"
+                class="segment"
+                [class.is-on]="item.id === floorId()"
+                [attr.aria-pressed]="item.id === floorId()"
+                (click)="floorId.set(item.id)"
+              >
+                {{ item.label }}
+              </button>
+            }
+          </div>
+        }
+        <label class="date-field">
+          <span>Dal</span>
+          <input
+            type="date"
+            [value]="dateFrom()"
+            (input)="dateFrom.set($any($event.target).value)"
+          />
+        </label>
+        <label class="date-field">
+          <span>Al</span>
+          <input type="date" [value]="dateTo()" (input)="dateTo.set($any($event.target).value)" />
+        </label>
+        @if (dateFrom() || dateTo()) {
+          <button type="button" class="secondary small" (click)="dateFrom.set(''); dateTo.set('')">
+            Azzera periodo
+          </button>
+        }
+        <label class="check">
+          <input
+            type="checkbox"
+            [checked]="showOrigins()"
+            (change)="showOrigins.set($any($event.target).checked)"
+          />
+          Mostra origini percepite
+        </label>
+        <div class="toolbar-end">
+          <button type="button" class="primary small" (click)="editPlan()">
+            <app-icon name="edit" /> Modifica piantina
+          </button>
+          <details class="menu">
+            <summary class="small">Altro</summary>
+            <div class="menu-panel">
+              <button type="button" class="menu-item" (click)="exportPlan()">
+                <app-icon name="download" /> Esporta piantina (JSON)
+              </button>
+              <button type="button" class="menu-item" (click)="planFile.click()">
+                <app-icon name="upload" /> Importa piantina (JSON)
+              </button>
+              <hr />
+              <button type="button" class="menu-item danger" (click)="removePlan()">
+                <app-icon name="trash" /> Elimina piantina
+              </button>
+            </div>
+          </details>
+        </div>
+      </div>
+
+      @if (placingEvent(); as placing) {
+        <p class="notice placing" role="status">
+          Tocca la piantina nel punto in cui ti trovavi durante
+          <strong>{{ eventTitle(placing) }}</strong> ({{
+            placing.startedAt | date: 'd MMM yyyy, HH:mm'
+          }}).
+          <button type="button" class="secondary small" (click)="placingId.set(null)">
+            Annulla
+          </button>
+        </p>
+      }
+
+      <div class="map-layout">
+        <div class="map-canvas">
+          @if (floor(); as current) {
+            <app-home-plan-canvas
+              [floor]="current"
+              [mode]="placingId() ? 'pick' : 'view'"
+              [markers]="markers()"
+              [roomBadges]="roomCounts()"
+              [label]="'Piantina ' + current.label + ' con gli episodi del periodo'"
+              (markerSelect)="selectMarker($event)"
+              (pick)="onPlacePick($event)"
+            />
+          }
+          <div class="legend" aria-label="Legenda">
+            <span class="legend-title">Intensità:</span>
+            @for (item of intensityLegend; track item.level) {
+              <span class="legend-item">
+                <i class="dot" [style.background]="item.color"></i>{{ item.level }}
+              </span>
+            }
+            <span class="legend-item"><span class="swatch origin"></span> Origine percepita</span>
+            <span class="legend-item"><i class="badge-dot"></i> Episodi per stanza</span>
+          </div>
+          <p class="hint">
+            {{
+              encrypted()
+                ? 'Piantina cifrata in questo profilo locale.'
+                : 'Piantina salvata solo su questo dispositivo, non sincronizzata con l’account.'
+            }}
+          </p>
+        </div>
+
+        <aside class="map-side">
+          @if (selectedEvent(); as event) {
+            <section class="side-card selected" aria-labelledby="map-selected-title">
+              <h3 id="map-selected-title">{{ eventTitle(event) }}</h3>
+              <p class="hint">{{ event.startedAt | date: 'EEEE d MMMM yyyy, HH:mm' }}</p>
+              <dl class="mini-facts">
+                <div>
+                  <dt>Intensità</dt>
+                  <dd>
+                    {{
+                      event.perceivedIntensity === null
+                        ? 'Non indicata'
+                        : event.perceivedIntensity +
+                          '/5 · ' +
+                          intensityLabel(event.perceivedIntensity)
+                    }}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Dove eri</dt>
+                  <dd>{{ selectedRoomName() || 'Non segnato' }}</dd>
+                </div>
+              </dl>
+              <div class="side-actions">
+                <button type="button" class="primary small" (click)="openInDiary(event)">
+                  Apri nel diario
+                </button>
+                <button type="button" class="secondary small" (click)="startPlacing(event)">
+                  <app-icon name="pin" />
+                  {{ event.listenX === undefined ? 'Segna posizione' : 'Sposta' }}
+                </button>
+                @if (event.listenX !== undefined) {
+                  <button type="button" class="secondary small" (click)="clearPosition(event)">
+                    Togli posizione
+                  </button>
+                }
+              </div>
+            </section>
+          }
+
+          @if (roomRanking().length) {
+            <section class="side-card" aria-labelledby="map-rooms-title">
+              <h3 id="map-rooms-title">Stanze con più episodi</h3>
+              <ol class="ranking">
+                @for (item of roomRanking(); track item.name) {
+                  <li>
+                    <span>{{ item.name }}</span>
+                    <strong>{{ item.count }}</strong>
+                  </li>
+                }
+              </ol>
+            </section>
+          }
+
+          <section class="side-card" aria-labelledby="map-unplaced-title">
+            <h3 id="map-unplaced-title">Senza posizione ({{ unplaced().length }})</h3>
+            @if (unplaced().length) {
+              <ul class="event-list">
+                @for (event of unplaced().slice(0, 30); track event.id) {
+                  <li [class.is-on]="event.id === placingId()">
+                    <div>
+                      <strong>{{ eventTitle(event) }}</strong>
+                      <small>{{ event.startedAt | date: 'd MMM yyyy, HH:mm' }}</small>
+                    </div>
+                    <button type="button" class="secondary small" (click)="startPlacing(event)">
+                      <app-icon name="pin" /> Segna
+                    </button>
+                  </li>
+                }
+              </ul>
+              @if (unplaced().length > 30) {
+                <p class="hint">
+                  Mostrati i 30 più recenti: restringi il periodo per vedere gli altri.
+                </p>
+              }
+            } @else {
+              <p class="hint">Tutti gli episodi del periodo hanno una posizione.</p>
+            }
+          </section>
+        </aside>
+      </div>
+    } @else {
+      <div class="empty-plan">
+        <app-icon name="home" />
+        <div>
+          <h3>Crea la piantina di casa</h3>
+          <p>
+            Disegna le stanze una volta sola: poi, in ogni episodio, ti basterà toccare il punto in
+            cui ti trovi. La piantina resta su questo dispositivo
+            {{
+              encrypted() ? 'ed è cifrata nel profilo locale' : 'e non viene caricata nel cloud'
+            }}.
+          </p>
+        </div>
+        <div class="empty-actions">
+          <button type="button" class="primary" (click)="startFromTemplate()">
+            Parti da un modello da adattare
+          </button>
+          <button type="button" class="secondary" (click)="startFromScratch()">
+            Parti da zero
+          </button>
+          <button type="button" class="secondary" (click)="planFile.click()">
+            <app-icon name="upload" /> Importa piantina (JSON)
+          </button>
+        </div>
+      </div>
+    }
+    <input
+      #planFile
+      type="file"
+      accept=".json,application/json"
+      hidden
+      (change)="importPlan(planFile)"
+    />
+  } @else {
+    <div class="pdf-toolbar">
+      @if (rooms().length) {
+        <label class="room-select">
+          <span class="visually-hidden">Locale</span>
+          <select (change)="roomId.set($any($event.target).value); pdfPlacingId.set(null)">
+            @for (item of rooms(); track item.id) {
+              <option [value]="item.id" [selected]="item.id === roomId()">{{ item.label }}</option>
+            }
+          </select>
+        </label>
+      }
+      <label class="secondary upload">
+        {{ rooms().length ? 'Cambia PDF' : 'Carica planimetria (PDF)' }}
+        <input #pdfFile type="file" accept="application/pdf" hidden (change)="onPdfFile(pdfFile)" />
+      </label>
+      @if (rooms().length) {
+        <button type="button" class="secondary small" (click)="startCrop()">Ritaglia locale</button>
+        <button type="button" class="danger small" (click)="removePdf()">Rimuovi</button>
+      }
+    </div>
+    @if (pdfBusy()) {
+      <p class="hint">Analisi del PDF in corso…</p>
+    }
+    @if (pdfError(); as pdfMessage) {
+      <p class="notice error" role="alert">{{ pdfMessage }}</p>
+    }
+    @if (!rooms().length && !pdfBusy()) {
+      <p class="hint">
+        Carica il PDF della planimetria (resta solo su questo dispositivo): riconosco appartamento,
+        cantina, solaio e box. Per segnare dove ti trovi negli episodi usa la scheda Piantina.
+      </p>
+    }
+    @if (cropPdf(); as pdf) {
+      <app-plan-cropper
+        [pdf]="pdf"
+        [initial]="room()?.crop ?? null"
+        (confirm)="saveCrop($event)"
+        (cancel)="cropPdf.set(null)"
+      />
+    }
+    @if (pdfPlacingId()) {
+      <p class="notice placing">
+        Clicca sulla planimetria per indicare da dove hai sentito il rumore.
+      </p>
+    }
+    @if (room(); as current) {
+      <div class="map-layout" [style.display]="cropPdf() ? 'none' : null">
+        <div class="pdf-plan" [class.placing]="pdfPlacingId()" (click)="onPdfClick($event)">
+          <img [src]="imageUrl()" [alt]="'Planimetria: ' + current.label" draggable="false" />
+          @for (event of pdfPlaced(); track event.id) {
+            <button
+              type="button"
+              class="pin"
+              [class.active]="event.id === pdfPlacingId()"
+              [style.left.%]="event.planX! * 100"
+              [style.top.%]="event.planY! * 100"
+              [style.background]="pdfColor(event)"
+              [attr.aria-label]="
+                eventTitle(event) + ', ' + (event.startedAt | date: 'dd MMM HH:mm')
+              "
+              [attr.title]="eventTitle(event) + ' · ' + (event.startedAt | date: 'dd MMM HH:mm')"
+              (click)="$event.stopPropagation(); pdfPlacingId.set(event.id)"
+            ></button>
+          }
+        </div>
+        <ul class="event-list">
+          @for (event of visible(); track event.id) {
+            <li [class.is-on]="event.id === pdfPlacingId()">
+              <div>
+                <strong>{{ eventTitle(event) }}</strong>
+                <small>{{ event.startedAt | date: 'dd MMM yyyy, HH:mm' }}</small>
+                @if (isOnOtherPdfRoom(event)) {
+                  <small>Posizionato su: {{ pdfRoomLabel(event.planId) }}</small>
+                }
+              </div>
+              <button type="button" class="secondary small" (click)="pdfPlacingId.set(event.id)">
+                {{ event.planX === undefined ? 'Posiziona' : 'Sposta' }}
+              </button>
+              @if (event.planX !== undefined) {
+                <button type="button" class="secondary small" (click)="clearPdfPoint(event)">
+                  Togli
+                </button>
+              }
+            </li>
+          } @empty {
+            <li class="hint">Nessun episodio nel periodo selezionato.</li>
+          }
+        </ul>
+      </div>
+    }
+  }
+</section>

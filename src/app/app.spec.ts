@@ -252,7 +252,9 @@ describe('App', () => {
     fixture.detectChanges();
     const compiled = fixture.nativeElement as HTMLElement;
     const email = compiled.querySelector<HTMLInputElement>('input[type="email"]');
-    const password = compiled.querySelector<HTMLInputElement>('input[autocomplete="current-password"]');
+    const password = compiled.querySelector<HTMLInputElement>(
+      'input[autocomplete="current-password"]',
+    );
     if (!email || !password) {
       throw new Error('Account sign-in inputs are missing.');
     }
@@ -260,9 +262,9 @@ describe('App', () => {
     email.dispatchEvent(new Event('input', { bubbles: true }));
     password.value = 'account-password-2026';
     password.dispatchEvent(new Event('input', { bubbles: true }));
-    compiled.querySelector<HTMLFormElement>('.auth-panel form')?.dispatchEvent(
-      new Event('submit', { bubbles: true, cancelable: true }),
-    );
+    compiled
+      .querySelector<HTMLFormElement>('.auth-panel form')
+      ?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     await fixture.whenStable();
     fixture.detectChanges();
 
@@ -306,6 +308,7 @@ describe('App', () => {
     await fixture.whenStable();
     fixture.detectChanges();
     const compiled = fixture.nativeElement as HTMLElement;
+    await openFirstEvent(fixture);
     await vi.waitFor(() => {
       fixture.detectChanges();
       expect(compiled.querySelector('.audio-section')).not.toBeNull();
@@ -358,6 +361,18 @@ describe('App', () => {
     fixture.detectChanges();
   }
 
+  /** Il dettaglio non si apre più da solo: l'utente sceglie l'episodio dalla tabella. */
+  async function openFirstEvent(fixture: ComponentFixture<App>): Promise<void> {
+    const compiled = fixture.nativeElement as HTMLElement;
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(compiled.querySelector('.event-table .row-open')).not.toBeNull();
+    });
+    compiled.querySelector<HTMLButtonElement>('.event-table .row-open')?.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+  }
+
   async function signInSecondAccount(fixture: ComponentFixture<App>): Promise<void> {
     accountService.signIn.mockResolvedValue({
       id: 'auth-user-2',
@@ -367,7 +382,9 @@ describe('App', () => {
     });
     const compiled = fixture.nativeElement as HTMLElement;
     const email = compiled.querySelector<HTMLInputElement>('input[type="email"]');
-    const password = compiled.querySelector<HTMLInputElement>('input[autocomplete="current-password"]');
+    const password = compiled.querySelector<HTMLInputElement>(
+      'input[autocomplete="current-password"]',
+    );
     if (!email || !password) {
       throw new Error('Second account sign-in inputs are missing.');
     }
@@ -382,10 +399,13 @@ describe('App', () => {
   function mockObjectUrls() {
     const createObjectURL = vi.fn().mockReturnValue('blob:synthetic-backup');
     const revokeObjectURL = vi.fn();
-    vi.stubGlobal('URL', class extends URL {
-      static override createObjectURL = createObjectURL;
-      static override revokeObjectURL = revokeObjectURL;
-    });
+    vi.stubGlobal(
+      'URL',
+      class extends URL {
+        static override createObjectURL = createObjectURL;
+        static override revokeObjectURL = revokeObjectURL;
+      },
+    );
     return { createObjectURL, revokeObjectURL };
   }
 
@@ -409,13 +429,19 @@ describe('App', () => {
   it('exports account data with a confirmed independent backup passphrase', async () => {
     const fixture = await createAccountFixture();
     const passphrase = 'independent-backup-passphrase-2026';
-    vi.mocked(window.prompt).mockReset().mockReturnValueOnce(passphrase).mockReturnValueOnce(passphrase);
+    vi.mocked(window.prompt)
+      .mockReset()
+      .mockReturnValueOnce(passphrase)
+      .mockReturnValueOnce(passphrase);
     backup.encrypt.mockResolvedValue('{"encrypted":"synthetic"}');
     const { revokeObjectURL } = mockObjectUrls();
-    const download = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+    const download = vi
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(() => undefined);
     const compiled = fixture.nativeElement as HTMLElement;
     Array.from(compiled.querySelectorAll<HTMLButtonElement>('button'))
-      .find((button) => button.textContent?.includes('Esporta backup cifrato'))?.click();
+      .find((button) => button.textContent?.includes('Esporta backup cifrato'))
+      ?.click();
     await fixture.whenStable();
     fixture.detectChanges();
 
@@ -432,29 +458,42 @@ describe('App', () => {
     { passphrase: null, confirmation: null, error: '' },
     { passphrase: 'short', confirmation: null, error: 'almeno 12 caratteri' },
     { passphrase: 'independent-backup-passphrase-2026', confirmation: null, error: '' },
-    { passphrase: 'independent-backup-passphrase-2026', confirmation: 'different-passphrase', error: 'non coincidono' },
-  ])('does not export with cancelled or invalid account passphrases: $error', async ({ passphrase, confirmation, error }) => {
-    const fixture = await createAccountFixture();
-    vi.mocked(window.prompt).mockReset().mockReturnValueOnce(passphrase).mockReturnValueOnce(confirmation);
-    const compiled = fixture.nativeElement as HTMLElement;
-    Array.from(compiled.querySelectorAll<HTMLButtonElement>('button'))
-      .find((button) => button.textContent?.includes('Esporta backup cifrato'))?.click();
-    await fixture.whenStable();
-    fixture.detectChanges();
+    {
+      passphrase: 'independent-backup-passphrase-2026',
+      confirmation: 'different-passphrase',
+      error: 'non coincidono',
+    },
+  ])(
+    'does not export with cancelled or invalid account passphrases: $error',
+    async ({ passphrase, confirmation, error }) => {
+      const fixture = await createAccountFixture();
+      vi.mocked(window.prompt)
+        .mockReset()
+        .mockReturnValueOnce(passphrase)
+        .mockReturnValueOnce(confirmation);
+      const compiled = fixture.nativeElement as HTMLElement;
+      Array.from(compiled.querySelectorAll<HTMLButtonElement>('button'))
+        .find((button) => button.textContent?.includes('Esporta backup cifrato'))
+        ?.click();
+      await fixture.whenStable();
+      fixture.detectChanges();
 
-    expect(backup.encrypt).not.toHaveBeenCalled();
-    expect(cloudAudio.listByEvent).not.toHaveBeenCalled();
-    expect(compiled.textContent).not.toContain('Backup cifrato creato');
-    if (error) {
-      expect(compiled.textContent).toContain(error);
-    }
-    fixture.destroy();
-  });
+      expect(backup.encrypt).not.toHaveBeenCalled();
+      expect(cloudAudio.listByEvent).not.toHaveBeenCalled();
+      expect(compiled.textContent).not.toContain('Backup cifrato creato');
+      if (error) {
+        expect(compiled.textContent).toContain(error);
+      }
+      fixture.destroy();
+    },
+  );
 
   it('ignores an old event response without hiding a new account loading state', async () => {
     const oldRequest = deferred<NoiseEvent[]>();
     const newRequest = deferred<NoiseEvent[]>();
-    cloudDiary.loadEvents.mockReturnValueOnce(oldRequest.promise).mockReturnValueOnce(newRequest.promise);
+    cloudDiary.loadEvents
+      .mockReturnValueOnce(oldRequest.promise)
+      .mockReturnValueOnce(newRequest.promise);
     const fixture = await createAccountFixture();
     const compiled = fixture.nativeElement as HTMLElement;
     clickButton(fixture, 'Esci');
@@ -464,7 +503,7 @@ describe('App', () => {
     });
     await signInSecondAccount(fixture);
 
-    oldRequest.resolve([{ ...syntheticEvent, description: 'Private first account data' }]);
+    oldRequest.resolve([{ ...syntheticEvent, room: 'Private first account data' }]);
     await oldRequest.promise;
     await fixture.whenStable();
     fixture.detectChanges();
@@ -472,7 +511,7 @@ describe('App', () => {
     expect(compiled.textContent).toContain('Caricamento del diario account');
     expect(cloudAudio.listByEvent).not.toHaveBeenCalled();
 
-    newRequest.resolve([{ ...syntheticEvent, description: 'Second account current data' }]);
+    newRequest.resolve([{ ...syntheticEvent, room: 'Second account current data' }]);
     await vi.waitFor(() => {
       fixture.detectChanges();
       expect(compiled.textContent).toContain('Second account current data');
@@ -488,7 +527,9 @@ describe('App', () => {
     clickButton(fixture, 'Esci');
     await vi.waitFor(() => {
       fixture.detectChanges();
-      expect((fixture.nativeElement as HTMLElement).textContent).toContain('Hai terminato la sessione');
+      expect((fixture.nativeElement as HTMLElement).textContent).toContain(
+        'Hai terminato la sessione',
+      );
     });
 
     request.reject(new Error('Private stale failure'));
@@ -500,39 +541,48 @@ describe('App', () => {
     fixture.destroy();
   });
 
-  it.each(['resolve', 'reject'] as const)('ignores old audio from another account with the same event ID: %s', async (outcome) => {
-    const oldAudio = deferred<AudioClip[]>();
-    const currentClip = syntheticClip('current-account-audio');
-    cloudDiary.loadEvents.mockResolvedValue([syntheticEvent]);
-    cloudAudio.listByEvent.mockReturnValueOnce(oldAudio.promise).mockResolvedValueOnce([currentClip]);
-    const { createObjectURL } = mockObjectUrls();
-    const fixture = await createAccountFixture();
-    await vi.waitFor(() => expect(cloudAudio.listByEvent).toHaveBeenCalledTimes(1));
-    clickButton(fixture, 'Esci');
-    await vi.waitFor(() => {
-      fixture.detectChanges();
-      expect((fixture.nativeElement as HTMLElement).textContent).toContain('Accedi al tuo diario');
-    });
-    await signInSecondAccount(fixture);
-    await vi.waitFor(() => {
-      fixture.detectChanges();
-      expect(createObjectURL).toHaveBeenCalledWith(currentClip.blob);
-    });
+  it.each(['resolve', 'reject'] as const)(
+    'ignores old audio from another account with the same event ID: %s',
+    async (outcome) => {
+      const oldAudio = deferred<AudioClip[]>();
+      const currentClip = syntheticClip('current-account-audio');
+      cloudDiary.loadEvents.mockResolvedValue([syntheticEvent]);
+      cloudAudio.listByEvent
+        .mockReturnValueOnce(oldAudio.promise)
+        .mockResolvedValueOnce([currentClip]);
+      const { createObjectURL } = mockObjectUrls();
+      const fixture = await createAccountFixture();
+      await openFirstEvent(fixture);
+      await vi.waitFor(() => expect(cloudAudio.listByEvent).toHaveBeenCalledTimes(1));
+      clickButton(fixture, 'Esci');
+      await vi.waitFor(() => {
+        fixture.detectChanges();
+        expect((fixture.nativeElement as HTMLElement).textContent).toContain(
+          'Accedi al tuo diario',
+        );
+      });
+      await signInSecondAccount(fixture);
+      await openFirstEvent(fixture);
+      await vi.waitFor(() => {
+        fixture.detectChanges();
+        expect(createObjectURL).toHaveBeenCalledWith(currentClip.blob);
+      });
 
-    if (outcome === 'resolve') {
-      oldAudio.resolve([syntheticClip('private-old-account-audio')]);
-    } else {
-      oldAudio.reject(new Error('Private old account audio error'));
-    }
-    await fixture.whenStable();
-    fixture.detectChanges();
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(createObjectURL).toHaveBeenCalledOnce();
-    expect(compiled.querySelectorAll('audio')).toHaveLength(1);
-    expect(compiled.textContent).not.toContain('Private old account audio error');
-    expect(compiled.textContent).toContain('Account · second@example.com');
-    fixture.destroy();
-  });
+      if (outcome === 'resolve') {
+        oldAudio.resolve([syntheticClip('private-old-account-audio')]);
+      } else {
+        oldAudio.reject(new Error('Private old account audio error'));
+      }
+      await fixture.whenStable();
+      fixture.detectChanges();
+      const compiled = fixture.nativeElement as HTMLElement;
+      expect(createObjectURL).toHaveBeenCalledOnce();
+      expect(compiled.querySelectorAll('audio')).toHaveLength(1);
+      expect(compiled.textContent).not.toContain('Private old account audio error');
+      expect(compiled.textContent).toContain('Account · second@example.com');
+      fixture.destroy();
+    },
+  );
 
   it('keeps only the latest audio request when selecting A, B and A again', async () => {
     const eventB = { ...syntheticEvent, id: 'event-b', locationLabel: 'Second synthetic location' };
@@ -541,12 +591,17 @@ describe('App', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     await vi.waitFor(() => {
       fixture.detectChanges();
-      expect(compiled.querySelectorAll('.event-table tbody tr:not(.event-detail-row)')).toHaveLength(2);
+      expect(
+        compiled.querySelectorAll('.event-table tbody tr:not(.event-detail-row)'),
+      ).toHaveLength(2);
       expect(compiled.textContent).not.toContain('Caricamento del diario account');
     });
     const staleAudio = deferred<AudioClip[]>();
     const currentClip = syntheticClip('latest-selection');
-    cloudAudio.listByEvent.mockReturnValueOnce(staleAudio.promise).mockResolvedValueOnce([]).mockResolvedValueOnce([currentClip]);
+    cloudAudio.listByEvent
+      .mockReturnValueOnce(staleAudio.promise)
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([currentClip]);
     const { createObjectURL } = mockObjectUrls();
     const items = compiled.querySelectorAll<HTMLButtonElement>(
       '.event-table tbody tr:not(.event-detail-row) button',
@@ -570,13 +625,15 @@ describe('App', () => {
     await createVault(fixture);
     const oldAudio = deferred<AudioClip[]>();
     const currentClip = syntheticClip('second-local-profile-audio');
-    audioClips.listByEvent.mockReturnValueOnce(oldAudio.promise).mockResolvedValueOnce([currentClip]);
+    audioClips.listByEvent
+      .mockReturnValueOnce(oldAudio.promise)
+      .mockResolvedValueOnce([currentClip]);
     const { createObjectURL } = mockObjectUrls();
     const compiled = fixture.nativeElement as HTMLElement;
-    compiled.querySelector<HTMLButtonElement>(
-      '.event-table tbody tr:not(.event-detail-row) button',
-    )?.click();
-    await vi.waitFor(() => expect(audioClips.listByEvent).toHaveBeenCalledTimes(2));
+    compiled
+      .querySelector<HTMLButtonElement>('.event-table tbody tr:not(.event-detail-row) button')
+      ?.click();
+    await vi.waitFor(() => expect(audioClips.listByEvent).toHaveBeenCalledTimes(1));
 
     const secondProfile = {
       id: 'profile-00000000-0000-4000-8000-000000000002',
@@ -586,15 +643,25 @@ describe('App', () => {
     savedProfiles = [defaultProfile, secondProfile];
     clickButton(fixture, 'Cambia profilo');
     vault.isConfigured.mockReturnValue(true);
-    storage.loadEvents.mockResolvedValue([{ ...syntheticEvent, description: 'Second local profile current data' }]);
+    storage.loadEvents.mockResolvedValue([
+      { ...syntheticEvent, description: 'Second local profile current data' },
+    ]);
     clickButton(fixture, secondProfile.name);
-    const password = compiled.querySelector<HTMLInputElement>('input[autocomplete="current-password"]');
+    const password = compiled.querySelector<HTMLInputElement>(
+      'input[autocomplete="current-password"]',
+    );
     if (!password) {
       throw new Error('Second local profile unlock input is missing.');
     }
     password.value = 'second-local-profile-passphrase';
     password.dispatchEvent(new Event('input', { bubbles: true }));
     clickButton(fixture, 'Sblocca diario');
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(compiled.textContent).toContain('Profilo locale · Secondo profilo sintetico');
+      expect(compiled.querySelector('.event-table .row-open')).not.toBeNull();
+    });
+    await openFirstEvent(fixture);
     await vi.waitFor(() => {
       fixture.detectChanges();
       expect(compiled.textContent).toContain('Second local profile current data');
@@ -617,7 +684,9 @@ describe('App', () => {
     vault.isConfigured.mockReturnValue(true);
     const fixture = await createLocalFixture();
     const compiled = fixture.nativeElement as HTMLElement;
-    const password = compiled.querySelector<HTMLInputElement>('input[autocomplete="current-password"]');
+    const password = compiled.querySelector<HTMLInputElement>(
+      'input[autocomplete="current-password"]',
+    );
     if (!password) {
       throw new Error('Local unlock input is missing.');
     }
@@ -639,7 +708,9 @@ describe('App', () => {
     const encryption = deferred<string>();
     backup.encrypt.mockReturnValueOnce(encryption.promise);
     const { createObjectURL } = mockObjectUrls();
-    const download = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+    const download = vi
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(() => undefined);
     clickButton(fixture, 'Esporta backup cifrato');
     await vi.waitFor(() => expect(backup.encrypt).toHaveBeenCalledOnce());
     clickButton(fixture, 'Esci');
@@ -653,7 +724,9 @@ describe('App', () => {
     fixture.detectChanges();
     expect(createObjectURL).not.toHaveBeenCalled();
     expect(download).not.toHaveBeenCalled();
-    expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('Backup cifrato creato');
+    expect((fixture.nativeElement as HTMLElement).textContent).not.toContain(
+      'Backup cifrato creato',
+    );
     fixture.destroy();
   });
 
@@ -675,9 +748,9 @@ describe('App', () => {
     }
     email.value = 'person@example.com';
     email.dispatchEvent(new Event('input', { bubbles: true }));
-    compiled.querySelector<HTMLFormElement>('.auth-panel form')?.dispatchEvent(
-      new Event('submit', { bubbles: true, cancelable: true }),
-    );
+    compiled
+      .querySelector<HTMLFormElement>('.auth-panel form')
+      ?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     await fixture.whenStable();
     fixture.detectChanges();
     expect(accountService.requestPasswordReset).toHaveBeenCalledWith('person@example.com');
@@ -695,9 +768,9 @@ describe('App', () => {
     newPasswords[0].dispatchEvent(new Event('input', { bubbles: true }));
     newPasswords[1].value = 'a-new-account-password-2026';
     newPasswords[1].dispatchEvent(new Event('input', { bubbles: true }));
-    compiled.querySelector<HTMLFormElement>('.auth-panel form')?.dispatchEvent(
-      new Event('submit', { bubbles: true, cancelable: true }),
-    );
+    compiled
+      .querySelector<HTMLFormElement>('.auth-panel form')
+      ?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     await fixture.whenStable();
     fixture.detectChanges();
 
@@ -771,12 +844,14 @@ describe('App', () => {
     clickButton(fixture, 'Nuovo episodio');
 
     const compiled = fixture.nativeElement as HTMLElement;
-    const groups = [...compiled.querySelectorAll('.event-form fieldset')].map(
-      (group) => group.querySelector('legend')?.textContent?.trim(),
+    const groups = [...compiled.querySelectorAll('.event-form fieldset')].map((group) =>
+      group.querySelector('legend')?.textContent?.trim(),
     );
     expect(groups).toEqual(['Quando', 'Dove', 'Cosa hai percepito', 'Contesto']);
-    expect(compiled.querySelector<HTMLInputElement>('.event-form input[type="datetime-local"]')?.required)
-      .toBe(true);
+    expect(
+      compiled.querySelector<HTMLInputElement>('.event-form input[type="datetime-local"]')
+        ?.required,
+    ).toBe(true);
     expect(compiled.querySelector<HTMLParagraphElement>('.form-required-note')).not.toBeNull();
     expect(compiled.querySelector('#episode-location-help')?.textContent).toContain(
       'Dove hai percepito il rumore?',
@@ -803,6 +878,7 @@ describe('App', () => {
     await createVault(fixture);
 
     const compiled = fixture.nativeElement as HTMLElement;
+    await openFirstEvent(fixture);
     compiled.querySelector<HTMLButtonElement>('button[aria-label="Modifica episodio"]')?.click();
     fixture.detectChanges();
 
@@ -865,9 +941,9 @@ describe('App', () => {
     await createVault(fixture);
 
     const compiled = fixture.nativeElement as HTMLElement;
-    compiled.querySelector<HTMLButtonElement>(
-      '.event-table tbody tr:not(.event-detail-row) button',
-    )?.click();
+    compiled
+      .querySelector<HTMLButtonElement>('.event-table tbody tr:not(.event-detail-row) button')
+      ?.click();
     fixture.detectChanges();
     compiled.querySelector<HTMLButtonElement>('button[aria-label="Modifica episodio"]')?.click();
     fixture.detectChanges();
@@ -990,6 +1066,114 @@ describe('App', () => {
     });
   });
 
+  it('saves where the user was listening and fills the room from the floor plan', async () => {
+    const fixture = await createLocalFixture();
+    await createVault(fixture);
+    clickButton(fixture, 'Nuovo episodio');
+
+    const picker = fixture.debugElement.query(By.directive(PlanPointPicker))
+      .componentInstance as PlanPointPicker;
+    picker.listenChange.emit({
+      x: 0.4,
+      y: 0.2,
+      planId: 'piantina:appartamento',
+      roomName: 'Camera',
+    });
+    fixture.detectChanges();
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(
+      compiled.querySelector<HTMLInputElement>('input[aria-describedby="episode-room-help"]')
+        ?.value,
+    ).toBe('Camera');
+    picker.listenChange.emit({
+      x: 0.7,
+      y: 0.6,
+      planId: 'piantina:appartamento',
+      roomName: 'Bagno',
+    });
+    fixture.detectChanges();
+    compiled.querySelector<HTMLButtonElement>('.submit')?.click();
+    await fixture.whenStable();
+
+    expect(savedEvents.mock.calls[0][0][0]).toMatchObject({
+      room: 'Bagno',
+      listenX: 0.7,
+      listenY: 0.6,
+      listenPlanId: 'piantina:appartamento',
+    });
+    expect(savedEvents.mock.calls[0][0][0]).not.toHaveProperty('planX');
+  });
+
+  it('keeps a room typed by the user when a listening point is selected', async () => {
+    const fixture = await createLocalFixture();
+    await createVault(fixture);
+    clickButton(fixture, 'Nuovo episodio');
+    const compiled = fixture.nativeElement as HTMLElement;
+    const room = compiled.querySelector<HTMLInputElement>(
+      'input[aria-describedby="episode-room-help"]',
+    )!;
+    room.value = 'Studio';
+    room.dispatchEvent(new Event('input', { bubbles: true }));
+
+    const picker = fixture.debugElement.query(By.directive(PlanPointPicker))
+      .componentInstance as PlanPointPicker;
+    picker.listenChange.emit({
+      x: 0.4,
+      y: 0.2,
+      planId: 'piantina:appartamento',
+      roomName: 'Camera',
+    });
+    fixture.detectChanges();
+
+    expect(room.value).toBe('Studio');
+  });
+
+  it('uses the current time when a new episode is opened later', async () => {
+    const fixture = await createLocalFixture();
+    await createVault(fixture);
+    const later = new Date(Date.now() + 3 * 60 * 60 * 1000);
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(later);
+    try {
+      clickButton(fixture, 'Nuovo episodio');
+      const expected = new Date(later.getTime() - later.getTimezoneOffset() * 60_000)
+        .toISOString()
+        .slice(0, 16);
+      expect(
+        (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>(
+          'input[type="datetime-local"]',
+        )?.value,
+      ).toBe(expected);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('shows notes, tags and room separately in the detail and closes it on request', async () => {
+    storage.loadEvents.mockResolvedValue([
+      {
+        ...syntheticEvent,
+        notes: 'Nota sintetica distinta',
+        tags: ['sera'],
+        perceivedEffects: ['awakening'],
+      },
+    ]);
+    const fixture = await createLocalFixture();
+    await createVault(fixture);
+    await openFirstEvent(fixture);
+    const compiled = fixture.nativeElement as HTMLElement;
+    const detail = compiled.querySelector('.event-detail');
+
+    expect(detail?.textContent).toContain('Nota sintetica distinta');
+    expect(detail?.textContent).toContain('#sera');
+    expect(detail?.textContent).toContain('Stanza sintetica');
+    expect(detail?.textContent).toContain('Risveglio');
+
+    compiled.querySelector<HTMLButtonElement>('button[aria-label="Chiudi dettaglio"]')?.click();
+    fixture.detectChanges();
+    expect(compiled.querySelector('.event-detail')).toBeNull();
+  });
+
   it('removes a cleared plan point when correcting an episode', async () => {
     const existingEvent = {
       id: 'event-with-plan-point',
@@ -1017,6 +1201,7 @@ describe('App', () => {
     await createVault(fixture);
 
     const compiled = fixture.nativeElement as HTMLElement;
+    await openFirstEvent(fixture);
     compiled.querySelector<HTMLButtonElement>('button[aria-label="Modifica episodio"]')?.click();
     fixture.detectChanges();
     const picker = fixture.debugElement.query(By.directive(PlanPointPicker))
@@ -1068,6 +1253,7 @@ describe('App', () => {
     await createVault(fixture);
 
     const compiled = fixture.nativeElement as HTMLElement;
+    await openFirstEvent(fixture);
     compiled.querySelector<HTMLButtonElement>('button[aria-label="Modifica episodio"]')?.click();
     fixture.detectChanges();
     const description = compiled.querySelector<HTMLTextAreaElement>('.event-form textarea');
@@ -1129,6 +1315,7 @@ describe('App', () => {
     await createVault(fixture);
 
     const compiled = fixture.nativeElement as HTMLElement;
+    await openFirstEvent(fixture);
     compiled.querySelector<HTMLButtonElement>('button[aria-label="Modifica episodio"]')?.click();
     fixture.detectChanges();
     const description = compiled.querySelector<HTMLTextAreaElement>('.event-form textarea');
@@ -1187,7 +1374,9 @@ describe('App', () => {
       ?.click();
     fixture.detectChanges();
 
-    expect(compiled.querySelectorAll('.event-table tbody tr:not(.event-detail-row)')).toHaveLength(1);
+    expect(compiled.querySelectorAll('.event-table tbody tr:not(.event-detail-row)')).toHaveLength(
+      1,
+    );
   });
 
   it('summarizes recent activity in the overview', async () => {
@@ -1244,6 +1433,7 @@ describe('App', () => {
     await createVault(fixture);
 
     const compiled = fixture.nativeElement as HTMLElement;
+    await openFirstEvent(fixture);
     compiled.querySelector<HTMLButtonElement>('button[aria-label="Modifica episodio"]')?.click();
     fixture.detectChanges();
     const description = compiled.querySelector<HTMLTextAreaElement>('.event-form textarea');
@@ -1292,6 +1482,7 @@ describe('App', () => {
     const confirmation = vi.spyOn(window, 'confirm').mockReturnValue(false);
 
     const compiled = fixture.nativeElement as HTMLElement;
+    await openFirstEvent(fixture);
     compiled.querySelector<HTMLButtonElement>('button[aria-label="Elimina episodio"]')?.click();
     await fixture.whenStable();
     expect(storage.deleteEvent).not.toHaveBeenCalled();
@@ -1313,6 +1504,10 @@ describe('App', () => {
     await createVault(fixture);
 
     const compiled = fixture.nativeElement as HTMLElement;
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(compiled.querySelector('.import-guide')).not.toBeNull();
+    });
     const guide = compiled.querySelector<HTMLDetailsElement>('.import-guide');
     expect(guide).not.toBeNull();
     expect(guide?.querySelector('summary')?.textContent).toContain('Come importare');
@@ -1454,11 +1649,7 @@ describe('App', () => {
     expect(backup.decrypt).toHaveBeenCalledWith(encryptedEnvelope, 'local-test-passphrase-2026');
     expect(audioClips.getByIds).toHaveBeenCalledWith([importedClip.id]);
     expect(storage.saveEventsAndClips).toHaveBeenCalledOnce();
-    expect(storage.saveEventsAndClips).toHaveBeenCalledWith(
-      [importedEvent],
-      [importedClip],
-      false,
-    );
+    expect(storage.saveEventsAndClips).toHaveBeenCalledWith([importedEvent], [importedClip], false);
     expect(window.confirm).not.toHaveBeenCalled();
   });
 

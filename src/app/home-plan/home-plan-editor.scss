@@ -1,0 +1,158 @@
+@use '../shared/segmented';
+
+:host {
+  display: block;
+}
+
+.editor {
+  display: grid;
+  gap: 14px;
+}
+
+.editor-head,
+.floor-bar,
+.add-row,
+.side-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.editor-head {
+  justify-content: space-between;
+}
+
+.plan-name {
+  flex: 1 1 260px;
+}
+
+.editor-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.editor-actions button,
+button.small {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+button.small {
+  min-height: 38px;
+  padding: 0.4rem 0.85rem;
+  font-size: 0.85rem;
+}
+
+.floor-bar {
+  align-items: center;
+}
+
+.editor-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 340px);
+  gap: 16px;
+  align-items: start;
+}
+
+.editor-canvas {
+  display: grid;
+  gap: 8px;
+}
+
+.editor-side {
+  display: grid;
+  gap: 12px;
+}
+
+.side-card {
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: rgba(15, 23, 42, 0.45);
+}
+
+.side-card.selected {
+  border-color: var(--accent);
+}
+
+.side-card h3 {
+  margin: 0;
+  color: var(--primary);
+  font-size: 0.92rem;
+}
+
+label {
+  display: grid;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.add-row select {
+  flex: 1 1 140px;
+  width: auto;
+}
+
+.item-list {
+  display: grid;
+  gap: 4px;
+  max-height: 240px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+button.item {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 40px;
+  padding: 0.45rem 0.75rem;
+  border-radius: 10px;
+  color: var(--text);
+  background: transparent;
+  text-align: left;
+}
+
+button.item:hover:not(:disabled) {
+  transform: none;
+  background: var(--surface-hover);
+}
+
+button.item.is-on {
+  border-color: var(--accent);
+  background: rgba(251, 191, 36, 0.12);
+}
+
+button.item small {
+  color: var(--muted);
+}
+
+.area-form {
+  display: grid;
+  gap: 8px;
+}
+
+.hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.84rem;
+}
+
+@media (max-width: 960px) {
+  .editor-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -1,0 +1,182 @@
+<div id="grid-filters" class="filters-panel">
+  <fieldset class="filter-group wide">
+    <legend>Periodo</legend>
+    <div class="chip-row">
+      <button type="button" class="chip" [class.is-on]="isQuickRange(0)" (click)="setQuickRange(0)">
+        Oggi
+      </button>
+      <button type="button" class="chip" [class.is-on]="isQuickRange(6)" (click)="setQuickRange(6)">
+        Ultimi 7 giorni
+      </button>
+      <button
+        type="button"
+        class="chip"
+        [class.is-on]="isQuickRange(29)"
+        (click)="setQuickRange(29)"
+      >
+        Ultimi 30 giorni
+      </button>
+      <button
+        type="button"
+        class="chip"
+        [class.is-on]="isQuickRange(null)"
+        (click)="setQuickRange(null)"
+      >
+        Tutto
+      </button>
+    </div>
+    <div class="field-row">
+      <label>
+        <span>Dal</span>
+        <input
+          type="date"
+          [value]="state.filters().from"
+          (input)="state.updateFilters({ from: $any($event.target).value })"
+          aria-label="Mostra eventi dal"
+        />
+      </label>
+      <label>
+        <span>Al</span>
+        <input
+          type="date"
+          [value]="state.filters().to"
+          (input)="state.updateFilters({ to: $any($event.target).value })"
+          aria-label="Mostra eventi fino al"
+        />
+      </label>
+      <label>
+        <span>Fascia oraria</span>
+        <select
+          [value]="state.filters().period"
+          (change)="state.updateFilters({ period: $any($event.target).value })"
+        >
+          <option value="any" [selected]="state.filters().period === 'any'">Tutte le ore</option>
+          <option value="night" [selected]="state.filters().period === 'night'">
+            Notte (22–6)
+          </option>
+          <option value="day" [selected]="state.filters().period === 'day'">Giorno (6–22)</option>
+        </select>
+      </label>
+    </div>
+    @if (invalidRange()) {
+      <p class="filter-warning" role="alert">La data iniziale è successiva a quella finale.</p>
+    }
+  </fieldset>
+
+  <fieldset class="filter-group wide">
+    <legend>Tipo di rumore</legend>
+    <div class="chip-row">
+      @for (type of typeOptions; track type) {
+        <button
+          type="button"
+          class="chip"
+          [class.is-on]="state.filters().types.includes(type)"
+          [attr.aria-pressed]="state.filters().types.includes(type)"
+          (click)="toggleType(type)"
+        >
+          {{ labelFor(type) }}
+        </button>
+      }
+    </div>
+  </fieldset>
+
+  <fieldset class="filter-group">
+    <legend>Intensità minima</legend>
+    <div class="chip-row">
+      @for (level of levels; track level) {
+        <button
+          type="button"
+          class="chip"
+          [class.is-on]="state.filters().minIntensity === level"
+          [attr.aria-pressed]="state.filters().minIntensity === level"
+          [attr.aria-label]="'Intensità almeno ' + level + ' su 5'"
+          (click)="setMinIntensity(level)"
+        >
+          ≥ {{ level }}
+        </button>
+      }
+    </div>
+  </fieldset>
+
+  <fieldset class="filter-group">
+    <legend>Stato</legend>
+    <div class="chip-row">
+      @for (status of statusOptions; track status) {
+        <button
+          type="button"
+          class="chip"
+          [class.is-on]="state.filters().statuses.includes(status)"
+          [attr.aria-pressed]="state.filters().statuses.includes(status)"
+          (click)="toggleStatus(status)"
+        >
+          {{ labelFor(status) }}
+        </button>
+      }
+    </div>
+  </fieldset>
+
+  @if (state.rooms().length) {
+    <fieldset class="filter-group">
+      <legend>Stanza</legend>
+      <div class="chip-row">
+        @for (room of state.rooms(); track room) {
+          <button
+            type="button"
+            class="chip"
+            [class.is-on]="state.filters().rooms.includes(room)"
+            [attr.aria-pressed]="state.filters().rooms.includes(room)"
+            (click)="toggleRoom(room)"
+          >
+            {{ room }}
+          </button>
+        }
+      </div>
+    </fieldset>
+  }
+
+  <fieldset class="filter-group">
+    <legend>Allegati e piantina</legend>
+    <div class="field-row">
+      <label>
+        <span>Audio</span>
+        <select
+          [value]="state.filters().audio"
+          (change)="state.updateFilters({ audio: $any($event.target).value })"
+        >
+          <option value="any" [selected]="state.filters().audio === 'any'">Tutti</option>
+          <option value="with" [selected]="state.filters().audio === 'with'">Con audio</option>
+          <option value="without" [selected]="state.filters().audio === 'without'">
+            Senza audio
+          </option>
+        </select>
+      </label>
+      <label>
+        <span>Posizione</span>
+        <select
+          [value]="state.filters().position"
+          (change)="state.updateFilters({ position: $any($event.target).value })"
+        >
+          <option value="any" [selected]="state.filters().position === 'any'">Tutti</option>
+          <option value="with" [selected]="state.filters().position === 'with'">
+            Segnata sulla piantina
+          </option>
+          <option value="without" [selected]="state.filters().position === 'without'">
+            Non segnata
+          </option>
+        </select>
+      </label>
+    </div>
+  </fieldset>
+
+  <div class="filters-actions">
+    <button
+      type="button"
+      class="secondary"
+      [disabled]="!state.activeFilters()"
+      (click)="state.resetFilters()"
+    >
+      Azzera filtri
+    </button>
+    <button type="button" class="primary" (click)="done.emit()">Mostra risultati</button>
+  </div>
+</div>

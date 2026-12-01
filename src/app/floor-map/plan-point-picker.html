@@ -1,0 +1,171 @@
+<section class="point-picker" aria-labelledby="plan-point-title">
+  <div class="picker-head">
+    <h3 id="plan-point-title">Dove ti trovi mentre annoti il rumore?</h3>
+    <p class="hint">
+      Facoltativo: tocca la piantina nel punto in cui sei (posizione di ascolto o di registrazione).
+      La stanza viene compilata in automatico; puoi anche segnare da dove ti sembra arrivare il
+      rumore.
+    </p>
+  </div>
+
+  @if (plan(); as homePlan) {
+    @if (homePlan.floors.length > 1) {
+      <div class="segmented" role="group" aria-label="Piano della piantina">
+        @for (item of homePlan.floors; track item.id) {
+          <button
+            type="button"
+            class="segment"
+            [class.is-on]="item.id === floorId()"
+            [attr.aria-pressed]="item.id === floorId()"
+            (click)="floorId.set(item.id)"
+          >
+            {{ item.label }}
+          </button>
+        }
+      </div>
+    }
+
+    <div class="segmented tools" role="group" aria-label="Cosa vuoi segnare">
+      <button
+        type="button"
+        class="segment"
+        [class.is-on]="tool() === 'listen'"
+        [attr.aria-pressed]="tool() === 'listen'"
+        (click)="tool.set('listen')"
+      >
+        <span class="swatch listen" aria-hidden="true"></span> Dove sei
+      </button>
+      <button
+        type="button"
+        class="segment"
+        [class.is-on]="tool() === 'origin'"
+        [attr.aria-pressed]="tool() === 'origin'"
+        (click)="tool.set('origin')"
+      >
+        <span class="swatch origin" aria-hidden="true"></span> Da dove arriva (ipotesi)
+      </button>
+    </div>
+
+    @if (floor(); as current) {
+      <app-home-plan-canvas
+        [floor]="current"
+        mode="pick"
+        [markers]="markers()"
+        [showLink]="true"
+        [label]="
+          (tool() === 'listen'
+            ? 'Tocca il punto in cui ti trovi: '
+            : 'Tocca il punto da cui sembra arrivare il rumore: ') + current.label
+        "
+        (pick)="onPick($event)"
+      />
+    }
+
+    <ul class="picked">
+      <li>
+        <span class="swatch listen" aria-hidden="true"></span>
+        <span>
+          Dove sei:
+          <strong>{{ listen() ? listenRoom() || 'punto segnato' : 'non segnato' }}</strong>
+        </span>
+        @if (listen()) {
+          <button type="button" class="secondary small" (click)="clearListen()">Rimuovi</button>
+        }
+      </li>
+      <li>
+        <span class="swatch origin" aria-hidden="true"></span>
+        <span>
+          Origine percepita:
+          <strong>
+            @if (point()) {
+              {{
+                originOnPdf() ? 'segnata sulla planimetria PDF' : originRoom() || 'punto segnato'
+              }}
+            } @else {
+              non indicata
+            }
+          </strong>
+        </span>
+        @if (point()) {
+          <button type="button" class="secondary small" (click)="clearPoint()">
+            Rimuovi punto
+          </button>
+        }
+      </li>
+    </ul>
+    <p class="hint">
+      <a routerLink="/mappa" [queryParams]="{ vista: 'modifica' }"
+        ><app-icon name="map" /> Modifica la piantina</a
+      >
+      · la piantina resta su questo dispositivo.
+    </p>
+  } @else if (planState() === 'loading') {
+    <p class="hint">Caricamento della piantina…</p>
+  } @else {
+    @if (loading()) {
+      <p class="hint">Caricamento della planimetria…</p>
+    }
+    @if (error()) {
+      <p class="hint error" role="alert">{{ error() }}</p>
+    }
+    @if (room(); as current) {
+      <p class="hint">
+        Planimetria PDF: puoi segnare da dove hai sentito il rumore. Per segnare anche dove ti
+        trovi,
+        <a routerLink="/mappa">crea la piantina della casa</a>.
+      </p>
+      @if (rooms().length > 1) {
+        <label class="room-select">
+          <span>Locale</span>
+          <select [value]="current.id" (change)="selectRoom($any($event.target).value)">
+            @for (item of rooms(); track item.id) {
+              <option [value]="item.id">{{ item.label }}</option>
+            }
+          </select>
+        </label>
+      }
+      @if (point() && !hasPdfPointOnRoom(current.id)) {
+        <p class="hint">
+          Il punto attuale è su {{ pdfPointRoomLabel() }}. Seleziona un punto qui per sostituirlo.
+        </p>
+      }
+      <div
+        class="plan"
+        role="button"
+        tabindex="0"
+        [attr.aria-label]="'Seleziona il punto di origine percepita su ' + current.label"
+        (click)="selectPdfPoint($event)"
+        (keydown)="onPdfKeydown($event)"
+      >
+        <img [src]="imageUrl()" [alt]="'Planimetria: ' + current.label" draggable="false" />
+        @if (hasPdfPointOnRoom(current.id)) {
+          <span
+            class="pin"
+            [style.left.%]="point()!.x * 100"
+            [style.top.%]="point()!.y * 100"
+            aria-hidden="true"
+          ></span>
+        }
+      </div>
+      <div class="point-actions">
+        @if (hasPdfPointOnRoom(current.id)) {
+          <span class="hint">Punto selezionato.</span>
+        }
+        @if (point()) {
+          <button type="button" class="secondary" (click)="clearPoint()">Rimuovi punto</button>
+        }
+      </div>
+    } @else if (!loading() && !error()) {
+      <div class="empty-plan">
+        <app-icon name="home" />
+        <p>
+          Non hai ancora una piantina. Disegnala una volta sola: poi ti basterà toccare la stanza in
+          cui ti trovi.
+        </p>
+        <a class="cta" routerLink="/mappa" [queryParams]="{ vista: 'modifica' }">
+          Crea la piantina della casa
+        </a>
+      </div>
+    }
+  }
+</section>

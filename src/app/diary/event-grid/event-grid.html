@@ -1,0 +1,309 @@
+<section class="panel list-panel" aria-labelledby="diary-heading">
+  <header class="list-header">
+    <div class="list-title">
+      <h2 id="diary-heading">Diario</h2>
+      @if (state.events().length) {
+        <span class="result-count" aria-live="polite">
+          {{ state.filtered().length }} di {{ state.events().length }} episodi
+        </span>
+      }
+    </div>
+    <ng-content select="[gridActions]" />
+  </header>
+
+  @if (state.events().length) {
+    <div class="toolbar">
+      <label class="search-field">
+        <app-icon name="search" />
+        <input
+          type="search"
+          [value]="state.filters().text"
+          (input)="onSearch($any($event.target).value)"
+          placeholder="Cerca per luogo, stanza, note, tipo…"
+          aria-label="Cerca evento"
+        />
+      </label>
+      <button
+        type="button"
+        class="secondary toolbar-button"
+        [class.is-active]="filtersOpen() || state.activeFilters()"
+        [attr.aria-expanded]="filtersOpen()"
+        aria-controls="grid-filters"
+        (click)="filtersOpen.set(!filtersOpen())"
+      >
+        <app-icon name="filter" />
+        Filtri
+        @if (state.activeFilters()) {
+          <span class="count-badge">{{ state.activeFilters() }}</span>
+        }
+      </button>
+      <label class="sort-field">
+        <span class="visually-hidden">Ordina episodi</span>
+        <select
+          [value]="sortValue()"
+          (change)="onSortSelect($any($event.target).value)"
+          aria-label="Ordina episodi"
+        >
+          @for (option of sortOptions(); track option.value) {
+            <option [value]="option.value" [selected]="option.value === sortValue()">
+              {{ option.label }}
+            </option>
+          }
+        </select>
+      </label>
+      <details class="menu columns-menu">
+        <summary class="toolbar-button"><app-icon name="columns" /> Colonne</summary>
+        <div class="menu-panel" role="group" aria-label="Colonne visibili">
+          @for (column of hideableColumns; track column.id) {
+            <label class="check-row">
+              <input
+                type="checkbox"
+                [checked]="isColumnVisible(column.id)"
+                (change)="state.toggleColumn(column.id)"
+              />
+              {{ column.label }}
+            </label>
+          }
+        </div>
+      </details>
+    </div>
+
+    @if (filtersOpen()) {
+      @defer (on immediate) {
+        <app-event-grid-filters (done)="filtersOpen.set(false)" />
+      } @placeholder {
+        <p class="muted">Caricamento dei filtri…</p>
+      }
+    }
+
+    @if (filterChips().length) {
+      <ul class="active-filters" aria-label="Filtri attivi">
+        @for (chip of filterChips(); track chip.id) {
+          <li>
+            <button
+              type="button"
+              class="chip is-on removable"
+              [attr.aria-label]="'Rimuovi filtro: ' + chip.label"
+              (click)="removeChip(chip)"
+            >
+              {{ chip.label }} <app-icon name="close" />
+            </button>
+          </li>
+        }
+      </ul>
+    }
+  }
+
+  @if (state.pageSlice(); as slice) {
+    @if (slice.items.length) {
+      <div class="grid-wrap">
+        <table class="event-table">
+          <caption class="visually-hidden">
+            Elenco degli episodi rumorosi
+          </caption>
+          <thead>
+            <tr>
+              @for (column of state.visibleColumns(); track column.id) {
+                <th
+                  scope="col"
+                  [class]="'col-' + column.id + ' p' + column.priority"
+                  [attr.aria-sort]="ariaSort(column.id)"
+                >
+                  <button type="button" class="sort-button" (click)="state.toggleSort(column.id)">
+                    {{ column.label }}
+                    <span class="sort-indicator" aria-hidden="true">
+                      @switch (ariaSort(column.id)) {
+                        @case ('ascending') {
+                          <app-icon name="chevron-down" class="is-up" />
+                        }
+                        @case ('descending') {
+                          <app-icon name="chevron-down" />
+                        }
+                      }
+                    </span>
+                  </button>
+                </th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (event of slice.items; track event.id) {
+              <tr
+                [class.is-selected]="event.id === selectedId()"
+                [class.is-night]="isNightTime(event.startedAt)"
+                (click)="onRowClick($event, event.id)"
+              >
+                @for (column of state.visibleColumns(); track column.id) {
+                  <td
+                    [class]="'col-' + column.id + ' p' + column.priority"
+                    [attr.data-label]="column.label"
+                  >
+                    @switch (column.id) {
+                      @case ('startedAt') {
+                        <button
+                          type="button"
+                          class="row-open"
+                          [id]="'row-open-' + event.id"
+                          [attr.aria-label]="rowLabel(event)"
+                          [attr.aria-current]="event.id === selectedId() ? 'true' : null"
+                          (click)="openEvent.emit(event.id)"
+                        >
+                          <span class="date-main">{{
+                            event.startedAt | date: 'EEE d MMM yyyy'
+                          }}</span>
+                          <span class="date-time">
+                            {{ event.startedAt | date: 'HH:mm' }}
+                            @if (isNightTime(event.startedAt)) {
+                              <span class="night-tag"><app-icon name="moon" /> notte</span>
+                            }
+                          </span>
+                        </button>
+                      }
+                      @case ('eventType') {
+                        <span class="type-cell">
+                          <strong>{{ labelFor(event.eventType) }}</strong>
+                          <small>{{ labelFor(event.continuityType) }}</small>
+                        </span>
+                      }
+                      @case ('perceivedIntensity') {
+                        <span
+                          class="intensity"
+                          [attr.data-level]="event.perceivedIntensity ?? 0"
+                          [attr.title]="intensityLabel(event.perceivedIntensity)"
+                        >
+                          <span class="meter" aria-hidden="true">
+                            @for (level of levels; track level) {
+                              <i
+                                [class.on]="
+                                  event.perceivedIntensity !== null &&
+                                  level <= event.perceivedIntensity
+                                "
+                              ></i>
+                            }
+                          </span>
+                          <span class="intensity-value">
+                            {{
+                              event.perceivedIntensity === null
+                                ? 'Non indicata'
+                                : event.perceivedIntensity + '/5'
+                            }}
+                          </span>
+                        </span>
+                      }
+                      @case ('room') {
+                        <span class="room-cell">
+                          {{ event.room || '—' }}
+                          @if (hasAnyPosition(event)) {
+                            <span class="pin-tag" title="Posizione segnata sulla piantina">
+                              <app-icon name="pin" /><span class="visually-hidden"
+                                >posizione segnata</span
+                              >
+                            </span>
+                          }
+                        </span>
+                      }
+                      @case ('locationLabel') {
+                        <span class="text-cell" [attr.title]="event.locationLabel || null">
+                          {{ event.locationLabel || '—' }}
+                        </span>
+                      }
+                      @case ('duration') {
+                        {{ formatDuration(event.duration) || '—' }}
+                      }
+                      @case ('suspectedSource') {
+                        <span class="text-cell">{{
+                          sourceText(event.suspectedSource) || '—'
+                        }}</span>
+                      }
+                      @case ('audio') {
+                        @if (event.attachmentIds.length) {
+                          <span class="audio-count">
+                            <app-icon name="mic" /> {{ event.attachmentIds.length }}
+                          </span>
+                        } @else {
+                          <span class="muted">—</span>
+                        }
+                      }
+                      @case ('status') {
+                        <span class="status-pill" [attr.data-tone]="statusTone(event.status)">
+                          {{ labelFor(event.status) }}
+                        </span>
+                      }
+                    }
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      @if (slice.total > pageSizes[0]) {
+        <nav class="pagination" aria-label="Pagine del diario">
+          <span class="page-summary">{{ slice.start }}–{{ slice.end }} di {{ slice.total }}</span>
+          <label class="page-size">
+            <span>Per pagina</span>
+            <select (change)="state.setPageSize(+$any($event.target).value)">
+              @for (size of pageSizes; track size) {
+                <option [value]="size" [selected]="size === state.pageSize()">{{ size }}</option>
+              }
+            </select>
+          </label>
+          <div class="page-buttons">
+            <button
+              type="button"
+              class="secondary icon-only"
+              [disabled]="slice.page <= 1"
+              aria-label="Pagina precedente"
+              (click)="state.goToPage(slice.page - 1)"
+            >
+              <app-icon name="chevron-left" />
+            </button>
+            <span aria-live="polite">Pagina {{ slice.page }} di {{ slice.pageCount }}</span>
+            <button
+              type="button"
+              class="secondary icon-only"
+              [disabled]="slice.page >= slice.pageCount"
+              aria-label="Pagina successiva"
+              (click)="state.goToPage(slice.page + 1)"
+            >
+              <app-icon name="chevron-right" />
+            </button>
+          </div>
+        </nav>
+      }
+    } @else if (state.events().length) {
+      <div class="empty-state">
+        @if (searchText()) {
+          <p>Nessun episodio corrisponde a “{{ searchText() }}”.</p>
+        } @else {
+          <p>Nessun episodio corrisponde ai filtri selezionati.</p>
+        }
+        <div class="empty-actions">
+          @if (searchText()) {
+            <button type="button" class="secondary" (click)="onSearch('')">Cancella ricerca</button>
+          }
+          @if (state.activeFilters()) {
+            <button type="button" class="secondary" (click)="state.resetFilters()">
+              Azzera filtri
+            </button>
+          }
+        </div>
+      </div>
+    } @else {
+      <div class="empty-state">
+        <p>{{ emptyMessage() }}</p>
+        @if (showCreate()) {
+          <button
+            type="button"
+            class="primary"
+            [disabled]="!canCreate()"
+            (click)="createFirst.emit()"
+          >
+            Crea il primo episodio
+          </button>
+        }
+      </div>
+    }
+  }
+</section>

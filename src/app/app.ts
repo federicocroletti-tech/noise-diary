@@ -1,4 +1,4 @@
-import { CommonModule } from '@angular/common';
+import { DatePipe } from '@angular/common';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import {
   afterNextRender,
@@ -11,7 +11,8 @@ import {
   effect,
 } from '@angular/core';
 import { MapContext } from './floor-map/map-context.service';
-import { PlanPoint, PlanPointPicker } from './floor-map/plan-point-picker';
+import type { ListeningPoint, PlanPoint } from './floor-map/plan-point-picker';
+import { PlanPointPicker } from './floor-map/plan-point-picker';
 import { AudioClip, AudioClipKind } from './audio/models/audio-clip.model';
 import { AudioClipRepository } from './audio/audio-clip.repository';
 import {
@@ -22,30 +23,29 @@ import {
 } from './audio/audio-recording.service';
 import { LocalVaultService } from './services/local-vault.service';
 import { NoiseStorageService } from './services/noise-storage.service';
+import { NoiseEvent, NoiseEventCorrection, NoiseEventDraft } from './domain/noise-event.model';
 import {
-  CONTINUITY_TYPES,
-  EVENT_STATUSES,
-  NoiseEvent,
-  NoiseEventCorrection,
-  NoiseEventDraft,
-  NoiseEventType,
-  PerceivedEffect,
-  PERCEIVED_EFFECTS,
-} from './domain/noise-event.model';
+  CONTINUITY_OPTIONS,
+  EFFECT_OPTIONS,
+  EVENT_TYPE_OPTIONS,
+  intensityLabel,
+  labelFor,
+  OPENING_STATE_OPTIONS,
+  STATUS_OPTIONS,
+} from './domain/noise-labels';
 import { LocalBackupService } from './services/local-backup.service';
 import { LocalDiaryProfile, LocalProfileService } from './services/local-profile.service';
 import { AccountUser, NeonAuthService } from './services/neon-auth.service';
 import { NeonAudioRepository } from './services/neon-audio.repository';
 import { NeonDiaryService } from './services/neon-diary.service';
 import { NativeFileService } from './services/native-file.service';
-import {
-  NOISE_ACTION_DISCLAIMER,
-  NoiseActionSuggestion,
-  suggestNoiseAction,
-} from './domain/noise-action-suggestions';
+import { DiaryGridState } from './diary/diary-grid.state';
+import { EventGrid } from './diary/event-grid/event-grid';
+import { EventDetail } from './diary/event-detail/event-detail';
+import { ImportGuide } from './diary/import-guide';
+import { HomePlanScope, HomePlanStore } from './home-plan/home-plan.store';
+import { Icon } from './shared/icon';
 
-type SortMode = 'recent' | 'intensity' | 'room';
-type DiaryView = 'list' | 'form' | 'detail';
 type ImportChoice = 'keep-current' | 'use-file';
 type AuthMode = 'loading' | 'profiles' | 'setup' | 'locked' | 'unavailable' | 'unlocked';
 type AccountMode =
@@ -105,34 +105,56 @@ function sameEvent(first: NoiseEvent, second: NoiseEvent): boolean {
   return JSON.stringify(normalizeJson(first)) === JSON.stringify(normalizeJson(second));
 }
 
-const EMPTY_DRAFT: NoiseEventDraft = {
-  locationLabel: '',
-  room: '',
-  eventType: 'HUM',
-  continuityType: 'unknown',
-  perceivedIntensity: 3,
-  suspectedSource: '',
-  description: '',
-  notes: '',
-  tags: '',
-  perceivedEffects: 'simple-observation',
-  windowsState: '',
-  doorsState: '',
-  microphonePosition: '',
-  startedAt: currentLocalDateTime(),
-  durationMinutes: null,
-  status: 'draft',
-};
+/** Bozza vuota con l'ora corrente: l'ora viene calcolata a ogni apertura, non al caricamento dell'app. */
+function createEmptyDraft(): NoiseEventDraft {
+  return {
+    locationLabel: '',
+    room: '',
+    eventType: 'HUM',
+    continuityType: 'unknown',
+    perceivedIntensity: 3,
+    suspectedSource: '',
+    description: '',
+    notes: '',
+    tags: '',
+    perceivedEffects: 'simple-observation',
+    windowsState: '',
+    doorsState: '',
+    microphonePosition: '',
+    startedAt: currentLocalDateTime(),
+    durationMinutes: null,
+    status: 'draft',
+  };
+}
+
+function withoutStartTime(draft: NoiseEventDraft): string {
+  const { startedAt: _startedAt, ...rest } = draft;
+  return JSON.stringify(normalizeJson(rest));
+}
+
+const PRISTINE_DRAFT = withoutStartTime(createEmptyDraft());
+const DETAIL_MODAL_QUERY = '(max-width: 1099.98px)';
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CommonModule, RouterLink, RouterLinkActive, RouterOutlet, PlanPointPicker],
+  imports: [
+    DatePipe,
+    RouterLink,
+    RouterLinkActive,
+    RouterOutlet,
+    PlanPointPicker,
+    EventGrid,
+    EventDetail,
+    ImportGuide,
+    Icon,
+  ],
+  providers: [DiaryGridState],
   templateUrl: './app.html',
   styleUrl: './app.scss',
   host: {
     '(document:click)': 'closeMenus($event)',
-    '(document:keydown.escape)': 'closeMenus()',
+    '(document:keydown.escape)': 'onEscape()',
     '(document:pointerdown)': 'resetInactivityTimer()',
     '(document:keydown)': 'resetInactivityTimer()',
     '(document:visibilitychange)': 'onVisibilityChange()',
@@ -142,10 +164,13 @@ export class App implements OnDestroy {
   private readonly injector = inject(Injector);
   private readonly mapContext = inject(MapContext);
   private readonly router = inject(Router);
+  protected readonly gridState = inject(DiaryGridState);
+  private readonly homePlans = inject(HomePlanStore);
   private diaryRevision = 0;
   private audioRequestId = 0;
   private inactivityTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly inactivityTimeoutMs = 15 * 60 * 1000;
+  private lastFocusedRowId: string | null = null;
 
   protected readonly title = signal('Diario Rumore');
   protected readonly guideOpen = signal(false);
@@ -181,7 +206,6 @@ export class App implements OnDestroy {
   protected readonly authBusy = signal(false);
   protected readonly deletingDiary = signal(false);
   protected readonly showForm = signal(false);
-  protected readonly activeView = signal<DiaryView>('list');
   protected readonly editingEventId = signal<string | null>(null);
   protected readonly correctionReason = signal('');
   protected readonly intensityUnreported = signal(false);
@@ -189,17 +213,22 @@ export class App implements OnDestroy {
   protected readonly pendingAppendImport = signal<PendingAppendImport | null>(null);
   protected readonly loadingEvents = signal(true);
   protected readonly storageError = signal('');
-  protected readonly search = signal('');
-  protected readonly sortMode = signal<SortMode>('recent');
-  protected readonly dateFrom = signal('');
-  protected readonly dateTo = signal('');
-  protected readonly draft = signal<NoiseEventDraft>({ ...EMPTY_DRAFT });
+  protected readonly draft = signal<NoiseEventDraft>(createEmptyDraft());
+  /** Ultima stanza compilata dalla piantina: si aggiorna solo se l'utente non l'ha cambiata. */
+  protected readonly autoRoom = signal('');
   protected readonly draftPlanPoint = computed<PlanPoint | null>(() => {
     const draft = this.draft();
     return draft.planX === undefined || draft.planY === undefined
       ? null
       : { x: draft.planX, y: draft.planY, planId: draft.planId };
   });
+  protected readonly draftListenPoint = computed<PlanPoint | null>(() => {
+    const draft = this.draft();
+    return draft.listenX === undefined || draft.listenY === undefined
+      ? null
+      : { x: draft.listenX, y: draft.listenY, planId: draft.listenPlanId };
+  });
+  protected readonly draftDirty = computed(() => withoutStartTime(this.draft()) !== PRISTINE_DRAFT);
   protected readonly events = signal<NoiseEvent[]>([]);
   protected readonly selectedEventId = signal<string | null>(null);
   protected readonly audioClips = signal<AudioClip[]>([]);
@@ -238,106 +267,31 @@ export class App implements OnDestroy {
     ),
   );
 
-  protected readonly filteredEvents = computed(() => {
-    const query = this.search().trim().toLowerCase();
-    const sorted = [...this.events()].filter((event) => {
-      if (this.dateFrom()) {
-        const start = new Date(`${this.dateFrom()}T00:00:00`).getTime();
-        if (Date.parse(event.startedAt) < start) {
-          return false;
-        }
-      }
-      if (this.dateTo()) {
-        const end = new Date(`${this.dateTo()}T23:59:59.999`).getTime();
-        if (Date.parse(event.startedAt) > end) {
-          return false;
-        }
-      }
-      if (!query) {
-        return true;
-      }
-
-      const haystack = [
-        event.locationLabel,
-        event.room,
-        event.description,
-        event.notes,
-        event.suspectedSource,
-        event.tags.join(' '),
-      ]
-        .join(' ')
-        .toLowerCase();
-
-      return haystack.includes(query);
-    });
-
-    switch (this.sortMode()) {
-      case 'intensity':
-        return sorted.sort((a, b) => (b.perceivedIntensity ?? 0) - (a.perceivedIntensity ?? 0));
-      case 'room':
-        return sorted.sort((a, b) => a.room.localeCompare(b.room));
-      case 'recent':
-      default:
-        return sorted.sort(
-          (a, b) => new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime(),
-        );
-    }
-  });
-
   protected readonly selectedEvent = computed(() => {
     const selectedId = this.selectedEventId();
     return this.events().find((event) => event.id === selectedId) ?? null;
   });
 
-  protected readonly eventTypeOptions: readonly NoiseEventType[] = [
-    'HUM',
-    'VIBRATION',
-    'IMPACT',
-    'DRAGGING',
-    'MUSIC',
-    'VOICES',
-    'SYSTEM',
-    'APPLIANCE',
-    'TRAFFIC',
-    'UNKNOWN',
-    'OTHER',
-  ];
-  protected readonly continuityOptions = CONTINUITY_TYPES;
-  protected readonly statusOptions = EVENT_STATUSES;
-  protected readonly perceivedEffectOptions: readonly PerceivedEffect[] = PERCEIVED_EFFECTS;
-  protected readonly openingStateOptions = ['Aperta', 'Socchiusa', 'Chiusa', 'Non so'];
-  protected readonly choiceLabels: Record<string, string> = {
-    HUM: 'Ronzio',
-    VIBRATION: 'Vibrazione',
-    IMPACT: 'Impatto',
-    DRAGGING: 'Trascinamento',
-    MUSIC: 'Musica',
-    VOICES: 'Voci',
-    SYSTEM: 'Impianto',
-    APPLIANCE: 'Elettrodomestico',
-    TRAFFIC: 'Traffico',
-    UNKNOWN: 'Non identificato',
-    OTHER: 'Altro',
-    continuous: 'Continuo',
-    intermittent: 'Intermittente',
-    impulsive: 'Impulsivo',
-    periodic: 'Periodico',
-    variable: 'Variabile',
-    unknown: 'Non specificato',
-    draft: 'Bozza',
-    complete: 'Completo',
-    'to-review': 'Da verificare',
-    corrected: 'Corretto',
-    exported: 'Esportato',
-    archived: 'Archiviato',
-    awakening: 'Risveglio',
-    'difficulty-falling-asleep': 'Difficoltà ad addormentarsi',
-    'activity-interruption': 'Interruzione attività',
-    'vibration-perceived': 'Vibrazione percepita',
-    'concentration-difficulty': 'Difficoltà di concentrazione',
-    'simple-observation': 'Sola osservazione',
-    other: 'Altro',
-  };
+  /** Sotto i 1100 px il dettaglio diventa un foglio a tutto schermo invece di un pannello laterale. */
+  protected readonly detailModal = signal(
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia(DETAIL_MODAL_QUERY).matches
+      : false,
+  );
+
+  protected readonly detailPosition = computed(() => {
+    const id = this.selectedEventId();
+    return id ? this.gridState.sorted().findIndex((event) => event.id === id) + 1 : 0;
+  });
+
+  protected readonly eventTypeOptions = EVENT_TYPE_OPTIONS;
+  protected readonly continuityOptions = CONTINUITY_OPTIONS;
+  protected readonly statusOptions = STATUS_OPTIONS;
+  protected readonly perceivedEffectOptions = EFFECT_OPTIONS;
+  protected readonly openingStateOptions = OPENING_STATE_OPTIONS;
+  protected readonly intensityLevels = [1, 2, 3, 4, 5] as const;
+  protected readonly labelFor = labelFor;
+  protected readonly intensityLabel = intensityLabel;
 
   constructor(
     private readonly storageService: NoiseStorageService,
@@ -352,6 +306,7 @@ export class App implements OnDestroy {
     private readonly nativeFileService: NativeFileService,
   ) {
     effect(() => this.mapContext.events.set(this.events()));
+    this.gridState.connect(this.events);
     effect(() => {
       const loading =
         this.accountMode() === 'loading' ||
@@ -363,9 +318,26 @@ export class App implements OnDestroy {
         void this.router.navigateByUrl('/');
       }
     });
+    effect(() => {
+      document.body.classList.toggle(
+        'has-modal-sheet',
+        this.detailModal() && !!this.selectedEvent() && !this.guideOpen(),
+      );
+    });
+    if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+      const query = window.matchMedia(DETAIL_MODAL_QUERY);
+      const listener = (change: MediaQueryListEvent) => this.detailModal.set(change.matches);
+      query.addEventListener?.('change', listener);
+      this.removeMediaListener = () => query.removeEventListener?.('change', listener);
+    }
     this.mapContext.placeEvent = (id, x, y, planId) => this.setEventPlan(id, x, y, planId);
+    this.mapContext.placeListening = (id, x, y, planId, roomName) =>
+      this.setEventListening(id, x, y, planId, roomName);
+    this.mapContext.openInDiary = (id) => this.openFromMap(id);
     void this.initialize();
   }
+
+  private removeMediaListener: () => void = () => undefined;
 
   private async setEventPlan(
     id: string,
@@ -386,6 +358,39 @@ export class App implements OnDestroy {
     });
     await this.saveEventsForActiveDiary(updatedEvents);
     this.events.set(updatedEvents);
+  }
+
+  /** Dalla mappa: aggiorna la posizione di ascolto e, se vuota, la stanza dell'episodio. */
+  private async setEventListening(
+    id: string,
+    x: number | null,
+    y: number | null,
+    planId?: string,
+    roomName?: string,
+  ): Promise<void> {
+    const updatedEvents = this.events().map((item) => {
+      if (item.id !== id) {
+        return item;
+      }
+      const { listenX: _x, listenY: _y, listenPlanId: _p, ...rest } = item;
+      return {
+        ...rest,
+        ...(x === null || y === null
+          ? {}
+          : { listenX: x, listenY: y, ...(planId ? { listenPlanId: planId } : {}) }),
+        room: item.room.trim() || roomName?.trim() || item.room,
+        updatedAt: new Date().toISOString(),
+      };
+    });
+    await this.saveEventsForActiveDiary(updatedEvents);
+    this.events.set(updatedEvents);
+  }
+
+  private async openFromMap(id: string): Promise<void> {
+    await this.router.navigateByUrl('/');
+    if (this.events().some((event) => event.id === id)) {
+      this.openEventDetail(id);
+    }
   }
 
   protected setAccountMode(mode: AccountMode): void {
@@ -609,6 +614,8 @@ export class App implements OnDestroy {
 
   ngOnDestroy(): void {
     this.clearInactivityTimer();
+    this.removeMediaListener();
+    document.body.classList.remove('has-modal-sheet');
     this.audioRecordingService.cancel();
     this.vault.lock();
     this.storageService.close();
@@ -842,7 +849,8 @@ export class App implements OnDestroy {
     anchor.href = url;
     anchor.download = 'diario-rumore-chiave-recupero.txt';
     anchor.click();
-    URL.revokeObjectURL(url);
+    // La revoca immediata può annullare il download in alcuni browser.
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   private presentRecoveryKey(recoveryKey: string): void {
@@ -916,6 +924,9 @@ export class App implements OnDestroy {
       this.vault.deleteConfiguration();
       this.clearPrivateDiary();
       this.activeProfile.set(null);
+      if (profile) {
+        await this.homePlans.removeScope(`local:${profile.id}`).catch(() => undefined);
+      }
       if (profile && !profile.legacy) {
         this.profileService.deleteProfile(profile.id);
       }
@@ -1002,13 +1013,10 @@ export class App implements OnDestroy {
         }
         await this.saveEventsAndClipsForActiveDiary(importedEvents, importedClips, true);
         this.events.set(importedEvents);
-        this.selectedEventId.set(importedEvents[0]?.id ?? null);
-        this.activeView.set('list');
+        this.selectedEventId.set(null);
+        this.audioRequestId += 1;
         this.revokeAudioUrls();
         this.audioClips.set([]);
-        if (importedEvents[0]) {
-          await this.loadAudioForEvent(importedEvents[0].id);
-        }
         this.importStatus.set(
           `Sostituiti gli episodi con ${importedEvents.length} elementi e importate ${importedClips.length} registrazioni audio dal backup.`,
         );
@@ -1140,15 +1148,10 @@ export class App implements OnDestroy {
     this.events.set(mergedEvents);
     const importedCount =
       additions.length + conflicts.filter((item) => item.choice === 'use-file').length;
-    const nextSelectedId =
-      additions[0]?.id ??
-      conflicts.find((item) => item.choice === 'use-file')?.incoming.id ??
-      clipsToSave[0]?.eventId;
-    if (nextSelectedId) {
-      this.selectedEventId.set(nextSelectedId);
-      await this.loadAudioForEvent(nextSelectedId);
+    const openEventId = this.selectedEventId();
+    if (openEventId) {
+      await this.loadAudioForEvent(openEventId);
     }
-    this.activeView.set('list');
     const duplicateSummary =
       duplicateCount + conflicts.filter((item) => item.choice === 'keep-current').length;
     const importedMessage =
@@ -1174,6 +1177,15 @@ export class App implements OnDestroy {
     this.openNewEpisode();
   }
 
+  /** Esc chiude prima i menu aperti, poi il dettaglio dell'episodio. */
+  protected onEscape(): void {
+    const menuOpen = !!document.querySelector('details.menu[open]');
+    this.closeMenus();
+    if (!menuOpen && this.selectedEvent() && !this.guideOpen()) {
+      this.closeEventDetail();
+    }
+  }
+
   protected closeMenus(event?: Event): void {
     const target = event?.target;
     document.querySelectorAll<HTMLDetailsElement>('details.menu[open]').forEach((menu) => {
@@ -1187,10 +1199,36 @@ export class App implements OnDestroy {
     if (this.editingEventId()) {
       return;
     }
+    if (!this.draftDirty()) {
+      this.draft.set(createEmptyDraft());
+      this.autoRoom.set('');
+    }
+    if (this.detailModal()) {
+      this.closeEventDetail(false);
+    }
     this.showForm.set(true);
-    afterNextRender(() => document.getElementById('episode-location')?.focus(), {
-      injector: this.injector,
-    });
+    this.focusForm();
+  }
+
+  /** Chiude il modulo del nuovo episodio; chiede conferma se contiene dati non salvati. */
+  protected discardNewEpisode(): void {
+    if (this.editingEventId()) {
+      return;
+    }
+    if (
+      this.draftDirty() &&
+      !confirm('Eliminare i dati inseriti nel nuovo episodio non salvato?')
+    ) {
+      return;
+    }
+    this.draft.set(createEmptyDraft());
+    this.autoRoom.set('');
+    this.showForm.set(false);
+    this.storageError.set('');
+  }
+
+  protected setStartNow(): void {
+    this.onFieldChange('startedAt', currentLocalDateTime());
   }
 
   protected beginEdit(event: NoiseEvent): void {
@@ -1198,18 +1236,31 @@ export class App implements OnDestroy {
       this.storageError.set('Ferma la registrazione prima di modificare un episodio.');
       return;
     }
+    if (
+      this.showForm() &&
+      !this.editingEventId() &&
+      this.draftDirty() &&
+      !confirm(
+        'Il nuovo episodio non è stato salvato. Abbandonarlo per modificare questo episodio?',
+      )
+    ) {
+      return;
+    }
 
     this.editingEventId.set(event.id);
     this.correctionReason.set('');
     this.intensityUnreported.set(event.perceivedIntensity === null);
     this.effectsUnreported.set(event.perceivedEffects.length === 0);
-    this.selectedEventId.set(event.id);
+    this.autoRoom.set('');
     this.draft.set({
       locationLabel: event.locationLabel,
       room: event.room,
       planX: event.planX,
       planY: event.planY,
       planId: event.planId,
+      listenX: event.listenX,
+      listenY: event.listenY,
+      listenPlanId: event.listenPlanId,
       eventType: event.eventType,
       continuityType: event.continuityType,
       perceivedIntensity: event.perceivedIntensity ?? 3,
@@ -1219,27 +1270,35 @@ export class App implements OnDestroy {
       tags: event.tags.join(', '),
       perceivedEffects: event.perceivedEffects[0] ?? 'simple-observation',
       startedAt: toLocalDateTime(event.startedAt),
-      durationMinutes: event.duration === undefined ? null : event.duration / 60,
+      durationMinutes:
+        event.duration === undefined ? null : Math.round((event.duration / 60) * 100) / 100,
       status: event.status,
       windowsState: event.windowsState ?? '',
       doorsState: event.doorsState ?? '',
       microphonePosition: event.microphonePosition ?? '',
     });
+    this.closeEventDetail(false);
     this.showForm.set(true);
     this.storageError.set('');
+    this.focusForm();
   }
 
   protected cancelEdit(): void {
-    if (!this.editingEventId()) {
+    const editingId = this.editingEventId();
+    if (!editingId) {
       return;
     }
     this.editingEventId.set(null);
     this.correctionReason.set('');
     this.intensityUnreported.set(false);
     this.effectsUnreported.set(false);
-    this.draft.set({ ...EMPTY_DRAFT, startedAt: currentLocalDateTime() });
+    this.draft.set(createEmptyDraft());
+    this.autoRoom.set('');
     this.showForm.set(false);
     this.storageError.set('');
+    if (this.events().some((event) => event.id === editingId)) {
+      this.openEventDetail(editingId);
+    }
   }
 
   protected async deleteEvent(event: NoiseEvent): Promise<void> {
@@ -1266,24 +1325,15 @@ export class App implements OnDestroy {
         await this.storageService.deleteEvent(event.id);
       }
       const updatedEvents = this.events().filter((item) => item.id !== event.id);
+      if (this.selectedEventId() === event.id) {
+        this.closeEventDetail(false);
+      }
       this.events.set(updatedEvents);
       this.importStatus.set(
         cloudAccount
           ? 'Episodio e registrazioni associate eliminati dall’archivio dell’account.'
           : 'Episodio e registrazioni associate eliminati dall’archivio locale.',
       );
-      if (this.selectedEventId() === event.id) {
-        this.revokeAudioUrls();
-        this.audioClips.set([]);
-        const nextEvent = [...updatedEvents].sort(
-          (first, second) =>
-            new Date(second.startedAt).getTime() - new Date(first.startedAt).getTime(),
-        )[0];
-        this.selectedEventId.set(nextEvent?.id ?? null);
-        if (nextEvent) {
-          await this.loadAudioForEvent(nextEvent.id);
-        }
-      }
     } catch (error) {
       this.storageError.set(
         error instanceof Error
@@ -1293,21 +1343,63 @@ export class App implements OnDestroy {
     }
   }
 
-  protected labelFor(value: string): string {
-    return this.choiceLabels[value] ?? value;
-  }
-
-  protected actionSuggestionFor(event: NoiseEvent): NoiseActionSuggestion {
-    return suggestNoiseAction(event.eventType);
-  }
-
-  protected readonly actionDisclaimer = NOISE_ACTION_DISCLAIMER;
-
-  protected onEventItemKeydown(event: KeyboardEvent, eventId: string): void {
-    if (event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault();
-      this.selectEvent(eventId);
+  /** Apre il dettaglio dell'episodio (pannello laterale o foglio a tutto schermo). */
+  protected openEventDetail(id: string, focusHeading = true): void {
+    if (this.recordingActive() && this.selectedEventId() !== id) {
+      this.audioError.set('Ferma la registrazione prima di cambiare episodio.');
+      return;
     }
+    this.lastFocusedRowId = id;
+    if (this.selectedEventId() !== id) {
+      this.selectEvent(id);
+    }
+    if (focusHeading) {
+      afterNextRender(() => document.getElementById('event-detail-title')?.focus(), {
+        injector: this.injector,
+      });
+    }
+  }
+
+  protected closeEventDetail(restoreFocus = true): void {
+    if (this.recordingActive()) {
+      this.audioError.set('Ferma la registrazione prima di chiudere il dettaglio.');
+      return;
+    }
+    const rowId = this.lastFocusedRowId ?? this.selectedEventId();
+    this.audioRequestId += 1;
+    this.selectedEventId.set(null);
+    this.revokeAudioUrls();
+    this.audioClips.set([]);
+    this.audioError.set('');
+    this.audioStatus.set('');
+    if (restoreFocus && rowId) {
+      afterNextRender(() => document.getElementById(`row-open-${rowId}`)?.focus(), {
+        injector: this.injector,
+      });
+    }
+  }
+
+  protected stepDetail(delta: number): void {
+    const ordered = this.gridState.sorted();
+    const index = ordered.findIndex((event) => event.id === this.selectedEventId());
+    const next = index < 0 ? undefined : ordered[index + delta];
+    if (next) {
+      this.gridState.revealEvent(next.id);
+      this.openEventDetail(next.id, false);
+    }
+  }
+
+  private focusForm(): void {
+    afterNextRender(
+      () => {
+        const field = document.getElementById('episode-location');
+        field?.focus();
+        document
+          .getElementById('episode-form-panel')
+          ?.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
+      },
+      { injector: this.injector },
+    );
   }
 
   protected onFieldChange<K extends keyof NoiseEventDraft>(
@@ -1324,6 +1416,23 @@ export class App implements OnDestroy {
     });
   }
 
+  /** Posizione di ascolto dalla piantina: compila la stanza se vuota o compilata in automatico. */
+  protected setDraftListenPoint(point: ListeningPoint | null): void {
+    const roomName = point?.roomName?.trim() ?? '';
+    const currentRoom = this.draft().room.trim();
+    const fillRoom = !!roomName && (!currentRoom || currentRoom === this.autoRoom());
+    this.draft.update((current) => {
+      const { listenX: _x, listenY: _y, listenPlanId: _p, ...rest } = current;
+      const next = point
+        ? { ...rest, listenX: point.x, listenY: point.y, listenPlanId: point.planId }
+        : rest;
+      return fillRoom ? { ...next, room: roomName } : next;
+    });
+    if (fillRoom) {
+      this.autoRoom.set(roomName);
+    }
+  }
+
   private planPointFields(draft: NoiseEventDraft): Pick<NoiseEvent, 'planX' | 'planY' | 'planId'> {
     return draft.planX === undefined || draft.planY === undefined
       ? {}
@@ -1331,6 +1440,18 @@ export class App implements OnDestroy {
           planX: draft.planX,
           planY: draft.planY,
           ...(draft.planId ? { planId: draft.planId } : {}),
+        };
+  }
+
+  private listenPointFields(
+    draft: NoiseEventDraft,
+  ): Pick<NoiseEvent, 'listenX' | 'listenY' | 'listenPlanId'> {
+    return draft.listenX === undefined || draft.listenY === undefined
+      ? {}
+      : {
+          listenX: draft.listenX,
+          listenY: draft.listenY,
+          ...(draft.listenPlanId ? { listenPlanId: draft.listenPlanId } : {}),
         };
   }
 
@@ -1384,11 +1505,15 @@ export class App implements OnDestroy {
         planX: _planX,
         planY: _planY,
         planId: _planId,
+        listenX: _listenX,
+        listenY: _listenY,
+        listenPlanId: _listenPlanId,
         ...eventWithoutPlanPoint
       } = existingEvent;
       event = {
         ...eventWithoutPlanPoint,
         ...this.planPointFields(draft),
+        ...this.listenPointFields(draft),
         startedAt,
         endedAt,
         duration: durationSeconds,
@@ -1433,6 +1558,7 @@ export class App implements OnDestroy {
         locationLabel: draft.locationLabel.trim(),
         room: draft.room.trim(),
         ...this.planPointFields(draft),
+        ...this.listenPointFields(draft),
         microphonePosition: draft.microphonePosition.trim() || undefined,
         windowsState: draft.windowsState.trim() || undefined,
         doorsState: draft.doorsState.trim() || undefined,
@@ -1458,8 +1584,8 @@ export class App implements OnDestroy {
     try {
       await this.saveEventsForActiveDiary(events);
       this.events.set(events);
-      this.selectedEventId.set(event.id);
-      this.draft.set({ ...EMPTY_DRAFT, startedAt: currentLocalDateTime() });
+      this.draft.set(createEmptyDraft());
+      this.autoRoom.set('');
       this.editingEventId.set(null);
       this.correctionReason.set('');
       this.intensityUnreported.set(false);
@@ -1467,9 +1593,13 @@ export class App implements OnDestroy {
       this.showForm.set(false);
       this.storageError.set('');
       this.importStatus.set(
-        existingEvent ? 'Correzione salvata con il motivo e la versione precedente.' : '',
+        existingEvent
+          ? 'Correzione salvata con il motivo e la versione precedente.'
+          : 'Episodio salvato. Puoi aggiungere subito una registrazione audio dal dettaglio.',
       );
-      await this.loadAudioForEvent(event.id);
+      this.gridState.revealEvent(event.id);
+      this.selectedEventId.set(null);
+      this.openEventDetail(event.id);
     } catch (error) {
       this.storageError.set(
         error instanceof Error ? error.message : 'Impossibile salvare l’episodio nel dispositivo.',
@@ -1640,22 +1770,26 @@ export class App implements OnDestroy {
     }
   }
 
-  protected async downloadImportTemplate(event: Event): Promise<void> {
-    event.preventDefault();
-    this.storageError.set('');
+  protected async downloadAudioIntegrityReport(clip: AudioClip): Promise<void> {
+    this.audioError.set('');
+    this.audioStatus.set('');
     try {
-      const response = await fetch('./modello-importazione-diario.json');
-      if (!response.ok) {
-        throw new Error(`Impossibile scaricare il modello (HTTP ${response.status}).`);
+      const event = this.events().find((item) => item.id === clip.eventId);
+      if (!event) {
+        throw new Error('Episodio non disponibile: rapporto di integrità non generato.');
       }
+      const { createAudioIntegrityReport } = await import('./audio/audio-integrity-report');
+      const report = await createAudioIntegrityReport(event, clip);
+      const safeClipId = clip.id.replace(/[^a-zA-Z0-9-]/g, '-');
       await this.nativeFileService.saveOrShare(
-        'modello-importazione-diario.json',
-        await response.blob(),
+        `verifica-integrita-audio-${safeClipId}.json`,
+        report,
+      );
+      this.audioStatus.set(
+        'SHA-256 verificato sui byte salvati. Il rapporto non certifica origine o data.',
       );
     } catch (error) {
-      this.storageError.set(
-        error instanceof Error ? error.message : 'Impossibile scaricare il modello JSON.',
-      );
+      this.audioError.set(formatRecordingError(error));
     }
   }
 
@@ -1832,6 +1966,13 @@ export class App implements OnDestroy {
     }
   }
 
+  private homePlanScope(): HomePlanScope {
+    if (this.accountMode() === 'signed-in') {
+      return { id: `account:${this.accountUser()?.id ?? 'sconosciuto'}`, encrypted: false };
+    }
+    return { id: `local:${this.activeProfile()?.id ?? 'legacy'}`, encrypted: true };
+  }
+
   private async loadPrivateDiary(): Promise<boolean> {
     const revision = this.diaryRevision;
     const cloudAccount = this.accountMode() === 'signed-in';
@@ -1850,11 +1991,9 @@ export class App implements OnDestroy {
         return false;
       }
       this.events.set(initialEvents);
-      this.selectedEventId.set(initialEvents[0]?.id ?? null);
+      this.selectedEventId.set(null);
       this.storageError.set('');
-      if (initialEvents[0]) {
-        await this.loadAudioForEvent(initialEvents[0].id);
-      }
+      void this.homePlans.open(this.homePlanScope());
       return revision === this.diaryRevision;
     } catch (error) {
       if (revision !== this.diaryRevision) {
@@ -1871,15 +2010,19 @@ export class App implements OnDestroy {
   private clearPrivateDiary(): void {
     this.diaryRevision += 1;
     this.audioRequestId += 1;
+    this.homePlans.close();
     this.revokeAudioUrls();
     this.events.set([]);
     this.audioClips.set([]);
     this.selectedEventId.set(null);
+    this.lastFocusedRowId = null;
     this.editingEventId.set(null);
     this.correctionReason.set('');
     this.intensityUnreported.set(false);
     this.effectsUnreported.set(false);
-    this.draft.set({ ...EMPTY_DRAFT, startedAt: currentLocalDateTime() });
+    this.draft.set(createEmptyDraft());
+    this.autoRoom.set('');
+    this.gridState.clearAll();
     this.showForm.set(false);
     this.pendingAppendImport.set(null);
     this.recoveryCode.set('');

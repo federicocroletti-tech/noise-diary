@@ -31,12 +31,31 @@ test.describe('Modulo episodio', () => {
     await form.getByRole('combobox', { name: 'Porta', exact: true }).selectOption('Socchiusa');
     await form.getByRole('button', { name: 'Salva evento' }).click();
 
-    const episode = page.locator('.event-table tbody tr:not(.event-detail-row)').filter({ hasText: 'Cucina' });
-    await expect(episode).toBeVisible();
-    await episode.click();
-    const detail = page.locator('.detail-panel');
+    const detail = page.locator('.event-detail');
+    await expect(detail).toBeVisible();
     await expect(detail).toContainText('Aperta');
     await expect(detail).toContainText('Socchiusa');
+    await expect(
+      detail.getByRole('button', { name: 'Avvia registrazione per Cucina' }),
+    ).toBeVisible();
+  });
+
+  test('il pulsante Adesso aggiorna l’ora di inizio e Annulla chiede conferma', async ({
+    page,
+  }) => {
+    const form = page.locator('form.event-form');
+    const start = form.getByLabel('Data e ora di inizio');
+    await start.fill('2020-01-01T08:00');
+    await form.getByRole('button', { name: 'Adesso' }).click();
+    await expect(start).not.toHaveValue('2020-01-01T08:00');
+
+    await form.getByLabel('Luogo').fill('Bozza da scartare');
+    page.once('dialog', (dialog) => dialog.dismiss());
+    await form.getByRole('button', { name: 'Annulla', exact: true }).click();
+    await expect(form).toBeVisible();
+    page.once('dialog', (dialog) => dialog.accept());
+    await form.getByRole('button', { name: 'Annulla', exact: true }).click();
+    await expect(page.locator('form.event-form')).toHaveCount(0);
   });
 
   test('il pulsante di salvataggio ha dimensioni piene ed è separato dai campi', async ({
@@ -46,7 +65,10 @@ test.describe('Modulo episodio', () => {
     const save = actions.getByRole('button', { name: 'Salva evento' });
     const style = await save.evaluate((element) => {
       const computed = getComputedStyle(element);
-      return { fontSize: parseFloat(computed.fontSize), height: element.getBoundingClientRect().height };
+      return {
+        fontSize: parseFloat(computed.fontSize),
+        height: element.getBoundingClientRect().height,
+      };
     });
     expect(style.fontSize).toBeGreaterThanOrEqual(15);
     expect(style.height).toBeGreaterThanOrEqual(44);

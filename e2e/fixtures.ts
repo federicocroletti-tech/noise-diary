@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
 const LOCAL_PASSWORD = 'e2e-password-sintetica';
 
@@ -29,6 +29,38 @@ export interface EpisodeInput {
   description?: string;
 }
 
+/** Righe della tabella episodi (una per episodio, anche nella vista a schede su mobile). */
+export function eventRows(page: Page): Locator {
+  return page.locator('.event-table tbody tr');
+}
+
+/** Chiude il dettaglio (pannello laterale su desktop, foglio a tutto schermo su mobile). */
+export async function closeDetail(page: Page): Promise<void> {
+  await page
+    .locator('.event-detail')
+    .getByRole('button', { name: /Chiudi dettaglio|Torna all’elenco/ })
+    .click();
+  await expect(page.locator('.event-detail')).toHaveCount(0);
+}
+
+export async function openEpisode(page: Page, text: string): Promise<Locator> {
+  await eventRows(page)
+    .filter({ hasText: text })
+    .getByRole('button', { name: /Apri dettaglio episodio/ })
+    .click();
+  const detail = page.locator('.event-detail');
+  await expect(detail).toBeVisible();
+  return detail;
+}
+
+/** Salva il modulo aperto: il dettaglio del nuovo episodio si apre e viene richiuso. */
+export async function saveFormAndCloseDetail(page: Page, location: string): Promise<void> {
+  await page.locator('form.event-form').getByRole('button', { name: 'Salva evento' }).click();
+  await expect(page.locator('.event-detail')).toBeVisible();
+  await closeDetail(page);
+  await expect(eventRows(page).filter({ hasText: location })).toHaveCount(1);
+}
+
 export async function createEpisode(page: Page, episode: EpisodeInput): Promise<void> {
   const form = page.locator('form.event-form');
   if (!(await form.isVisible())) {
@@ -41,8 +73,5 @@ export async function createEpisode(page: Page, episode: EpisodeInput): Promise<
   if (episode.description) {
     await form.getByLabel('Descrizione').fill(episode.description);
   }
-  await form.getByRole('button', { name: 'Salva evento' }).click();
-  await expect(
-    page.locator('.event-table tbody tr:not(.event-detail-row)').filter({ hasText: episode.location }),
-  ).toBeVisible();
+  await saveFormAndCloseDetail(page, episode.location);
 }
