@@ -53,6 +53,11 @@ export type IconName = keyof typeof ICONS;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Icon {
-  readonly name = input.required<IconName>();
-  protected readonly path = computed(() => ICONS[this.name()]);
+  readonly name = input<IconName>();
+  /** Tracciato SVG di un'icona usata solo da una sezione caricata a richiesta. */
+  readonly d = input<string>();
+  protected readonly path = computed(() => {
+    const name = this.name();
+    return this.d() ?? (name ? ICONS[name] : '');
+  });
 }

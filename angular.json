@@ -97,6 +97,11 @@
                                  "glob":  "piantina-casa.json",
                                  "input":  "local-dev",
                                  "output":  "dev-local"
+                             },
+                             {
+                                 "glob":  "palazzina.json",
+                                 "input":  "local-dev",
+                                 "output":  "dev-local"
                              }
                          ]
             }

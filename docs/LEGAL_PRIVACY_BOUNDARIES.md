@@ -7,6 +7,7 @@ Diario Rumore è, nella fase corrente, uno strumento personale per organizzare a
 - L’app non certifica il superamento di limiti acustici e non determina conformità o violazioni.
 - Valori o grafici da smartphone e microfoni consumer, se introdotti, devono essere indicati come valori indicativi non calibrati, mai come misurazioni fonometriche certificate.
 - L’app non attribuisce automaticamente rumori a persone, unità immobiliari o impianti e non genera accuse.
+- La sezione Palazzina conserva nominativi di terzi solo per l’uso personale del titolare: è visibile soltanto a lui, non viene condivisa con altri account, offre una modalità riservata per mostrare lo schermo senza dati personali e registra i collegamenti “ipotesi di provenienza” come annotazioni dell’utente, non come accertamenti.
 - La classificazione giuridica, l’interpretazione normativa e la valutazione tecnica restano di competenza di professionisti e autorità competenti.
 - L’app non sostituisce un avvocato, un tecnico competente in acustica, un medico, un amministratore, un’autorità o un servizio di emergenza.
 - L’app nasce per uso personale e privato del proprietario dell’abitazione. Una commercializzazione o un servizio per terzi richiede una nuova analisi legale, privacy, sicurezza, organizzativa e di responsabilità.

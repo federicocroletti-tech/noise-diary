@@ -1,0 +1,525 @@
+<section
+  class="card"
+  [class.is-modal]="modal()"
+  [attr.role]="modal() ? 'dialog' : 'region'"
+  [attr.aria-modal]="modal() ? 'true' : null"
+  aria-labelledby="building-card-title"
+>
+  <header class="card-header">
+    <div class="toolbar">
+      <p class="kicker">{{ kicker() }}</p>
+      <button
+        type="button"
+        class="secondary icon-only"
+        [attr.aria-label]="modal() ? 'Torna alla palazzina' : 'Chiudi scheda'"
+        (click)="close.emit()"
+      >
+        <app-icon name="close" />
+      </button>
+    </div>
+    <h2 id="building-card-title" tabindex="-1" #heading>{{ title() }}</h2>
+    <div class="badges">
+      @if (unit()?.mine) {
+        <span class="status-pill" data-tone="info"
+          ><app-icon name="home" /> Il mio appartamento</span
+        >
+      }
+      <span
+        class="status-pill"
+        [attr.data-tone]="verification() === 'to-verify' ? 'warning' : 'success'"
+      >
+        {{ label(verification()) }}
+      </span>
+      @if (caps().edit && !editing()) {
+        <button type="button" class="secondary small" (click)="startEdit()">
+          <app-icon name="edit" /> Modifica dati
+        </button>
+      }
+    </div>
+  </header>
+
+  @if (error()) {
+    <p class="notice error" role="alert">{{ error() }}</p>
+  }
+  @if (message()) {
+    <p class="notice success" role="status">{{ message() }}</p>
+  }
+  @if (!caps().personalData) {
+    <p class="notice">
+      Modalità riservata: nominativi, occupazione, note, riferimenti e collegamenti al diario sono
+      nascosti.
+    </p>
+  }
+
+  @if (editing() && draft(); as d) {
+    <form class="card-section" (submit)="$event.preventDefault(); saveDraft()">
+      <h3>Modifica dati</h3>
+      @if (unit()) {
+        <div class="grid-2">
+          <label>
+            <span>Interno</span>
+            <input
+              maxlength="20"
+              [value]="d.interno"
+              (input)="patchDraft({ interno: $any($event.target).value })"
+            />
+          </label>
+          <label>
+            <span>Etichetta (facoltativa)</span>
+            <input
+              maxlength="120"
+              [value]="d.label"
+              (input)="patchDraft({ label: $any($event.target).value })"
+            />
+          </label>
+        </div>
+        <div class="field">
+          <label for="card-kind">Tipo di unità</label>
+          <select id="card-kind" (change)="patchDraft({ kind: $any($event.target).value })">
+            @for (kind of unitKinds; track kind) {
+              <option [value]="kind" [selected]="kind === d.kind">{{ label(kind) }}</option>
+            }
+          </select>
+        </div>
+        <label>
+          <span>Proprietari: uno per riga, ruolo della fonte tra parentesi</span>
+          <textarea
+            rows="3"
+            [value]="d.owners"
+            (input)="patchDraft({ owners: $any($event.target).value })"
+          ></textarea>
+        </label>
+        <label>
+          <span>Occupanti, se diversi dal proprietario</span>
+          <textarea
+            rows="2"
+            [value]="d.occupants"
+            (input)="patchDraft({ occupants: $any($event.target).value })"
+          ></textarea>
+        </label>
+        <div class="field">
+          <label for="card-occupancy">Stato di occupazione</label>
+          <select
+            id="card-occupancy"
+            (change)="patchDraft({ occupancy: $any($event.target).value })"
+          >
+            @for (state of occupancyStates; track state) {
+              <option [value]="state" [selected]="state === d.occupancy">
+                {{ label(state, 'Altro uso') }}
+              </option>
+            }
+          </select>
+        </div>
+        <label class="check">
+          <input
+            type="checkbox"
+            [checked]="d.mine"
+            (change)="patchDraft({ mine: $any($event.target).checked })"
+          />
+          È il mio appartamento
+        </label>
+      } @else {
+        <label>
+          <span>Nome</span>
+          <input
+            required
+            maxlength="120"
+            [value]="d.label"
+            (input)="patchDraft({ label: $any($event.target).value })"
+          />
+        </label>
+        <div class="field">
+          <label for="card-space-kind">Tipo di spazio</label>
+          <select id="card-space-kind" (change)="patchDraft({ kind: $any($event.target).value })">
+            @for (kind of spaceKinds; track kind) {
+              <option [value]="kind" [selected]="kind === d.kind">
+                {{ label(kind, 'Altro spazio comune') }}
+              </option>
+            }
+          </select>
+        </div>
+      }
+      <label>
+        <span>Note</span>
+        <textarea
+          rows="3"
+          maxlength="2000"
+          [value]="d.notes"
+          (input)="patchDraft({ notes: $any($event.target).value })"
+        ></textarea>
+      </label>
+      <div class="grid-2">
+        <div class="field">
+          <label for="card-verification">Verifica</label>
+          <select
+            id="card-verification"
+            (change)="patchDraft({ verification: $any($event.target).value })"
+          >
+            @for (state of verificationStates; track state) {
+              <option [value]="state" [selected]="state === d.verification">
+                {{ label(state) }}
+              </option>
+            }
+          </select>
+        </div>
+        <label>
+          <span>Fonte</span>
+          <input
+            maxlength="300"
+            [value]="d.source"
+            (input)="patchDraft({ source: $any($event.target).value })"
+          />
+        </label>
+      </div>
+      <p class="hint">
+        Inserisci solo dati che risultano da documenti o che conosci: se manca qualcosa lascialo
+        vuoto e indica “Da verificare”.
+      </p>
+      <div class="form-actions">
+        <button type="submit" class="primary" [disabled]="busy()">Salva dati</button>
+        <button type="button" class="secondary" (click)="editing.set(false)">Annulla</button>
+      </div>
+    </form>
+  } @else {
+    <section class="card-section" aria-labelledby="card-data">
+      <h3 id="card-data">Dati</h3>
+      <dl class="facts">
+        @if (unit(); as u) {
+          <div>
+            <dt>Scala</dt>
+            <dd>{{ staircase()?.label }}</dd>
+          </div>
+          <div>
+            <dt>Piano</dt>
+            <dd>{{ levelName() }}</dd>
+          </div>
+          <div>
+            <dt>Interno</dt>
+            <dd [class.missing]="!u.interno">{{ u.interno || 'Da verificare' }}</dd>
+          </div>
+          <div>
+            <dt>Tipo</dt>
+            <dd>{{ label(u.kind) }}{{ u.label ? ' · ' + u.label : '' }}</dd>
+          </div>
+          @if (caps().personalData) {
+            <div>
+              <dt>Proprietari</dt>
+              <dd [class.missing]="!u.owners.length">
+                {{ u.owners.length ? people(u.owners) : notAvailable }}
+              </dd>
+            </div>
+            <div>
+              <dt>Occupanti</dt>
+              <dd [class.missing]="!u.occupants.length">
+                {{
+                  u.occupants.length
+                    ? people(u.occupants)
+                    : u.occupancy === 'owner-occupied'
+                      ? 'Il proprietario'
+                      : notAvailable
+                }}
+              </dd>
+            </div>
+            <div>
+              <dt>Stato di occupazione</dt>
+              <dd [class.missing]="u.occupancy === 'unknown'">
+                {{ label(u.occupancy, 'Altro uso') }}
+              </dd>
+            </div>
+            <div>
+              <dt>Note</dt>
+              <dd [class.missing]="!u.notes">{{ u.notes || 'Nessuna nota' }}</dd>
+            </div>
+          }
+          @if (u.identifiers.length) {
+            <div>
+              <dt>Riferimenti nei documenti</dt>
+              <dd>
+                @for (code of u.identifiers; track code.label) {
+                  <span class="code">{{ code.label }}: {{ code.value }}</span>
+                }
+              </dd>
+            </div>
+          }
+          <div>
+            <dt>Fonte</dt>
+            <dd [class.missing]="!u.source">{{ u.source || notAvailable }}</dd>
+          </div>
+        } @else if (space(); as s) {
+          <div>
+            <dt>Tipo</dt>
+            <dd>{{ label(s.kind, 'Altro spazio comune') }}</dd>
+          </div>
+          <div>
+            <dt>Collocazione</dt>
+            <dd>
+              {{ staircase()?.label ?? 'Intero edificio' }} ·
+              {{ s.level === null ? 'più piani o piano non indicato' : levelName() }}
+            </dd>
+          </div>
+          @if (caps().personalData) {
+            <div>
+              <dt>Note</dt>
+              <dd [class.missing]="!s.notes">{{ s.notes || 'Nessuna nota' }}</dd>
+            </div>
+          }
+          <div>
+            <dt>Fonte</dt>
+            <dd [class.missing]="!s.source">{{ s.source || notAvailable }}</dd>
+          </div>
+        }
+      </dl>
+    </section>
+  }
+
+  @if (relations().length) {
+    <section class="card-section" aria-labelledby="card-relations">
+      <h3 id="card-relations">Confinanti e vicini</h3>
+      <ul class="items">
+        @for (relation of relations(); track relation.element.id + relation.kind) {
+          <li>
+            <div>
+              <span class="rel-kind">{{ label(relation.kind) }}</span>
+              @if (caps().personalData && relation.note) {
+                <small>{{ relation.note }}</small>
+              }
+            </div>
+            <button
+              type="button"
+              class="link-button"
+              (click)="selectElement.emit(relation.element.id)"
+            >
+              @if (relation.element.type === 'unit') {
+                {{ relation.element.unit.staircaseId }} ·
+                {{ shortUnitLabel(relation.element.unit) }}
+              } @else {
+                {{ relation.element.space.label }}
+              }
+            </button>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+
+  @if (caps().diaryLinks) {
+    <section class="card-section" aria-labelledby="card-links">
+      <h3 id="card-links">Episodi del diario collegati ({{ linked().length }})</h3>
+      @if (!linked().length) {
+        <p class="hint">Nessun episodio collegato.</p>
+      }
+      <ul class="items">
+        @for (item of visibleLinked(); track item.event.id + item.relation) {
+          <li>
+            <div>
+              <strong>{{ eventTitle(item.event) }}</strong>
+              <small>
+                {{ item.event.startedAt | date: 'dd/MM/yyyy HH:mm' }} · {{ label(item.relation) }}
+                {{ item.derived ? '· annotato nel tuo diario' : '' }}
+              </small>
+              @if (item.note) {
+                <small>{{ item.note }}</small>
+              }
+            </div>
+            <div class="row-actions">
+              <button type="button" class="secondary small" (click)="openEvent(item.event.id)">
+                Apri nel diario
+              </button>
+              @if (caps().edit && !item.derived) {
+                <button
+                  type="button"
+                  class="secondary small"
+                  [disabled]="busy()"
+                  [attr.aria-label]="'Rimuovi il collegamento con ' + eventTitle(item.event)"
+                  (click)="removeLink(item.event, item.relation)"
+                >
+                  Rimuovi
+                </button>
+              }
+            </div>
+          </li>
+        }
+      </ul>
+      @if (linked().length > visibleLinked().length) {
+        <button type="button" class="secondary small" (click)="showAllEvents.set(true)">
+          Mostra tutti ({{ linked().length }})
+        </button>
+      }
+      @if (caps().edit) {
+        <form class="mini-form" (submit)="$event.preventDefault(); addLink()">
+          <div class="field">
+            <label for="card-link-event">Episodio da collegare</label>
+            <select
+              id="card-link-event"
+              (change)="
+                linkDraft.set({
+                  eventId: $any($event.target).value,
+                  relation: linkDraft().relation,
+                  note: linkDraft().note,
+                })
+              "
+            >
+              <option value="" [selected]="!linkDraft().eventId">Scegli un episodio</option>
+              @for (event of linkableEvents(); track event.id) {
+                <option [value]="event.id" [selected]="event.id === linkDraft().eventId">
+                  {{ event.startedAt | date: 'dd/MM/yyyy HH:mm' }} · {{ eventTitle(event) }}
+                </option>
+              }
+            </select>
+          </div>
+          <div class="field">
+            <label for="card-link-relation">Relazione</label>
+            <select
+              id="card-link-relation"
+              (change)="
+                linkDraft.set({
+                  eventId: linkDraft().eventId,
+                  relation: $any($event.target).value,
+                  note: linkDraft().note,
+                })
+              "
+            >
+              @for (relation of linkRelations; track relation) {
+                <option [value]="relation" [selected]="relation === linkDraft().relation">
+                  {{ label(relation) }}
+                </option>
+              }
+            </select>
+          </div>
+          <label>
+            <span>Nota (facoltativa)</span>
+            <input
+              maxlength="2000"
+              [value]="linkDraft().note"
+              (input)="
+                linkDraft.set({
+                  eventId: linkDraft().eventId,
+                  relation: linkDraft().relation,
+                  note: $any($event.target).value,
+                })
+              "
+            />
+          </label>
+          <button
+            type="submit"
+            class="secondary small"
+            [disabled]="busy() || !linkableEvents().length"
+          >
+            <app-icon [d]="icons.link" /> Collega episodio
+          </button>
+          <p class="hint">
+            “Ipotesi di provenienza” resta una tua annotazione: non accerta la sorgente del rumore e
+            non attribuisce responsabilità.
+          </p>
+        </form>
+      }
+    </section>
+  }
+
+  @if (caps().personalData) {
+    <section class="card-section" aria-labelledby="card-references">
+      <h3 id="card-references">Segnalazioni, interventi e documenti</h3>
+      <p class="hint">
+        Non sono archiviati nell’app: qui ne registri il riferimento con data e fonte.
+      </p>
+      @if (!references().length) {
+        <p class="hint">Nessun riferimento registrato.</p>
+      }
+      <ul class="items">
+        @for (reference of references(); track reference.id) {
+          <li>
+            <div>
+              <strong>{{ label(reference.kind) }} · {{ reference.title }}</strong>
+              <small>
+                {{
+                  reference.date ? (reference.date | date: 'dd/MM/yyyy') : 'Data non disponibile'
+                }}
+                {{ reference.source ? '· ' + reference.source : '' }}
+              </small>
+              @if (reference.note) {
+                <small>{{ reference.note }}</small>
+              }
+            </div>
+            @if (caps().edit) {
+              <button
+                type="button"
+                class="secondary small"
+                [disabled]="busy()"
+                [attr.aria-label]="'Rimuovi il riferimento ' + reference.title"
+                (click)="removeReference(reference.id)"
+              >
+                Rimuovi
+              </button>
+            }
+          </li>
+        }
+      </ul>
+      @if (caps().edit) {
+        <form class="mini-form" (submit)="$event.preventDefault(); addReference()">
+          <div class="grid-2">
+            <div class="field">
+              <label for="card-reference-kind">Tipo</label>
+              <select
+                id="card-reference-kind"
+                (change)="
+                  referenceDraft.set({ ...referenceDraft(), kind: $any($event.target).value })
+                "
+              >
+                @for (kind of referenceKinds; track kind) {
+                  <option [value]="kind" [selected]="kind === referenceDraft().kind">
+                    {{ label(kind) }}
+                  </option>
+                }
+              </select>
+            </div>
+            <label>
+              <span>Data</span>
+              <input
+                type="date"
+                [value]="referenceDraft().date"
+                (input)="
+                  referenceDraft.set({ ...referenceDraft(), date: $any($event.target).value })
+                "
+              />
+            </label>
+          </div>
+          <label>
+            <span>Titolo</span>
+            <input
+              maxlength="200"
+              [value]="referenceDraft().title"
+              (input)="
+                referenceDraft.set({ ...referenceDraft(), title: $any($event.target).value })
+              "
+            />
+          </label>
+          <div class="grid-2">
+            <label>
+              <span>Fonte (es. ticket n., PEC, verbale)</span>
+              <input
+                maxlength="300"
+                [value]="referenceDraft().source"
+                (input)="
+                  referenceDraft.set({ ...referenceDraft(), source: $any($event.target).value })
+                "
+              />
+            </label>
+            <label>
+              <span>Nota</span>
+              <input
+                maxlength="2000"
+                [value]="referenceDraft().note"
+                (input)="
+                  referenceDraft.set({ ...referenceDraft(), note: $any($event.target).value })
+                "
+              />
+            </label>
+          </div>
+          <button type="submit" class="secondary small" [disabled]="busy()">
+            <app-icon name="plus" /> Aggiungi riferimento
+          </button>
+        </form>
+      }
+    </section>
+  }
+</section>

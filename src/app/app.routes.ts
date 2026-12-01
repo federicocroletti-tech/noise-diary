@@ -32,5 +32,10 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./dossier/shared-dossiers-page').then(({ SharedDossiersPage }) => SharedDossiersPage),
   },
+  {
+    path: 'palazzina',
+    loadChildren: () =>
+      import('./building/building.routes').then(({ BUILDING_ROUTES }) => BUILDING_ROUTES),
+  },
   { path: '', pathMatch: 'full', children: [], title: 'Diario Rumore' },
 ];

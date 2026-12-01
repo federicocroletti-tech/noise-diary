@@ -1,0 +1,121 @@
+<div class="plan-scroll" role="region" aria-label="Spaccato della palazzina" tabindex="0">
+  <table class="plan">
+    <caption class="visually-hidden">
+      Spaccato schematico: ogni colonna Ã¨ una scala, ogni riga un piano. Seleziona unâ€™unitÃ  per
+      aprirne la scheda.
+    </caption>
+    <thead>
+      <tr>
+        <th scope="col" class="corner">Piano</th>
+        @for (staircase of staircases(); track staircase.id) {
+          <th scope="col">
+            <span class="staircase-name">{{ staircase.label }}</span>
+            <span class="staircase-meta">
+              <app-icon [d]="icons.elevator" />
+              Ascensore: {{ label(staircase.elevator) }}
+            </span>
+            @if (staircaseSpaces(staircase.id).length) {
+              <span class="chips">
+                @for (space of staircaseSpaces(staircase.id); track space.id) {
+                  <button
+                    type="button"
+                    class="space"
+                    [attr.data-element-id]="space.id"
+                    [class.selected]="space.id === selectedId()"
+                    [attr.aria-label]="spaceLabel(space)"
+                    (click)="select.emit(space.id)"
+                  >
+                    <app-icon [d]="spaceIcon(space.kind)" />
+                    <span>{{ space.label }}</span>
+                  </button>
+                }
+              </span>
+            }
+          </th>
+        }
+      </tr>
+    </thead>
+    <tbody>
+      @for (level of levels(); track level) {
+        <tr>
+          <th scope="row">{{ levelName(level) }}</th>
+          @for (staircase of staircases(); track staircase.id) {
+            @if (served(staircase, level)) {
+              <td>
+                <div class="landing">
+                  <span class="core" aria-hidden="true">
+                    <app-icon [d]="icons.stairs" />
+                    @if (staircase.elevator === 'yes') {
+                      <app-icon [d]="icons.elevator" />
+                    }
+                  </span>
+                  @for (view of unitsAt(staircase.id, level); track view.id) {
+                    <button
+                      type="button"
+                      class="unit"
+                      [attr.data-element-id]="view.id"
+                      [attr.data-tone]="view.tone"
+                      [attr.data-highlight]="view.highlight"
+                      [class.mine]="view.mine"
+                      [class.verify]="view.toVerify"
+                      [class.dim]="!view.matches"
+                      [class.selected]="view.id === selectedId()"
+                      [attr.aria-current]="view.id === selectedId() ? 'true' : null"
+                      [attr.aria-label]="view.ariaLabel"
+                      (click)="select.emit(view.id)"
+                    >
+                      <span class="num">
+                        @if (view.mine) {
+                          <app-icon name="home" class="mine-icon" />
+                        }
+                        {{ view.unit.interno || '?' }}
+                      </span>
+                      @if (view.unit.label) {
+                        <span class="tag">{{ view.unit.label }}</span>
+                      }
+                      @if (view.ownerHint) {
+                        <span class="owner">{{ view.ownerHint }}</span>
+                      }
+                      @if (toneSymbols[view.tone]) {
+                        <span class="mark" aria-hidden="true">{{ toneSymbols[view.tone] }}</span>
+                      }
+                      @if (view.links) {
+                        <span
+                          class="badge"
+                          aria-hidden="true"
+                          [attr.data-count]="view.links"
+                        ></span>
+                      }
+                    </button>
+                  }
+                  @for (space of spacesAt(staircase.id, level); track space.id) {
+                    <button
+                      type="button"
+                      class="space"
+                      [attr.data-element-id]="space.id"
+                      [class.selected]="space.id === selectedId()"
+                      [attr.aria-label]="spaceLabel(space)"
+                      (click)="select.emit(space.id)"
+                    >
+                      <app-icon [d]="spaceIcon(space.kind)" />
+                      <span>{{ space.label }}</span>
+                    </button>
+                  }
+                  @if (
+                    !unitsAt(staircase.id, level).length && !spacesAt(staircase.id, level).length
+                  ) {
+                    <span class="empty">Nessuna unità registrata</span>
+                  }
+                </div>
+              </td>
+            } @else {
+              <td class="out">
+                <span class="visually-hidden">{{ staircase.label }} non presente</span>
+              </td>
+            }
+          }
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>

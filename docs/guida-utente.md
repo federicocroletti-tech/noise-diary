@@ -10,6 +10,7 @@ Nell’app trovi le stesse istruzioni dal collegamento **Guida all’uso** nell�
 - [Account o diario locale](#account-o-diario-locale)
 - [Annotare un episodio](#annotare-un-episodio)
 - [Piantina della casa](#piantina-della-casa)
+- [Palazzina](#palazzina)
 - [Cercare, filtrare e correggere](#cercare-filtrare-e-correggere)
 - [Registrare e riascoltare audio](#registrare-e-riascoltare-audio)
 - [Perizia acustica](#perizia-acustica)
@@ -79,6 +80,18 @@ Dalla pagina **Mappa** scegli **Piantina**. Puoi partire da un modello da adatta
 - **Planimetria PDF:** la scheda dedicata conserva la funzione precedente per segnare l’origine percepita su un PDF caricato. Ogni account e ogni profilo locale ha la propria planimetria PDF; nei profili locali è cifrata con la chiave del diario. Una planimetria caricata con versioni precedenti, che era condivisa da tutto il browser, viene assegnata al primo diario che apre la mappa.
 
 Nei profili locali la piantina resta su questo dispositivo, cifrata insieme al diario. Con l’account online è salvata nel tuo account: la ritrovi su ogni dispositivo dopo l’accesso, senza importarla di nuovo. **Esporta piantina** crea un file in chiaro che descrive l’abitazione: conservalo privatamente e non pubblicarlo. Cambiare le dimensioni di un piano sposta in proporzione i punti già segnati.
+
+## Palazzina
+
+La pagina **Palazzina** mostra uno spaccato schematico dell’edificio: ogni colonna è una scala, ogni riga un piano, con gli appartamenti sul pianerottolo. Le posizioni sono indicative, non planimetriche. La pagina è riservata al titolare del diario: nell’account i dati sono visibili solo a te, nei profili locali sono cifrati insieme al diario.
+
+- **Crea o importa:** importa il file della palazzina preparato dai documenti condominiali oppure scegli **Crea la struttura passo per passo** e indica, per ogni scala, il piano più basso, quello più alto e quante unità ci sono per piano. Vengono create solo le posizioni: interni, proprietari e stati restano “da verificare” finché non li completi.
+- **Consulta:** scegli la scala, sposta il piano con le frecce, filtra per stato (con episodi collegati, da verificare, in locazione…) o cerca per interno (es. `12` o `D12`) o proprietario. La legenda spiega colori, simboli e bordi: lo stato è indicato anche da un simbolo, non solo dal colore.
+- **Scheda:** tocca un appartamento per vedere scala, piano, interno, proprietari, occupanti, stato di occupazione, note, confinanti, fonti e grado di verifica. Con **Modifica dati** correggi i campi: inserisci solo ciò che risulta dai documenti o che conosci; i dati assenti compaiono come “dato non disponibile”.
+- **Collegamenti:** gli episodi del diario sono contati sul tuo appartamento come luogo di ascolto. Dalla scheda di un’altra unità puoi collegare un episodio come **ipotesi di provenienza** o **citazione**: resta una tua annotazione e non accerta la sorgente del rumore. Puoi anche registrare segnalazioni all’amministratore, interventi e documenti come riferimenti con data e fonte.
+- **Modalità riservata:** attivala prima di mostrare lo schermo ad altri. Nasconde nominativi, stati, note, riferimenti e collegamenti e blocca le modifiche; si disattiva da sola quando il diario si chiude.
+
+La palazzina non fa parte del backup cifrato `.ndbackup` e non viene esportata in chiaro: conserva in privato il file da cui l’hai importata. Eliminare il diario elimina anche la palazzina di quel diario.
 
 ## Cercare, filtrare e correggere
 

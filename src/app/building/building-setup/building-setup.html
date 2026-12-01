@@ -1,0 +1,95 @@
+<form class="setup" (submit)="$event.preventDefault(); submit()">
+  <h3>{{ mode() === 'create' ? 'Crea la struttura passo per passo' : 'Aggiungi una scala' }}</h3>
+  <p class="hint">
+    Indica solo ciò che risulta dai documenti. Verranno create le posizioni degli appartamenti:
+    interni, proprietari e stati restano “da verificare” finché non li completi nelle schede.
+  </p>
+  @if (mode() === 'create') {
+    <label class="field">
+      <span>Nome (facoltativo, senza indirizzo)</span>
+      <input
+        maxlength="120"
+        placeholder="Palazzina"
+        [value]="name()"
+        (input)="name.set($any($event.target).value)"
+      />
+    </label>
+  }
+  <fieldset>
+    <legend>Scale</legend>
+    @for (row of rows(); track row.key; let index = $index) {
+      <div class="row" role="group" [attr.aria-label]="'Scala ' + (row.id || index + 1)">
+        <label class="field">
+          <span>Scala</span>
+          <input
+            maxlength="20"
+            required
+            [value]="row.id"
+            (input)="patch(row.key, { id: $any($event.target).value })"
+          />
+        </label>
+        <label class="field">
+          <span>Piano più basso</span>
+          <input
+            type="number"
+            inputmode="numeric"
+            step="1"
+            required
+            placeholder="es. -2"
+            [value]="row.minLevel"
+            (input)="patch(row.key, { minLevel: $any($event.target).value })"
+          />
+        </label>
+        <label class="field">
+          <span>Piano più alto</span>
+          <input
+            type="number"
+            inputmode="numeric"
+            step="1"
+            required
+            placeholder="es. 7"
+            [value]="row.maxLevel"
+            (input)="patch(row.key, { maxLevel: $any($event.target).value })"
+          />
+        </label>
+        <label class="field">
+          <span>Unità per piano</span>
+          <input
+            type="number"
+            inputmode="numeric"
+            min="0"
+            max="20"
+            required
+            [value]="row.unitsPerLevel"
+            (input)="patch(row.key, { unitsPerLevel: $any($event.target).value })"
+          />
+        </label>
+        @if (rows().length > 1) {
+          <button
+            type="button"
+            class="secondary icon-only"
+            [attr.aria-label]="'Rimuovi scala ' + (row.id || index + 1)"
+            (click)="removeRow(row.key)"
+          >
+            <app-icon name="trash" />
+          </button>
+        }
+      </div>
+    }
+    <button type="button" class="secondary add" (click)="addRow()">
+      <app-icon name="plus" /> Aggiungi un’altra scala
+    </button>
+  </fieldset>
+  <p class="hint">
+    Gli appartamenti vengono creati solo dal piano terra in su: cantine e box restano parti comuni.
+  </p>
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+  <div class="form-actions">
+    <button type="submit" class="primary" [disabled]="busy()">
+      {{ mode() === 'create' ? 'Crea struttura' : 'Aggiungi scala' }}
+    </button>
+    <button type="button" class="secondary" (click)="cancel.emit()">Annulla</button>
+  </div>
+</form>

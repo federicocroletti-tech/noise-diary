@@ -95,6 +95,11 @@ export interface Database {
         never,
         never
       >;
+      diary_buildings: DatabaseTable<
+        { user_id: string; payload: unknown; updated_at: string },
+        { user_id?: string; payload: unknown; updated_at?: string },
+        { user_id?: string; payload?: unknown; updated_at?: string }
+      >;
     };
     Views: Record<string, never>;
     Functions: Record<string, never>;

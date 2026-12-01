@@ -21,6 +21,7 @@
       <li><a routerLink="/guida" fragment="account-e-profili">Account o diario locale</a></li>
       <li><a routerLink="/guida" fragment="nuovo-episodio">Annotare un episodio</a></li>
       <li><a routerLink="/guida" fragment="piantina">Piantina della casa</a></li>
+      <li><a routerLink="/guida" fragment="palazzina">Palazzina</a></li>
       <li><a routerLink="/guida" fragment="consultare">Cercare, filtrare e correggere</a></li>
       <li><a routerLink="/guida" fragment="audio">Registrare audio e perizia acustica</a></li>
       <li><a routerLink="/guida" fragment="backup">Backup e importazione</a></li>
@@ -179,8 +180,49 @@
     </p>
   </section>
 
+  <section id="palazzina" class="guide-section" aria-labelledby="palazzina-title">
+    <h3 id="palazzina-title">5. Esplora la palazzina</h3>
+    <p>
+      La pagina <strong>Palazzina</strong> mostra uno spaccato schematico dell’edificio: ogni
+      colonna è una scala, ogni riga un piano, con gli appartamenti sul pianerottolo. Le posizioni
+      sono indicative, non planimetriche. La pagina è riservata al titolare del diario: nell’account
+      i dati sono visibili solo a te, nei profili locali sono cifrati insieme al diario.
+    </p>
+    <ul>
+      <li>
+        <strong>Crea o importa:</strong> importa il file della palazzina preparato dai documenti
+        condominiali oppure scegli <strong>Crea la struttura passo per passo</strong> e indica, per
+        ogni scala, il piano più basso, quello più alto e le unità per piano. Interni, proprietari e
+        stati restano “da verificare” finché non li completi.
+      </li>
+      <li>
+        <strong>Consulta:</strong> scegli la scala, sposta il piano con le frecce, filtra per stato o
+        cerca per interno (es. 12 o D12) o proprietario. La legenda spiega colori, simboli e bordi.
+      </li>
+      <li>
+        <strong>Scheda:</strong> tocca un appartamento per vedere scala, piano, interno,
+        proprietari, occupanti, stato, note, confinanti, fonti e grado di verifica. Con
+        <strong>Modifica dati</strong> inserisci solo ciò che risulta dai documenti o che conosci.
+      </li>
+      <li>
+        <strong>Collegamenti:</strong> gli episodi del diario sono contati sul tuo appartamento come
+        luogo di ascolto. Dalla scheda di un’altra unità puoi collegare un episodio come ipotesi di
+        provenienza o citazione: resta una tua annotazione, non un accertamento. Segnalazioni,
+        interventi e documenti si registrano come riferimenti con data e fonte.
+      </li>
+      <li>
+        <strong>Modalità riservata:</strong> attivala prima di mostrare lo schermo ad altri. Nasconde
+        nominativi, stati, note, riferimenti e collegamenti e blocca le modifiche.
+      </li>
+    </ul>
+    <p class="guide-note">
+      La palazzina non fa parte del backup cifrato e non viene esportata in chiaro: conserva in
+      privato il file da cui l’hai importata. Eliminare il diario elimina anche la sua palazzina.
+    </p>
+  </section>
+
   <section id="consultare" class="guide-section" aria-labelledby="consultare-title">
-    <h3 id="consultare-title">5. Cerca, filtra e correggi un episodio</h3>
+    <h3 id="consultare-title">6. Cerca, filtra e correggi un episodio</h3>
     <p>
       Gli episodi sono in una tabella: tocca l’intestazione di una colonna per ordinarla (di nuovo
       per invertire l’ordine) oppure usa <strong>Ordina episodi</strong>. La ricerca trova testi in
@@ -210,7 +252,7 @@
   </section>
 
   <section id="audio" class="guide-section" aria-labelledby="audio-title">
-    <h3 id="audio-title">6. Registra e riascolta un audio</h3>
+    <h3 id="audio-title">7. Registra e riascolta un audio</h3>
     <ol>
       <li>
         Salva l’episodio (oppure aprilo dalla tabella): nel dettaglio trovi la sezione
@@ -266,7 +308,7 @@
   </section>
 
   <section id="backup" class="guide-section" aria-labelledby="backup-title">
-    <h3 id="backup-title">7. Esporta un backup o importa dati</h3>
+    <h3 id="backup-title">8. Esporta un backup o importa dati</h3>
     <h4>Salva una copia cifrata</h4>
     <p>
       Scegli <strong>Backup → Esporta backup cifrato</strong>. Il file <code>.ndbackup</code>
@@ -333,7 +375,7 @@
   </section>
 
   <section id="recupero" class="guide-section" aria-labelledby="recupero-title">
-    <h3 id="recupero-title">8. Password dimenticata e chiavi di recupero</h3>
+    <h3 id="recupero-title">9. Password dimenticata e chiavi di recupero</h3>
     <ul>
       <li>
         <strong>Account:</strong> dalla schermata di accesso scegli
@@ -355,7 +397,7 @@
   </section>
 
   <section id="privacy" class="guide-section" aria-labelledby="privacy-title">
-    <h3 id="privacy-title">9. Privacy, installazione e limiti</h3>
+    <h3 id="privacy-title">10. Privacy, installazione e limiti</h3>
     <p>
       Se il browser lo consente, puoi installare la PWA dal suo menu
       <strong>Installa app</strong> o <strong>Aggiungi alla schermata Home</strong>. L’installazione
@@ -393,7 +435,7 @@
   </section>
 
   <section id="problemi" class="guide-section" aria-labelledby="problemi-title">
-    <h3 id="problemi-title">10. Se qualcosa non funziona</h3>
+    <h3 id="problemi-title">11. Se qualcosa non funziona</h3>
     <dl>
       <dt>Non vedo i miei episodi</dt>
       <dd>

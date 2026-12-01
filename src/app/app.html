@@ -52,6 +52,17 @@
         >
           Perizia
         </a>
+        <!-- Palazzina: riservata al titolare, non agli account visualizzatori futuri. -->
+        @if (mapContext.role() === 'owner') {
+          <a
+            class="nav-link"
+            routerLink="/palazzina"
+            routerLinkActive="is-active"
+            ariaCurrentWhenActive="page"
+          >
+            Palazzina
+          </a>
+        }
       }
       @if (accountMode() === 'signed-in' && diaryOpen() && !recoveryCode()) {
         <a

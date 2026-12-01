@@ -12,6 +12,7 @@
 ## Regole di classificazione
 
 - Se un elemento combina più classi, applicare la classe più restrittiva.
+- L’anagrafica della palazzina (nominativi di proprietari e occupanti, stati di occupazione, collegamenti tra episodi e unità) è `HIGHLY_CONFIDENTIAL`: riguarda terzi, resta nell’archivio privato del titolare e non va mai inserita in test, fixture, screenshot o documentazione.
 - Dati sintetici devono essere chiaramente artificiali e non derivati da persone o luoghi reali.
 - Hash, timestamp, nomi file, metadati, log e statistiche possono restare identificativi o rivelare abitudini: non considerarli automaticamente anonimi.
 - Anche un aggregato può diventare `CONFIDENTIAL` se consente di ricostruire luogo o comportamento.

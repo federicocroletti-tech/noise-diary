@@ -1,0 +1,356 @@
+<section class="panel building-page" aria-labelledby="building-title">
+  <header class="page-header">
+    <div>
+      <h2 id="building-title">Palazzina</h2>
+      <p class="hint">
+        Scale, piani e appartamenti con i collegamenti al tuo diario. Lo spaccato è schematico: le
+        posizioni sul pianerottolo non sono planimetriche.
+      </p>
+    </div>
+    @if (registry()) {
+      <div class="header-tools">
+        <div class="segmented" role="group" aria-label="Tipo di vista">
+          <button
+            type="button"
+            class="segment"
+            [class.is-on]="view() === '2d'"
+            [attr.aria-pressed]="view() === '2d'"
+            (click)="setView('2d')"
+          >
+            <app-icon name="columns" /> Vista 2D
+          </button>
+        </div>
+        <button
+          type="button"
+          class="secondary small"
+          [attr.aria-pressed]="privacyMode()"
+          (click)="togglePrivacy()"
+        >
+          <app-icon [d]="privacyMode() ? icons.eyeOff : icons.eye" /> Modalità riservata
+        </button>
+        @if (caps().edit) {
+          <details class="menu" #menu>
+            <summary class="small">Altre azioni</summary>
+            <div class="menu-panel" (click)="menu.open = false">
+              <button type="button" class="menu-item" (click)="setupMode.set('add')">
+                Aggiungi una scala
+              </button>
+              <button type="button" class="menu-item" (click)="fileInput.click()">
+                Importa file palazzina (sostituisce)
+              </button>
+              <hr />
+              <button type="button" class="menu-item danger" (click)="removeBuilding()">
+                Elimina palazzina…
+              </button>
+            </div>
+          </details>
+        }
+      </div>
+    }
+  </header>
+
+  <input
+    #fileInput
+    class="visually-hidden"
+    type="file"
+    accept=".json,application/json"
+    tabindex="-1"
+    aria-hidden="true"
+    (change)="importFile(fileInput)"
+  />
+
+  <div class="live" aria-live="polite">
+    @if (message()) {
+      <p class="notice success">{{ message() }}</p>
+    }
+  </div>
+  @if (error()) {
+    <p class="notice error" role="alert">{{ error() }}</p>
+  }
+  @if (storeNotice()) {
+    <p class="notice" role="status">{{ storeNotice() }}</p>
+  }
+
+  @if (state() === 'loading' || state() === 'closed') {
+    <p class="hint" role="status">Caricamento della palazzina…</p>
+  } @else if (state() === 'unavailable') {
+    <p class="notice error" role="alert">{{ storeError() }}</p>
+  } @else if (!registry()) {
+    @if (setupMode() === 'create') {
+      <app-building-setup
+        mode="create"
+        [suggestedIds]="suggestedStaircases"
+        [busy]="busy()"
+        (submitted)="onSetup($event)"
+        (cancel)="setupMode.set(null)"
+      />
+    } @else {
+      <div class="empty-state">
+        <h3>Nessuna palazzina in questo diario</h3>
+        <p>
+          Importa il file preparato dai documenti condominiali oppure crea la struttura passo per
+          passo. Nominativi e dati mancanti restano “dato non disponibile” o “da verificare”: l’app
+          non li deduce.
+        </p>
+        @if (caps().edit) {
+          <div class="actions">
+            <button type="button" class="primary" (click)="setupMode.set('create')">
+              Crea la struttura passo per passo
+            </button>
+            <button type="button" class="secondary" (click)="fileInput.click()">
+              <app-icon name="upload" /> Importa file palazzina
+            </button>
+          </div>
+        } @else {
+          <p>Disattiva la modalità riservata per creare o importare la palazzina.</p>
+        }
+      </div>
+    }
+  } @else {
+    @if (setupMode() === 'add') {
+      <app-building-setup
+        mode="add"
+        [existingIds]="staircaseIds()"
+        [busy]="busy()"
+        (submitted)="onSetup($event)"
+        (cancel)="setupMode.set(null)"
+      />
+    }
+
+    <div class="filters" role="search" aria-label="Filtri della palazzina">
+      <div class="field">
+        <span id="filter-staircase">Scala</span>
+        <div class="segmented" role="group" aria-labelledby="filter-staircase">
+          <button
+            type="button"
+            class="segment"
+            [class.is-on]="!filters().staircaseId"
+            [attr.aria-pressed]="!filters().staircaseId"
+            (click)="setFilters({ staircaseId: '' })"
+          >
+            Tutte
+          </button>
+          @for (staircase of registry()!.staircases; track staircase.id) {
+            <button
+              type="button"
+              class="segment"
+              [class.is-on]="filters().staircaseId === staircase.id"
+              [attr.aria-pressed]="filters().staircaseId === staircase.id"
+              (click)="setFilters({ staircaseId: staircase.id })"
+            >
+              {{ staircase.label }}
+            </button>
+          }
+        </div>
+      </div>
+      <div class="field level-field">
+        <label for="filter-level">Piano</label>
+        <div class="stepper">
+          <select id="filter-level" (change)="setLevel($any($event.target).value)">
+            <option value="" [selected]="filters().level === null">Tutti i piani</option>
+            @for (level of allLevels(); track level) {
+              <option [value]="level" [selected]="filters().level === level">
+                {{ levelName(level) }}
+              </option>
+            }
+          </select>
+          <button
+            type="button"
+            class="secondary icon-only"
+            aria-label="Piano superiore"
+            [disabled]="!canStep(1)"
+            (click)="stepLevel(1)"
+          >
+            <app-icon [d]="icons.arrowUp" />
+          </button>
+          <button
+            type="button"
+            class="secondary icon-only"
+            aria-label="Piano inferiore"
+            [disabled]="!canStep(-1)"
+            (click)="stepLevel(-1)"
+          >
+            <app-icon [d]="icons.arrowDown" />
+          </button>
+        </div>
+      </div>
+      <div class="field">
+        <label for="filter-status">Stato</label>
+        <select id="filter-status" (change)="setFilters({ status: $any($event.target).value })">
+          @for (option of statusOptions(); track option.value) {
+            <option [value]="option.value" [selected]="filters().status === option.value">
+              {{ option.label }}
+            </option>
+          }
+        </select>
+      </div>
+      <div class="field">
+        <label for="filter-unit">Appartamento</label>
+        <select
+          id="filter-unit"
+          (change)="$any($event.target).value && select($any($event.target).value)"
+        >
+          <option value="" [selected]="selected()?.type !== 'unit'">Scegli un interno</option>
+          @for (view of views(); track view.id) {
+            <option [value]="view.id" [selected]="view.id === selectedId()">
+              {{ view.unit.staircaseId }} · {{ view.label
+              }}{{ view.unit.label ? ' · ' + view.unit.label : '' }}
+            </option>
+          }
+        </select>
+      </div>
+      <div class="field search-field">
+        <label for="filter-query">
+          {{ caps().personalData ? 'Cerca interno o proprietario' : 'Cerca interno' }}
+        </label>
+        <input
+          id="filter-query"
+          type="search"
+          autocomplete="off"
+          [placeholder]="caps().personalData ? 'Es. 12, D12, Rossi' : 'Es. 12 o D12'"
+          [value]="filters().query"
+          (input)="setFilters({ query: $any($event.target).value })"
+        />
+      </div>
+    </div>
+
+    <div class="summary-row">
+      <p class="count" aria-live="polite">
+        {{ matchCount() }} {{ matchCount() === 1 ? 'unità corrisponde' : 'unità corrispondono' }} su
+        {{ views().length }}
+        @if (caps().diaryLinks) {
+          · {{ highlightedCount() }} con episodi collegati
+        }
+      </p>
+      <div class="quick">
+        @if (mineUnit()) {
+          <button type="button" class="chip" (click)="showMine()">
+            <app-icon name="home" /> Il mio appartamento
+          </button>
+        }
+        <button type="button" class="chip" (click)="resetFilters()">Azzera filtri</button>
+      </div>
+    </div>
+
+    @if (searchResults().length) {
+      <ul class="results" aria-label="Risultati della ricerca">
+        @for (view of searchResults(); track view.id) {
+          <li>
+            <button type="button" class="chip" (click)="select(view.id)">
+              {{ view.unit.staircaseId }} · {{ view.label }}
+              @if (view.ownerHint) {
+                <span class="muted">· {{ view.ownerHint }}</span>
+              }
+            </button>
+          </li>
+        }
+      </ul>
+    }
+
+    <div class="layout" [class.has-card]="!!selected() && !sheet()">
+      <div class="main-column">
+        <app-building-plan-2d
+          [registry]="registry()!"
+          [views]="views()"
+          [staircases]="staircases()"
+          [levels]="levels()"
+          [selectedId]="selectedId()"
+          [personalData]="caps().personalData"
+          (select)="select($event)"
+        />
+
+        <details class="legend" open>
+          <summary>Legenda</summary>
+          <ul>
+            @if (caps().personalData) {
+              @for (item of legendTones; track item.tone) {
+                <li>
+                  <span class="swatch-tone" [attr.data-tone]="item.tone" aria-hidden="true">
+                    {{ item.symbol }}
+                  </span>
+                  {{ item.label }}
+                </li>
+              }
+            } @else {
+              <li>Stato di occupazione nascosto in modalità riservata</li>
+            }
+            @if (caps().diaryLinks) {
+              @for (item of highlightLegend; track item.highlight) {
+                <li>
+                  <span
+                    class="swatch-ring"
+                    [attr.data-highlight]="item.highlight"
+                    aria-hidden="true"
+                  ></span>
+                  {{ item.label }}
+                </li>
+              }
+              <li>
+                <span class="swatch-badge" aria-hidden="true">3</span> Numero di episodi collegati
+              </li>
+            }
+            <li>
+              <span class="swatch-mine" aria-hidden="true"><app-icon name="home" /></span> Il mio
+              appartamento
+            </li>
+            <li><span class="swatch-verify" aria-hidden="true"></span> Dati da verificare</li>
+            <li><span class="swatch-dim" aria-hidden="true"></span> Escluso da filtro o ricerca</li>
+            <li>
+              <span class="swatch-out" aria-hidden="true"></span> Piano non servito dalla scala
+            </li>
+          </ul>
+        </details>
+
+        @if (general().length) {
+          <section class="general" aria-labelledby="general-title">
+            <h3 id="general-title">Parti comuni dell’edificio</h3>
+            <ul>
+              @for (space of general(); track space.id) {
+                <li>
+                  <button
+                    type="button"
+                    class="chip"
+                    [attr.data-element-id]="space.id"
+                    (click)="select(space.id)"
+                  >
+                    <app-icon [d]="spaceIcon(space.kind)" />
+                    {{ space.label }}
+                    @if (space.level !== null) {
+                      <span class="muted">· {{ levelName(space.level) }}</span>
+                    }
+                  </button>
+                </li>
+              }
+            </ul>
+          </section>
+        }
+
+        <p class="hint disclaimer">
+          {{ storageNote() }} La palazzina non attribuisce i rumori: un collegamento “ipotesi di
+          provenienza” è una tua annotazione, non un accertamento. Nomi e dati di terzi vanno
+          trattati con riservatezza e solo per il tuo uso personale.
+        </p>
+      </div>
+
+      @if (selected() && !sheet()) {
+        <app-building-card
+          class="side-card"
+          [elementId]="selectedId()!"
+          (close)="closeCard()"
+          (selectElement)="select($event)"
+        />
+      }
+    </div>
+
+    @if (selected() && sheet()) {
+      <div class="sheet">
+        <app-building-card
+          [elementId]="selectedId()!"
+          [modal]="true"
+          (close)="closeCard()"
+          (selectElement)="select($event)"
+        />
+      </div>
+    }
+  }
+</section>

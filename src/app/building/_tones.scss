@@ -1,0 +1,36 @@
+// Colori condivisi da vista 2D, vista 3D e legenda: stato di occupazione ed evidenziazioni.
+[data-tone='owner-occupied'] {
+  --tone: #22c55e;
+}
+
+[data-tone='rented'] {
+  --tone: #a78bfa;
+}
+
+[data-tone='vacant'] {
+  --tone: #cbd5e1;
+}
+
+[data-tone='other'] {
+  --tone: #fbbf24;
+}
+
+[data-tone='unknown'] {
+  --tone: #64748b;
+}
+
+[data-tone='hidden'] {
+  --tone: #334155;
+}
+
+[data-highlight='listening'] {
+  --hl: #22d3ee;
+}
+
+[data-highlight='suspected'] {
+  --hl: #fb923c;
+}
+
+[data-highlight='mentioned'] {
+  --hl: #e2e8f0;
+}

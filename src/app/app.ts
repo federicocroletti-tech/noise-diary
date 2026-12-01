@@ -163,7 +163,7 @@ const DETAIL_MODAL_QUERY = '(max-width: 1099.98px)';
 })
 export class App implements OnDestroy {
   private readonly injector = inject(Injector);
-  private readonly mapContext = inject(MapContext);
+  protected readonly mapContext = inject(MapContext);
   private readonly router = inject(Router);
   protected readonly gridState = inject(DiaryGridState);
   private readonly homePlans = inject(HomePlanStore);
@@ -317,7 +317,10 @@ export class App implements OnDestroy {
       this.mapContext.planScope.set(open ? this.planScope() : null);
     });
     effect(() => {
-      if (this.mapContext.sessionState() === 'closed' && this.router.url.startsWith('/mappa')) {
+      if (
+        this.mapContext.sessionState() === 'closed' &&
+        /^\/(mappa|palazzina)/.test(this.router.url)
+      ) {
         void this.router.navigateByUrl('/');
       }
     });
@@ -893,7 +896,7 @@ export class App implements OnDestroy {
     const cloudAccount = this.accountMode() === 'signed-in';
     const confirmation = window.prompt(
       cloudAccount
-        ? 'Questa operazione elimina in modo permanente tutti gli episodi e gli audio dell’account da tutti i dispositivi. I backup esportati non verranno eliminati. Digita ELIMINA per confermare.'
+        ? 'Questa operazione elimina in modo permanente tutti gli episodi, gli audio, la piantina e la palazzina dell’account da tutti i dispositivi. I backup esportati non verranno eliminati. Digita ELIMINA per confermare.'
         : `Questa operazione elimina episodi, registrazioni e chiave del profilo "${this.activeProfile()?.name ?? ''}" da questo browser. ` +
             'Non elimina backup esportati, file scaricati o copie di altri dispositivi. ' +
             'Chiudi le altre schede del diario, poi digita ELIMINA per confermare.',
@@ -916,7 +919,7 @@ export class App implements OnDestroy {
         this.authMode.set('unlocked');
         this.storageError.set('');
         this.importStatus.set(
-          'Tutti gli episodi, gli audio e la piantina dell’account sono stati eliminati.',
+          'Tutti gli episodi, gli audio, la piantina e la palazzina dell’account sono stati eliminati.',
         );
         return;
       }
@@ -933,6 +936,10 @@ export class App implements OnDestroy {
       if (profile) {
         await this.homePlans.removeScope(`local:${profile.id}`).catch(() => undefined);
         await PlanStore.clearScope(`local:${profile.id}`).catch(() => undefined);
+        // Pulizia non bloccante: senza la chiave del profilo il record è già indecifrabile.
+        void import('./building/building-storage')
+          .then(({ deleteBuildingRecord }) => deleteBuildingRecord(`local:${profile.id}`))
+          .catch(() => undefined);
       }
       if (profile && !profile.legacy) {
         this.profileService.deleteProfile(profile.id);
@@ -1984,7 +1991,8 @@ export class App implements OnDestroy {
     }
   }
 
-  private homePlanScope(): HomePlanScope {
+  /** Archivio privato del diario aperto: vale per piantina e palazzina. */
+  private diaryScope(): HomePlanScope {
     if (this.accountMode() === 'signed-in') {
       return {
         id: `account:${this.accountUser()?.id ?? 'sconosciuto'}`,
@@ -2028,7 +2036,8 @@ export class App implements OnDestroy {
       this.events.set(initialEvents);
       this.selectedEventId.set(null);
       this.storageError.set('');
-      void this.homePlans.open(this.homePlanScope());
+      void this.homePlans.open(this.diaryScope());
+      this.mapContext.diaryScope.set(this.diaryScope());
       return revision === this.diaryRevision;
     } catch (error) {
       if (revision !== this.diaryRevision) {
@@ -2046,6 +2055,7 @@ export class App implements OnDestroy {
     this.diaryRevision += 1;
     this.audioRequestId += 1;
     this.homePlans.close();
+    this.mapContext.diaryScope.set(null);
     this.revokeAudioUrls();
     this.events.set([]);
     this.audioClips.set([]);

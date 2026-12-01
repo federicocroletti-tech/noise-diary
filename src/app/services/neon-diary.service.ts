@@ -113,6 +113,9 @@ export class NeonDiaryService {
       }
     }
     await this.deleteHomePlan();
+    // Caricato solo qui: la palazzina non pesa sul bundle iniziale.
+    const { deleteAccountBuilding } = await import('../building/building-remote');
+    await deleteAccountBuilding({ ignoreMissingTable: true });
   }
 
   /** Piantina della casa salvata nell'account (una sola per utente), oppure `null`. */
