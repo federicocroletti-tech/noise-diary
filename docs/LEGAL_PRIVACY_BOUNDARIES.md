@@ -15,6 +15,7 @@ Diario Rumore è, nella fase corrente, uno strumento personale per organizzare a
 
 - Non registrare continuamente l’ambiente. La registrazione audio deve essere avviata dall’utente in modo esplicito e fermata quando non necessaria.
 - Una registrazione può acquisire conversazioni, voci, immagini, luoghi o informazioni di terzi. Prima di registrare, conservare o condividere, l’utente deve valutare necessità, proporzionalità, contesto e regole applicabili; l’app non stabilisce se la registrazione sia lecita.
+- Il rapporto di integrità audio ricalcola SHA-256 sui byte disponibili e registra metadati essenziali e un hash del rapporto. L’orario usa l’orologio del dispositivo: il rapporto non è una firma digitale, una marca temporale attendibile, una misurazione acustica o una certificazione di origine/autenticità.
 - Le registrazioni non vanno diffuse o pubblicate. Ogni condivisione deve essere selettiva, motivata e limitata al destinatario e allo scopo pertinenti.
 - L’utente deve poter rimuovere o oscurare nomi, indirizzi, recapiti, targhe, volti, voci identificabili, metadati e dettagli non pertinenti prima dell’export.
 - L’app non invia automaticamente email, PEC, audio o documenti ad amministratori, legali, tecnici, forze dell’ordine, Comune, ARPA o altri destinatari.
