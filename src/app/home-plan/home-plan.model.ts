@@ -57,6 +57,10 @@ export interface HomeOpening {
 export interface HomeFloor {
   id: string;
   label: string;
+  /** Chi abita al piano di sopra (cognome sul campanello, interno…): resta nei dati privati del diario. */
+  above?: string;
+  /** Chi abita al piano di sotto. */
+  below?: string;
   width: number;
   height: number;
   rooms: HomeRoom[];
@@ -88,6 +92,10 @@ function isText(value: unknown, allowEmpty = false): value is string {
   return (
     typeof value === 'string' && value.length <= MAX_TEXT && (allowEmpty || value.trim().length > 0)
   );
+}
+
+function isOptionalText(value: unknown): boolean {
+  return value === undefined || isText(value, true);
 }
 
 function isRect(value: Record<string, unknown>): boolean {
@@ -146,6 +154,8 @@ function isFloor(value: unknown): value is HomeFloor {
     typeof value['id'] === 'string' &&
     ID_PATTERN.test(value['id']) &&
     isText(value['label']) &&
+    isOptionalText(value['above']) &&
+    isOptionalText(value['below']) &&
     isCoordinate(value['width']) &&
     isCoordinate(value['height']) &&
     (value['width'] as number) > 0 &&

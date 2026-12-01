@@ -19,6 +19,24 @@
   cursor: crosshair;
 }
 
+.vertical-neighbor {
+  margin: 0 0 0.35rem;
+  padding: 0.3rem 0.65rem;
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+  color: var(--muted);
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+
+  strong {
+    color: var(--text);
+  }
+
+  &.is-below {
+    margin: 0.35rem 0 0;
+  }
+}
+
 .is-edit {
   touch-action: none;
 }

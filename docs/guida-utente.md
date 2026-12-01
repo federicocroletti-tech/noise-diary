@@ -72,7 +72,7 @@ Premi **Salva evento** anche se scegli lo stato **Bozza**. Il modulo non viene s
 Dalla pagina **Mappa** scegli **Piantina**. Puoi partire da un modello da adattare, da zero oppure importare un file di piantina JSON. La piantina si disegna una volta sola e serve a segnare, in ogni episodio, dove ti trovavi.
 
 - **Modifica piantina:** aggiungi stanze scegliendone il tipo, trascinale per spostarle e usa il quadratino nell’angolo per ridimensionarle. Da tastiera seleziona una stanza con Tab e spostala con le frecce. Nome, posizione e misure in centimetri sono modificabili anche dal pannello laterale.
-- **Piani:** aggiungi un piano per cantina, mansarda o box. Le aree di contesto (vicini, scale, esterno) aiutano a orientarsi ma non sono stanze selezionabili.
+- **Piani:** aggiungi un piano per cantina, mansarda o box. Le aree di contesto (vicini, scale, esterno) aiutano a orientarsi ma non sono stanze selezionabili. In **Piano di sopra** e **Piano di sotto** puoi indicare chi abita sopra e sotto (cognome sul campanello o interno): l’indicazione compare sopra e sotto la piantina, anche nel modulo e nel dettaglio degli episodi.
 - **Mappa degli episodi:** ogni punto è un episodio, colorato secondo l’intensità percepita; il numero arancione indica quanti episodi sono stati annotati in quella stanza nel periodo scelto. Nell’elenco **Senza posizione** puoi segnare il punto anche dopo.
 - **Planimetria PDF:** la scheda dedicata conserva la funzione precedente per segnare l’origine percepita su un PDF caricato.
 

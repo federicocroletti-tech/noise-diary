@@ -77,6 +77,32 @@
           </label>
           <div class="pair">
             <label>
+              <span>Piano di sopra</span>
+              <input
+                type="text"
+                maxlength="80"
+                placeholder="Chi abita sopra"
+                [value]="current.above ?? ''"
+                (change)="setNeighbor('above', $any($event.target).value)"
+              />
+            </label>
+            <label>
+              <span>Piano di sotto</span>
+              <input
+                type="text"
+                maxlength="80"
+                placeholder="Chi abita sotto"
+                [value]="current.below ?? ''"
+                (change)="setNeighbor('below', $any($event.target).value)"
+              />
+            </label>
+          </div>
+          <p class="hint">
+            Cognome sul campanello o interno: compare sopra e sotto la piantina, anche negli
+            episodi.
+          </p>
+          <div class="pair">
+            <label>
               <span>Larghezza (cm)</span>
               <input
                 #floorWidth

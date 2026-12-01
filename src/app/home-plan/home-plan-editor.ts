@@ -113,6 +113,19 @@ export class HomePlanEditor {
     }
   }
 
+  protected setNeighbor(side: 'above' | 'below', value: string): void {
+    const text = value.trim().slice(0, 80);
+    this.updateCurrentFloor((current) => {
+      const next: HomeFloor = { ...current };
+      if (text) {
+        next[side] = text;
+      } else {
+        delete next[side];
+      }
+      return next;
+    });
+  }
+
   protected resizeFloor(field: 'width' | 'height', value: number, element: HTMLInputElement): void {
     const floor = this.floor();
     if (!floor) {

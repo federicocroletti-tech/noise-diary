@@ -19,6 +19,17 @@ describe('home-plan model', () => {
     ).toMatchObject({ areas: [], openings: [] });
   });
 
+  it('keeps who lives above and below a floor and rejects non-text values', () => {
+    const starter = createStarterPlan('2026-12-01T00:00:00.000Z');
+    const floor = { ...starter.floors[0], above: 'Interno 7', below: 'Interno 3' };
+
+    expect(normalizeHomePlan({ ...starter, floors: [floor] })?.floors[0]).toMatchObject({
+      above: 'Interno 7',
+      below: 'Interno 3',
+    });
+    expect(normalizeHomePlan({ ...starter, floors: [{ ...floor, below: 3 }] })).toBeNull();
+  });
+
   it('rejects plans with unknown room kinds or duplicated room ids', () => {
     const starter = createStarterPlan();
     const room = starter.floors[0].rooms[0];

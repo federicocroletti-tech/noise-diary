@@ -11,6 +11,8 @@ test.describe('Piantina della casa', () => {
     await expect(page.getByRole('heading', { name: 'Mappa della casa' })).toBeVisible();
 
     await page.getByRole('button', { name: 'Parti da un modello da adattare' }).click();
+    await page.getByLabel('Piano di sopra').fill('Interno 7');
+    await page.getByLabel('Piano di sopra').press('Tab');
     await page.getByRole('button', { name: 'Salva piantina' }).click();
     await expect(
       page.getByText('Piantina salvata e cifrata in questo profilo locale.'),
@@ -23,6 +25,7 @@ test.describe('Piantina della casa', () => {
     await page.getByRole('button', { name: 'Nuovo episodio' }).click();
     const form = page.locator('form.event-form');
     await form.getByLabel('Luogo').fill('Casa sintetica');
+    await expect(form.getByText('Piano di sopra: Interno 7')).toBeVisible();
     await form.getByRole('button', { name: 'Segna la posizione in Camera' }).click();
     await expect(form.getByLabel('Stanza (se applicabile)')).toHaveValue('Camera');
     await expect(form.getByText('Dove sei:')).toContainText('Camera');

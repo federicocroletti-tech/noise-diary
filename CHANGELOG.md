@@ -10,6 +10,7 @@ Le modifiche rilevanti per gli utenti sono registrate qui. Il formato segue le c
 - Dettaglio episodio a sezioni (quando, dove, percezione, descrizione e note, audio, cronologia) affiancato alla tabella su schermi ampi e a tutto schermo su smartphone, con navigazione tra episodi.
 - Piantina vettoriale della casa con editor (stanze, piani, aree di contesto, import ed export JSON), cifrata nei profili locali e salvata nell’account online (tabella `diary_home_plans` con RLS, migrazione 002) così da ritrovarla su ogni dispositivo; posizione di ascolto per episodio con compilazione automatica della stanza e mappa con conteggio degli episodi per stanza.
 - Rapporto JSON di verifica SHA-256 per le registrazioni audio.
+- Piantina: per ogni piano si può indicare chi abita al piano di sopra e di sotto; l’indicazione compare attorno alla piantina, nel modulo e nel dettaglio degli episodi.
 - Account Neon email/password con verifica OTP, recupero password e sincronizzazione cloud per utente; audio su storage privato tramite Function autenticata.
 - Profili locali indipendenti con vault e archivi cifrati separati; il diario preesistente resta intatto e può essere trasferito solo tramite backup esplicito.
 - Caso documentale pilota per episodi di rumore, indice generato, policy editoriali e controlli pull request senza segreti.

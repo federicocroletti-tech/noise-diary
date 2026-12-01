@@ -1,3 +1,8 @@
+@if (floor().above) {
+  <p class="vertical-neighbor">
+    <span aria-hidden="true">↑</span> Piano di sopra: <strong>{{ floor().above }}</strong>
+  </p>
+}
 <svg
   #svg
   class="plan-svg"
@@ -207,3 +212,8 @@
     </g>
   }
 </svg>
+@if (floor().below) {
+  <p class="vertical-neighbor is-below">
+    <span aria-hidden="true">↓</span> Piano di sotto: <strong>{{ floor().below }}</strong>
+  </p>
+}
