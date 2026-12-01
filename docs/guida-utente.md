@@ -13,6 +13,7 @@ Nell’app trovi le stesse istruzioni dal collegamento **Guida all’uso** nell�
 - [Cercare, filtrare e correggere](#cercare-filtrare-e-correggere)
 - [Registrare e riascoltare audio](#registrare-e-riascoltare-audio)
 - [Backup e importazione](#backup-e-importazione)
+- [Fascicolo e condivisione con professionisti](#fascicolo-e-condivisione-con-professionisti)
 - [Password e recupero](#password-e-recupero)
 - [Privacy, installazione e limiti](#privacy-installazione-e-limiti)
 - [Risolvere i problemi comuni](#risolvere-i-problemi-comuni)
@@ -132,6 +133,15 @@ CSV, Excel, Word e PDF non sono accettati. ID duplicati nello stesso file o camp
 **Ripristina backup** non è un’aggiunta: sostituisce tutti gli episodi e gli audio del diario aperto dopo conferma. Un JSON senza audio elimina gli audio già presenti. Esporta prima un backup cifrato e verifica l’importazione prima di cancellare gli originali.
 
 Nel cloud un errore di rete o storage può lasciare un’importazione parziale: controlla episodi e audio dopo il trasferimento. Per i dettagli tecnici e le precauzioni aggiuntive, consulta [cifratura e importazione locale](./local-encrypted-import.md).
+
+## Fascicolo e condivisione con professionisti
+
+Disponibili solo con l’account online, dai collegamenti **Fascicolo** e **Condivisi con me** nell’intestazione.
+
+- **Fascicolo:** raccoglie documenti (fino a 100 MB ciascuno), unità dell’edificio con la loro posizione rispetto a te (sopra, sotto, di fianco), fatti e ipotesi, note e comunicazioni. Ogni voce ha uno stato esplicito, per esempio «Documentato», «Ipotesi tecnica» o «Da verificare», e può citare i documenti da cui deriva. Per ogni documento l’app calcola l’impronta SHA-256 e la verifica a ogni download.
+- **Importa pacchetto (.zip):** carica in un colpo solo un archivio con `fascicolo.json` e i file indicati. Prima di scrivere qualcosa, l’app controlla formato, dimensioni e impronte; voci e file con lo stesso ID vengono aggiornati, i file identici non vengono ricaricati.
+- **Condivisione:** inviti un professionista indicandone l’email, con un’etichetta ed eventualmente una scadenza. L’invitato crea o usa un proprio account con quell’indirizzo verificato e trova i tuoi dati in **Condivisi con me**: diario, audio e fascicolo, in sola lettura e sempre aggiornati. Ogni consultazione e ogni download compare nel **Registro accessi**. La revoca è immediata, ma non cancella le copie che il professionista ha già scaricato.
+- I dati del fascicolo sono nel cloud dell’account come gli episodi: protetti da autorizzazioni per utente, non cifrati end-to-end. Il repository pubblico del progetto non contiene mai documenti o dati personali.
 
 ## Password e recupero
 

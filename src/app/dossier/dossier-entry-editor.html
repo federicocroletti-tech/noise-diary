@@ -1,0 +1,121 @@
+<form class="editor" (ngSubmit)="submit()" aria-labelledby="dossier-editor-title">
+  <h3 id="dossier-editor-title">{{ entry() ? 'Modifica voce' : 'Nuova voce del fascicolo' }}</h3>
+
+  @if (!entry()) {
+    <label>
+      Tipo
+      <select name="kind" [(ngModel)]="draft.kind">
+        @for (kind of kinds; track kind) {
+          <option [ngValue]="kind">{{ kindLabels[kind] }}</option>
+        }
+      </select>
+    </label>
+  }
+
+  <label>
+    Titolo
+    <input name="title" required maxlength="300" [(ngModel)]="draft.title" />
+  </label>
+
+  <div class="row">
+    <label>
+      Data
+      <input type="date" name="date" [(ngModel)]="draft.date" />
+    </label>
+    <label>
+      Stato dell’informazione
+      <select name="status" [(ngModel)]="draft.status">
+        @for (status of statuses; track status) {
+          <option [ngValue]="status">{{ statusLabels[status] }}</option>
+        }
+      </select>
+    </label>
+    <label>
+      Ordine
+      <input type="number" name="order" [(ngModel)]="draft.order" />
+    </label>
+  </div>
+
+  @if (draft.kind === 'section' || draft.kind === 'finding') {
+    <label>
+      Sezione
+      <select name="category" [(ngModel)]="draft.category">
+        @for (area of areas; track area) {
+          <option [ngValue]="area">{{ areaLabels[area] }}</option>
+        }
+      </select>
+    </label>
+  } @else {
+    <label>
+      Categoria
+      <input name="category" maxlength="80" placeholder="Es. Planimetrie, Verbali, PEC" [(ngModel)]="draft.category" />
+    </label>
+  }
+
+  @if (draft.kind === 'unit') {
+    <div class="row">
+      <label>
+        Posizione rispetto a te
+        <select name="relation" [(ngModel)]="draft.relation">
+          @for (relation of relations; track relation) {
+            <option [ngValue]="relation">{{ relationLabels[relation] }}</option>
+          }
+        </select>
+      </label>
+      <label>Scala <input name="staircase" maxlength="40" [(ngModel)]="draft.staircase" /></label>
+      <label>Piano <input name="floor" maxlength="40" [(ngModel)]="draft.floor" /></label>
+      <label>Riferimento <input name="reference" maxlength="80" placeholder="Es. E90" [(ngModel)]="draft.reference" /></label>
+    </div>
+    <label>Nominativo <input name="occupants" maxlength="300" [(ngModel)]="draft.occupants" /></label>
+    <label>Codici (separati da virgola) <input name="codes" [(ngModel)]="draft.codes" /></label>
+    <label>Locali a contatto <textarea name="contact" rows="3" maxlength="2000" [(ngModel)]="draft.contact"></textarea></label>
+  }
+
+  @if (draft.kind === 'communication') {
+    <div class="row">
+      <label>Canale <input name="channel" maxlength="80" placeholder="PEC, email, telefono…" [(ngModel)]="draft.channel" /></label>
+      <label>Da <input name="from" maxlength="300" [(ngModel)]="draft.from" /></label>
+      <label>A <input name="to" maxlength="300" [(ngModel)]="draft.to" /></label>
+    </div>
+    <label>Esito / risposta <textarea name="outcome" rows="3" maxlength="4000" [(ngModel)]="draft.outcome"></textarea></label>
+  }
+
+  @if (draft.kind === 'document') {
+    <label>
+      File {{ entry()?.file ? '(lascia vuoto per mantenere quello attuale)' : '' }}
+      <input type="file" name="file" (change)="onFile($event)" />
+    </label>
+    <label>Provenienza <input name="source" maxlength="500" placeholder="Es. Portale condominiale, PEC del…" [(ngModel)]="draft.source" /></label>
+    <p class="hint">Massimo 100 MB. L’impronta SHA-256 viene calcolata sul dispositivo e verificata a ogni download.</p>
+  }
+
+  <label>
+    Testo
+    <textarea name="body" rows="6" maxlength="20000" [(ngModel)]="draft.body"></textarea>
+  </label>
+  <label>
+    Etichette (separate da virgola)
+    <input name="tags" [(ngModel)]="draft.tags" />
+  </label>
+
+  @if (documents().length && draft.kind !== 'document') {
+    <label>
+      Fonti collegate (Ctrl/Cmd per selezionarne più di una)
+      <select name="sources" multiple size="6" [(ngModel)]="draft.sourceIds">
+        @for (doc of documents(); track doc.id) {
+          <option [ngValue]="doc.id">{{ doc.date ?? '—' }} · {{ doc.title }}</option>
+        }
+      </select>
+    </label>
+  }
+
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+  <div class="actions">
+    <button type="button" class="secondary" (click)="cancel.emit()">Annulla</button>
+    <button type="submit" class="primary" [disabled]="busy() || hashing()">
+      {{ hashing() ? 'Calcolo impronta…' : busy() ? 'Salvataggio…' : 'Salva' }}
+    </button>
+  </div>
+</form>

@@ -45,6 +45,56 @@ export interface Database {
         { user_id?: string; payload: unknown; updated_at?: string },
         { user_id?: string; payload?: unknown; updated_at?: string }
       >;
+      dossier_entries: DatabaseTable<
+        { id: string; user_id: string; kind: string; payload: unknown; updated_at: string },
+        { id: string; user_id?: string; kind: string; payload: unknown; updated_at?: string },
+        { id?: string; user_id?: string; kind?: string; payload?: unknown; updated_at?: string }
+      >;
+      dossier_shares: DatabaseTable<
+        {
+          id: string;
+          owner_id: string;
+          grantee_email: string;
+          label: string;
+          role: string;
+          created_at: string;
+          expires_at: string | null;
+          revoked_at: string | null;
+        },
+        {
+          id: string;
+          owner_id?: string;
+          grantee_email: string;
+          label?: string;
+          role?: string;
+          created_at?: string;
+          expires_at?: string | null;
+          revoked_at?: string | null;
+        },
+        {
+          id?: string;
+          owner_id?: string;
+          grantee_email?: string;
+          label?: string;
+          role?: string;
+          created_at?: string;
+          expires_at?: string | null;
+          revoked_at?: string | null;
+        }
+      >;
+      dossier_access_log: DatabaseTable<
+        {
+          id: number;
+          owner_id: string;
+          actor_id: string;
+          actor_email: string;
+          action: string;
+          target: string | null;
+          at: string;
+        },
+        never,
+        never
+      >;
     };
     Views: Record<string, never>;
     Functions: Record<string, never>;

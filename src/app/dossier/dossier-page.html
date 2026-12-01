@@ -1,0 +1,80 @@
+<main class="dossier-page" aria-labelledby="dossier-title">
+  <header class="page-head">
+    <div>
+      <h2 id="dossier-title">Fascicolo</h2>
+      <p class="muted">
+        Documenti, posizione nell’edificio, analisi e comunicazioni del tuo account. Visibili solo a te e ai professionisti che inviti
+        in sola lettura.
+      </p>
+    </div>
+    @if (state() === 'ready') {
+      <div class="page-actions">
+        <button type="button" class="primary" (click)="editing.set(null)">Nuova voce</button>
+        <button type="button" class="secondary" [disabled]="importProgress() !== null" (click)="packageInput.click()">
+          Importa pacchetto (.zip)
+        </button>
+        <input #packageInput class="sr-only" type="file" accept=".zip,application/zip" (change)="importPackage($event)" />
+      </div>
+    }
+  </header>
+
+  @if (message()) {
+    <p class="notice ok" role="status">{{ message() }}</p>
+  }
+  @if (error()) {
+    <p class="notice error" role="alert">{{ error() }}</p>
+  }
+  @if (importProgress(); as progress) {
+    <p class="notice" role="status" aria-live="polite">
+      Importazione {{ progress.done }}/{{ progress.total || '…' }} {{ progress.current }} — non chiudere la pagina.
+    </p>
+  }
+
+  @switch (state()) {
+    @case ('loading') {
+      <p class="muted" role="status">Caricamento del fascicolo…</p>
+    }
+    @case ('local') {
+      <p class="notice">Il fascicolo e la condivisione funzionano con l’account online. Accedi con email e password per usarli.</p>
+    }
+    @case ('error') {
+      <button type="button" class="secondary" (click)="load()">Riprova</button>
+    }
+    @case ('ready') {
+      <nav class="tabs" aria-label="Sezioni del fascicolo">
+        @for (item of tabs; track item.id) {
+          <button type="button" [class.active]="tab() === item.id" [attr.aria-pressed]="tab() === item.id" (click)="tab.set(item.id)">
+            {{ item.label }}
+          </button>
+        }
+      </nav>
+      @if (tab() === 'sharing') {
+        <app-dossier-sharing />
+      } @else {
+        <app-dossier-content
+          [entries]="entries()"
+          [tab]="contentTab()"
+          [busyId]="busyId()"
+          (openDocument)="open($event)"
+          (downloadDocument)="download($event)"
+          (edit)="editing.set($event)"
+          (remove)="remove($event)"
+        />
+      }
+    }
+  }
+
+  @if (editing() !== undefined) {
+    <div class="overlay" role="dialog" aria-modal="true" aria-label="Modifica voce del fascicolo">
+      <div class="dialog">
+        <app-dossier-entry-editor
+          [entry]="editing() ?? null"
+          [documents]="documents()"
+          [busy]="saving()"
+          (save)="save($event)"
+          (cancel)="editing.set(undefined)"
+        />
+      </div>
+    </div>
+  }
+</main>
