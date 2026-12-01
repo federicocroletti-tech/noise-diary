@@ -1078,6 +1078,17 @@ export class App implements OnDestroy {
     );
   }
 
+  protected resolveAllImportConflicts(choice: ImportChoice): void {
+    this.pendingAppendImport.update((pending) =>
+      pending
+        ? {
+            ...pending,
+            conflicts: pending.conflicts.map((conflict) => ({ ...conflict, choice })),
+          }
+        : null,
+    );
+  }
+
   protected cancelAppendImport(): void {
     this.pendingAppendImport.set(null);
     this.importStatus.set('Importazione annullata; nessun episodio è stato modificato.');

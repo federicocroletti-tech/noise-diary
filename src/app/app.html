@@ -682,6 +682,20 @@
               Scegli quale versione mantenere. Le registrazioni audio vengono aggiunte senza
               eliminare quelle locali.
             </p>
+            @if (pending.conflicts.length > 1) {
+              <div class="actions">
+                <button
+                  type="button"
+                  class="secondary"
+                  (click)="resolveAllImportConflicts('keep-current')"
+                >
+                  Mantieni tutti gli episodi locali
+                </button>
+                <button type="button" class="secondary" (click)="resolveAllImportConflicts('use-file')">
+                  Usa tutti gli episodi del backup
+                </button>
+              </div>
+            }
             <ul>
               @for (conflict of pending.conflicts; track conflict.current.id) {
                 <li>

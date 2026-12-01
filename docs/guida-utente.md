@@ -115,7 +115,7 @@ Conserva file e password separatamente: il backup non si aggiorna automaticament
 
 Scegli **Backup → Importa file (aggiungi)** e seleziona un `.ndbackup` oppure un `.json`, fino a **120 MiB**. Per il backup cifrato inserisci la password usata all’esportazione.
 
-Gli episodi identici con lo stesso ID vengono saltati; per versioni diverse scegli quale mantenere e conferma l’importazione.
+Gli episodi identici con lo stesso ID vengono saltati; per versioni diverse scegli quale mantenere, anche per tutti insieme con **Usa tutti gli episodi del backup** o **Mantieni tutti gli episodi locali**, e conferma l’importazione.
 
 ### Prepara un JSON a mano
 

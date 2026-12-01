@@ -1596,6 +1596,47 @@ describe('App', () => {
     expect(compiled.textContent).toContain('Non disponibile');
   });
 
+  it('applies one choice to every episode with the same ID when importing', async () => {
+    const first = { ...syntheticEvent, id: 'same-id-1' };
+    const second = { ...syntheticEvent, id: 'same-id-2' };
+    const updatedFirst = { ...first, notes: 'Dichiarazione sintetica 1' };
+    const updatedSecond = { ...second, notes: 'Dichiarazione sintetica 2' };
+    storage.loadEvents.mockResolvedValue([first, second]);
+    storage.parseImport.mockReturnValue([updatedFirst, updatedSecond]);
+    const fixture = await createLocalFixture();
+    await createVault(fixture);
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    const input = compiled.querySelector<HTMLInputElement>('input[type="file"]');
+    if (!input) {
+      throw new Error('Diary import input is missing.');
+    }
+    const file = new File(['{"events":[]}'], 'diario-rumore.json', {
+      type: 'application/json',
+    });
+    Object.defineProperty(input, 'files', { configurable: true, value: [file] });
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    clickButton(fixture, 'Usa tutti gli episodi del backup');
+    const checked = compiled.querySelectorAll<HTMLInputElement>(
+      '.import-review input[type="radio"]:checked',
+    );
+    expect(Array.from(checked, (radio) => radio.parentElement?.textContent?.trim())).toEqual([
+      'Usa episodio del backup',
+      'Usa episodio del backup',
+    ]);
+
+    clickButton(fixture, 'Completa importazione');
+    await vi.waitFor(() =>
+      expect(savedEvents).toHaveBeenCalledWith([updatedFirst, updatedSecond]),
+    );
+    fixture.detectChanges();
+
+    expect(compiled.textContent).toContain('Aggiunti o aggiornati 2 episodi');
+  });
+
   it('imports encrypted backups and asks before importing historical plaintext JSON', async () => {
     const importedEvent = {
       id: 'encrypted-event',
