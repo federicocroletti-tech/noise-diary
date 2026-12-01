@@ -31,7 +31,7 @@ Un APK di **debug** compilato in locale usa invece una chiave diversa: Android r
 
 ## Build automatica e firma
 
-Il workflow [`android-release.yml`](../.github/workflows/android-release.yml) parte a ogni push su `main` che modifica l’app (sono esclusi i soli documenti) e può essere avviato a mano da **Actions**. Compila l’interfaccia, genera l’APK release, ne verifica la firma e pubblica la Release `android-v1.0.<numero esecuzione>` con il file `diario-rumore.apk`. Il numero di esecuzione è anche il `versionCode` Android, quindi ogni versione è più recente della precedente.
+Il workflow [`android-release.yml`](../.github/workflows/android-release.yml) parte a ogni push su `main` che modifica l’app (sono esclusi i soli documenti) e può essere avviato a mano da **Actions**. Esegue i test unitari, compila l’interfaccia, genera l’APK release, ne verifica la firma e pubblica la Release `android-v1.0.<numero esecuzione>` con il file `diario-rumore.apk`. Se un test fallisce, ad esempio perché gli episodi già salvati nell’account non sarebbero più leggibili, non viene pubblicato alcun APK. Il numero di esecuzione è anche il `versionCode` Android, quindi ogni versione è più recente della precedente.
 
 Ogni pull request compila inoltre un APK di debug nel job `android` della [validazione](../.github/workflows/content-validation.yml), così un errore di build viene bloccato prima del merge.
 
