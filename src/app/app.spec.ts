@@ -118,6 +118,9 @@ describe('App', () => {
     saveEventsAndClips: vi.fn().mockResolvedValue(undefined),
     deleteEvent: vi.fn().mockResolvedValue(undefined),
     deleteAll: vi.fn().mockResolvedValue(undefined),
+    loadHomePlan: vi.fn().mockResolvedValue(null),
+    saveHomePlan: vi.fn().mockResolvedValue(undefined),
+    deleteHomePlan: vi.fn().mockResolvedValue(undefined),
   };
   const cloudAudio = {
     save: vi.fn().mockResolvedValue(undefined),
@@ -192,6 +195,9 @@ describe('App', () => {
     cloudDiary.saveEventsAndClips.mockReset().mockResolvedValue(undefined);
     cloudDiary.deleteEvent.mockReset().mockResolvedValue(undefined);
     cloudDiary.deleteAll.mockReset().mockResolvedValue(undefined);
+    cloudDiary.loadHomePlan.mockReset().mockResolvedValue(null);
+    cloudDiary.saveHomePlan.mockReset().mockResolvedValue(undefined);
+    cloudDiary.deleteHomePlan.mockReset().mockResolvedValue(undefined);
     cloudAudio.save.mockReset().mockResolvedValue(undefined);
     cloudAudio.listByEvent.mockReset().mockResolvedValue([]);
     cloudAudio.getByIds.mockReset().mockResolvedValue([]);
@@ -270,6 +276,7 @@ describe('App', () => {
 
     expect(accountService.signIn).toHaveBeenCalledWith(user.email, 'account-password-2026');
     expect(cloudDiary.loadEvents).toHaveBeenCalledOnce();
+    await vi.waitFor(() => expect(cloudDiary.loadHomePlan).toHaveBeenCalledOnce());
     expect(compiled.textContent).toContain('Account · person@example.com');
     clickButton(fixture, 'Nuovo episodio');
     expect(compiled.textContent).toContain('Dati associati al tuo account');

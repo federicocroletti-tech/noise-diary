@@ -74,6 +74,7 @@ export class FloorMap {
   protected readonly planError = this.homePlans.error;
   protected readonly planNotice = this.homePlans.notice;
   protected readonly encrypted = this.homePlans.encrypted;
+  protected readonly inAccount = this.homePlans.inAccount;
   /** Piantina in modifica: quella salvata oppure un modello non ancora salvato. */
   protected readonly editorPlan = signal<HomePlan | null>(null);
   protected readonly saving = signal(false);
@@ -307,9 +308,9 @@ export class FloorMap {
       await this.homePlans.save(plan);
       this.editorPlan.set(null);
       this.message.set(
-        this.encrypted()
-          ? 'Piantina salvata e cifrata in questo profilo locale.'
-          : 'Piantina salvata su questo dispositivo.',
+        this.inAccount()
+          ? 'Piantina salvata nel tuo account.'
+          : 'Piantina salvata e cifrata in questo profilo locale.',
       );
     } catch (error) {
       this.error.set(error instanceof Error ? error.message : 'Impossibile salvare la piantina.');
@@ -372,7 +373,11 @@ export class FloorMap {
     }
     try {
       await this.homePlans.remove();
-      this.message.set('Piantina eliminata da questo dispositivo.');
+      this.message.set(
+        this.inAccount()
+          ? 'Piantina eliminata dal tuo account.'
+          : 'Piantina eliminata da questo dispositivo.',
+      );
     } catch (error) {
       this.error.set(error instanceof Error ? error.message : 'Impossibile eliminare la piantina.');
     }

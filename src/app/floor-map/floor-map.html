@@ -151,9 +151,9 @@
           </div>
           <p class="hint">
             {{
-              encrypted()
-                ? 'Piantina cifrata in questo profilo locale.'
-                : 'Piantina salvata solo su questo dispositivo, non sincronizzata con l’account.'
+              inAccount()
+                ? 'Piantina salvata nel tuo account: la ritrovi su ogni dispositivo dopo l’accesso.'
+                : 'Piantina cifrata in questo profilo locale.'
             }}
           </p>
         </div>
@@ -246,10 +246,12 @@
           <h3>Crea la piantina di casa</h3>
           <p>
             Disegna le stanze una volta sola: poi, in ogni episodio, ti basterà toccare il punto in
-            cui ti trovi. La piantina resta su questo dispositivo
+            cui ti trovi.
             {{
-              encrypted() ? 'ed è cifrata nel profilo locale' : 'e non viene caricata nel cloud'
-            }}.
+              inAccount()
+                ? 'La piantina viene salvata nel tuo account e la ritrovi su ogni dispositivo.'
+                : 'La piantina resta su questo dispositivo ed è cifrata nel profilo locale.'
+            }}
           </p>
         </div>
         <div class="empty-actions">

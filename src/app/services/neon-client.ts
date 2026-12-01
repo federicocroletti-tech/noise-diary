@@ -40,6 +40,11 @@ export interface Database {
           updated_at?: string;
         }
       >;
+      diary_home_plans: DatabaseTable<
+        { user_id: string; payload: unknown; updated_at: string },
+        { user_id?: string; payload: unknown; updated_at?: string },
+        { user_id?: string; payload?: unknown; updated_at?: string }
+      >;
     };
     Views: Record<string, never>;
     Functions: Record<string, never>;

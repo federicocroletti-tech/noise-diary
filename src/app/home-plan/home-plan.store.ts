@@ -4,6 +4,7 @@ import {
   isArrayBuffer,
   LocalVaultService,
 } from '../services/local-vault.service';
+import { NeonDiaryService } from '../services/neon-diary.service';
 import { HomePlan, isHomePlan, normalizeHomePlan } from './home-plan.model';
 
 /**
@@ -18,11 +19,25 @@ export const HOME_PLAN_DEV_URL = new InjectionToken<string | null>('HOME_PLAN_DE
       : null,
 });
 
+/** Piantina conservata nell'account online: la stessa su ogni dispositivo dopo l'accesso. */
+export interface HomePlanRemote {
+  loadHomePlan(): Promise<unknown>;
+  saveHomePlan(plan: HomePlan): Promise<void>;
+  deleteHomePlan(): Promise<void>;
+}
+
+export const HOME_PLAN_REMOTE = new InjectionToken<HomePlanRemote>('HOME_PLAN_REMOTE', {
+  providedIn: 'root',
+  factory: () => inject(NeonDiaryService),
+});
+
 export interface HomePlanScope {
   /** `local:<profilo>` oppure `account:<utente>`: ogni diario ha la propria piantina. */
   id: string;
   /** Nei profili locali la piantina è cifrata con la chiave del diario. */
   encrypted: boolean;
+  /** Diario dell'account: la piantina è salvata nel cloud, non in questo browser. */
+  remote?: boolean;
 }
 
 export type HomePlanState = 'closed' | 'loading' | 'ready' | 'unavailable';
@@ -85,6 +100,7 @@ function isStoredRecord(value: unknown): value is StoredRecord {
 export class HomePlanStore {
   private readonly vault = inject(LocalVaultService);
   private readonly devUrl = inject(HOME_PLAN_DEV_URL);
+  private readonly remote = inject(HOME_PLAN_REMOTE);
   private scope: HomePlanScope | null = null;
   private revision = 0;
 
@@ -93,6 +109,7 @@ export class HomePlanStore {
   readonly error = signal('');
   readonly notice = signal('');
   readonly encrypted = signal(false);
+  readonly inAccount = signal(false);
 
   async open(scope: HomePlanScope): Promise<void> {
     const revision = ++this.revision;
@@ -101,6 +118,7 @@ export class HomePlanStore {
     this.error.set('');
     this.notice.set('');
     this.encrypted.set(scope.encrypted);
+    this.inAccount.set(!!scope.remote);
     this.state.set('loading');
     try {
       let plan = await this.read(scope);
@@ -108,7 +126,7 @@ export class HomePlanStore {
         plan = await this.fetchDevPlan(this.devUrl);
         if (plan && revision === this.revision) {
           await this.write(scope, plan);
-          this.notice.set('Piantina di sviluppo caricata da local-dev su questo dispositivo.');
+          this.notice.set('Piantina di sviluppo caricata da local-dev.');
         }
       }
       if (revision !== this.revision) {
@@ -152,13 +170,16 @@ export class HomePlanStore {
 
   async remove(): Promise<void> {
     const scope = this.requireScope();
+    if (scope.remote) {
+      await this.remote.deleteHomePlan();
+    }
     await this.removeScope(scope.id);
     if (this.scope?.id === scope.id) {
       this.plan.set(null);
     }
   }
 
-  /** Elimina la piantina di un diario (anche non aperto), per esempio alla cancellazione del profilo. */
+  /** Elimina la piantina salvata in questo browser per un diario (anche non aperto). */
   async removeScope(scopeId: string): Promise<void> {
     await run('readwrite', (store) => store.delete(scopeId));
   }
@@ -170,7 +191,37 @@ export class HomePlanStore {
     return this.scope;
   }
 
-  private async read(scope: HomePlanScope): Promise<HomePlan | null> {
+  private read(scope: HomePlanScope): Promise<HomePlan | null> {
+    return scope.remote ? this.readAccount(scope) : this.readLocal(scope);
+  }
+
+  private async write(scope: HomePlanScope, plan: HomePlan): Promise<void> {
+    if (scope.remote) {
+      await this.remote.saveHomePlan(plan);
+      return;
+    }
+    await this.writeLocal(scope, plan);
+  }
+
+  private async readAccount(scope: HomePlanScope): Promise<HomePlan | null> {
+    const stored = await this.remote.loadHomePlan();
+    if (stored !== null && stored !== undefined) {
+      const plan = normalizeHomePlan(stored);
+      if (!plan) {
+        throw new Error('La piantina dell’account non ha un formato leggibile.');
+      }
+      return plan;
+    }
+    // Le versioni precedenti tenevano la piantina dell'account solo in questo browser: la sposto nel cloud.
+    const local = await this.readLocal(scope);
+    if (local) {
+      await this.remote.saveHomePlan(local);
+      await this.removeScope(scope.id);
+    }
+    return local;
+  }
+
+  private async readLocal(scope: HomePlanScope): Promise<HomePlan | null> {
     const record: unknown = await run('readonly', (store) => store.get(scope.id));
     if (record === undefined) {
       return null;
@@ -188,7 +239,7 @@ export class HomePlanStore {
     return plan;
   }
 
-  private async write(scope: HomePlanScope, plan: HomePlan): Promise<void> {
+  private async writeLocal(scope: HomePlanScope, plan: HomePlan): Promise<void> {
     const savedAt = new Date().toISOString();
     const record: StoredRecord = scope.encrypted
       ? { savedAt, encrypted: true, payload: await this.vault.encryptJson(plan) }

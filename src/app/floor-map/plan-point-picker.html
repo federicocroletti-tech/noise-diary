@@ -97,7 +97,12 @@
       <a routerLink="/mappa" [queryParams]="{ vista: 'modifica' }"
         ><app-icon name="map" /> Modifica la piantina</a
       >
-      · la piantina resta su questo dispositivo.
+      ·
+      {{
+        inAccount()
+          ? 'la piantina è salvata nel tuo account.'
+          : 'la piantina resta su questo dispositivo.'
+      }}
     </p>
   } @else if (planState() === 'loading') {
     <p class="hint">Caricamento della piantina…</p>

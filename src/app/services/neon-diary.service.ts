@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { AudioClip } from '../audio/models/audio-clip.model';
 import { isNoiseEvent, NoiseEvent } from '../domain/noise-event.model';
+import type { HomePlan } from '../home-plan/home-plan.model';
 import { NeonAudioRepository } from './neon-audio.repository';
 
 @Injectable({ providedIn: 'root' })
@@ -111,10 +112,40 @@ export class NeonDiaryService {
         throw new Error(`Registrazioni eliminate ma diario non eliminato: ${error.message}`);
       }
     }
+    await this.deleteHomePlan();
+  }
+
+  /** Piantina della casa salvata nell'account (una sola per utente), oppure `null`. */
+  async loadHomePlan(): Promise<unknown> {
+    const client = await this.databaseClient();
+    const { data, error } = await client.from('diary_home_plans').select('payload').limit(1);
+    throwPlanError(error, 'leggere');
+    return data?.[0]?.payload ?? null;
+  }
+
+  async saveHomePlan(plan: HomePlan): Promise<void> {
+    const client = await this.databaseClient();
+    const { error } = await client
+      .from('diary_home_plans')
+      .upsert({ payload: plan, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
+    throwPlanError(error, 'salvare');
+  }
+
+  async deleteHomePlan(): Promise<void> {
+    const client = await this.databaseClient();
+    // Il filtro è richiesto dall'API; la policy RLS limita comunque l'operazione al proprietario.
+    const { error } = await client.from('diary_home_plans').delete().neq('user_id', '');
+    throwPlanError(error, 'eliminare');
   }
 
   private async databaseClient() {
     const { neonClient } = await import('./neon-client');
     return neonClient;
+  }
+}
+
+function throwPlanError(error: { message: string } | null, action: string): void {
+  if (error) {
+    throw new Error(`Impossibile ${action} la piantina dell’account: ${error.message}`);
   }
 }

@@ -911,7 +911,9 @@ export class App implements OnDestroy {
         this.clearPrivateDiary();
         this.authMode.set('unlocked');
         this.storageError.set('');
-        this.importStatus.set('Tutti gli episodi e gli audio dell’account sono stati eliminati.');
+        this.importStatus.set(
+          'Tutti gli episodi, gli audio e la piantina dell’account sono stati eliminati.',
+        );
         return;
       }
       this.audioClipRepository.close();
@@ -1968,7 +1970,11 @@ export class App implements OnDestroy {
 
   private homePlanScope(): HomePlanScope {
     if (this.accountMode() === 'signed-in') {
-      return { id: `account:${this.accountUser()?.id ?? 'sconosciuto'}`, encrypted: false };
+      return {
+        id: `account:${this.accountUser()?.id ?? 'sconosciuto'}`,
+        encrypted: false,
+        remote: true,
+      };
     }
     return { id: `local:${this.activeProfile()?.id ?? 'legacy'}`, encrypted: true };
   }

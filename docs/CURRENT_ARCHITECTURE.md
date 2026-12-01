@@ -62,6 +62,7 @@ La modalità locale cifra eventi e byte audio prima di scriverli in IndexedDB. L
 - `src/app/services/neon-audio.repository.ts` sincronizza metadata in PostgreSQL e blob con URL firmati dalla Function.
 - `functions/diary-audio/index.ts` verifica JWT con JWKS, applica CORS e limita gli oggetti al prefisso del `sub` autenticato.
 - `database/migrations/001_user_diaries.sql` definisce le tabelle cloud, chiavi composte, relazione audio-evento e policy RLS.
+- `database/migrations/002_home_plans.sql` aggiunge `diary_home_plans`: una piantina per utente, con la stessa policy RLS sul proprietario.
 - `src/app/audio/audio-recording.service.ts` acquisisce il microfono solo su comando esplicito, calcola l’hash iniziale e applica limiti di registrazione.
 - `src/app/audio/audio-clip.repository.ts` cifra e conserva contenuto e metadati audio in IndexedDB.
 - `src/app/app.routes.ts` configura la guida integrata; `App` mantiene il diario e ospita il `router-outlet` della guida.

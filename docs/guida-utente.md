@@ -76,7 +76,7 @@ Dalla pagina **Mappa** scegli **Piantina**. Puoi partire da un modello da adatta
 - **Mappa degli episodi:** ogni punto è un episodio, colorato secondo l’intensità percepita; il numero arancione indica quanti episodi sono stati annotati in quella stanza nel periodo scelto. Nell’elenco **Senza posizione** puoi segnare il punto anche dopo.
 - **Planimetria PDF:** la scheda dedicata conserva la funzione precedente per segnare l’origine percepita su un PDF caricato.
 
-La piantina resta su questo dispositivo: nei profili locali è cifrata insieme al diario, nell’account non viene caricata nel cloud. **Esporta piantina** crea un file in chiaro che descrive l’abitazione: conservalo privatamente e non pubblicarlo. Cambiare le dimensioni di un piano sposta in proporzione i punti già segnati.
+Nei profili locali la piantina resta su questo dispositivo, cifrata insieme al diario. Con l’account online è salvata nel tuo account: la ritrovi su ogni dispositivo dopo l’accesso, senza importarla di nuovo. **Esporta piantina** crea un file in chiaro che descrive l’abitazione: conservalo privatamente e non pubblicarlo. Cambiare le dimensioni di un piano sposta in proporzione i punti già segnati.
 
 ## Cercare, filtrare e correggere
 

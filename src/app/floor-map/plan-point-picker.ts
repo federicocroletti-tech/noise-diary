@@ -51,6 +51,7 @@ export class PlanPointPicker implements OnInit {
 
   protected readonly plan = this.homePlans.plan;
   protected readonly planState = this.homePlans.state;
+  protected readonly inAccount = this.homePlans.inAccount;
   protected readonly tool = signal<PickerTool>('listen');
   protected readonly point = linkedSignal(() => this.initialPoint());
   protected readonly listen = linkedSignal(() => this.initialListen());
