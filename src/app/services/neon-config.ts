@@ -5,4 +5,5 @@ export const NEON_DATA_API_URL =
 export const NEON_AUDIO_FUNCTION_URL =
   'https://br-long-cake-baduwtq5-diaryaudio.compute.c-8.eu-central-1.aws.neon.tech/';
 /** Function `dossierfiles`: documenti del fascicolo e download in sola lettura per gli invitati. */
-export const NEON_DOSSIER_FUNCTION_URL = '';
+export const NEON_DOSSIER_FUNCTION_URL =
+  'https://br-long-cake-baduwtq5-dossierfiles.compute.c-8.eu-central-1.aws.neon.tech/';
