@@ -1,0 +1,76 @@
+<main class="dossier-page" aria-labelledby="shared-title">
+  <header class="page-head">
+    <div>
+      <h2 id="shared-title">Condivisi con me</h2>
+      <p class="muted">
+        Fascicoli che altri account hanno condiviso con {{ email() || 'il tuo indirizzo' }}, in sola lettura e aggiornati in tempo
+        reale. Le consultazioni e i download vengono registrati e sono visibili al proprietario.
+      </p>
+    </div>
+  </header>
+
+  @if (error()) {
+    <p class="notice error" role="alert">{{ error() }}</p>
+  }
+
+  @switch (state()) {
+    @case ('loading') {
+      <p class="muted" role="status">Caricamento…</p>
+    }
+    @case ('local') {
+      <p class="notice">Per consultare un fascicolo condiviso accedi con l’account online invitato.</p>
+    }
+    @case ('error') {
+      <button type="button" class="secondary" (click)="load()">Riprova</button>
+    }
+    @case ('ready') {
+      @if (shares().length === 0) {
+        <p class="notice">
+          Nessun fascicolo condiviso con questo account. Il proprietario deve invitare esattamente questo indirizzo email, che deve
+          risultare verificato.
+        </p>
+      } @else {
+        <div class="list" role="list">
+          @for (share of shares(); track share.shareId) {
+            <button
+              type="button"
+              role="listitem"
+              class="secondary"
+              [class.active]="selected()?.shareId === share.shareId"
+              (click)="select(share)"
+            >
+              {{ ownerLabel(share) }}{{ share.label ? ' · ' + share.label : '' }} · scadenza: {{ formatDate(share.expiresAt) }}
+            </button>
+          }
+        </div>
+      }
+
+      @if (loadingSnapshot()) {
+        <p class="muted" role="status">Caricamento del fascicolo…</p>
+      }
+      @if (snapshot(); as data) {
+        @if (data.rejected > 0) {
+          <p class="notice">{{ data.rejected }} elementi non validi non vengono mostrati.</p>
+        }
+        <nav class="tabs" aria-label="Sezioni del fascicolo condiviso">
+          @for (item of tabs; track item.id) {
+            <button type="button" [class.active]="tab() === item.id" [attr.aria-pressed]="tab() === item.id" (click)="tab.set(item.id)">
+              {{ item.label }}
+            </button>
+          }
+        </nav>
+        <app-dossier-content
+          [entries]="data.entries"
+          [events]="data.events"
+          [clips]="data.clips"
+          [tab]="tab()"
+          [readOnly]="true"
+          [busyId]="busyId()"
+          (openDocument)="open($event)"
+          (downloadDocument)="download($event)"
+          (downloadClip)="downloadClip($event)"
+        />
+      }
+    }
+  }
+</main>

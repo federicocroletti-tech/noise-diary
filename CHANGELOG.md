@@ -16,6 +16,8 @@ Le modifiche rilevanti per gli utenti sono registrate qui. Il formato segue le c
 - Profili locali indipendenti con vault e archivi cifrati separati; il diario preesistente resta intatto e può essere trasferito solo tramite backup esplicito.
 - Caso documentale pilota per episodi di rumore, indice generato, policy editoriali e controlli pull request senza segreti.
 - Backup locale cifrato di episodi e registrazioni audio, con importazione additiva e ripristino sostitutivo confermato.
+- Fascicolo dell'account (documenti con SHA-256, unità sopra/sotto/di fianco, fatti e ipotesi con stato, comunicazioni) con importazione di pacchetti `.zip` verificati.
+- Condivisione in sola lettura con professionisti invitati via email: accesso con il proprio account, revoca, scadenza e registro accessi; migrazione `003_dossier_sharing.sql` e Function `dossier-files`.
 
 ### Fixed
 

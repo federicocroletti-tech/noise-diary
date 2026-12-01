@@ -13,5 +13,18 @@ export const routes: Routes = [
     canActivate: [sessionGuard],
     loadComponent: () => import('./floor-map/floor-map').then(({ FloorMap }) => FloorMap),
   },
+  {
+    path: 'fascicolo',
+    title: 'Fascicolo | Diario Rumore',
+    canActivate: [sessionGuard],
+    loadComponent: () => import('./dossier/dossier-page').then(({ DossierPage }) => DossierPage),
+  },
+  {
+    path: 'condivisi',
+    title: 'Condivisi con me | Diario Rumore',
+    canActivate: [sessionGuard],
+    loadComponent: () =>
+      import('./dossier/shared-dossiers-page').then(({ SharedDossiersPage }) => SharedDossiersPage),
+  },
   { path: '', pathMatch: 'full', children: [], title: 'Diario Rumore' },
 ];

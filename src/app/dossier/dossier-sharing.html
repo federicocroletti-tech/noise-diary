@@ -1,0 +1,95 @@
+<section class="card" aria-labelledby="share-title">
+  <h3 id="share-title">Invita un professionista</h3>
+  <p class="muted small">
+    L’invitato accede con il proprio account, in sola lettura: vede diario, registrazioni audio e fascicolo, aggiornati in tempo
+    reale. Non può modificare nulla. Puoi revocare l’accesso in qualsiasi momento; ogni consultazione e download viene registrato
+    qui sotto. I dati nel cloud non sono cifrati end-to-end.
+  </p>
+  <form class="invite" (ngSubmit)="invite()">
+    <label>Email del professionista <input type="email" name="email" required [(ngModel)]="email" autocomplete="off" /></label>
+    <label>Etichetta <input name="label" maxlength="120" placeholder="Es. Avvocato, tecnico acustico" [(ngModel)]="label" /></label>
+    <label>Scadenza (facoltativa) <input type="date" name="expiresOn" [(ngModel)]="expiresOn" /></label>
+    <button type="submit" class="primary" [disabled]="busy()">Crea invito</button>
+  </form>
+  @if (message()) {
+    <p class="ok" role="status">{{ message() }}</p>
+  }
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+  @if (invitation()) {
+    <label class="invitation">
+      Testo da inviare
+      <textarea rows="7" readonly [value]="invitation()"></textarea>
+    </label>
+    <button type="button" class="secondary" (click)="copyInvitation()">Copia testo</button>
+  }
+</section>
+
+<section class="card" aria-labelledby="share-list-title">
+  <h3 id="share-list-title">Inviti</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Email</th>
+          <th scope="col">Etichetta</th>
+          <th scope="col">Creato</th>
+          <th scope="col">Scadenza</th>
+          <th scope="col">Stato</th>
+          <th scope="col"><span class="sr-only">Azioni</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (share of shares(); track share.id) {
+          <tr>
+            <td>{{ share.granteeEmail }}</td>
+            <td>{{ share.label || '—' }}</td>
+            <td>{{ formatDateTime(share.createdAt) }}</td>
+            <td>{{ formatDateTime(share.expiresAt) }}</td>
+            <td>{{ stateLabel(share) }}</td>
+            <td>
+              @if (stateOf(share) === 'active') {
+                <button type="button" class="danger" [disabled]="busy()" (click)="revoke(share)">Revoca</button>
+              }
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="6" class="muted">Nessun invito.</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="card" aria-labelledby="share-log-title">
+  <h3 id="share-log-title">Registro accessi</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Quando</th>
+          <th scope="col">Chi</th>
+          <th scope="col">Azione</th>
+          <th scope="col">Elemento</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of log(); track row.id) {
+          <tr>
+            <td>{{ formatDateTime(row.at) }}</td>
+            <td>{{ row.actorEmail }}</td>
+            <td>{{ actionLabel(row.action) }}</td>
+            <td class="muted small">{{ row.target ?? '—' }}</td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="4" class="muted">Nessun accesso registrato.</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</section>

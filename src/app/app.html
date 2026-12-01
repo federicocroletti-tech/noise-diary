@@ -45,6 +45,24 @@
           Mappa
         </a>
       }
+      @if (accountMode() === 'signed-in' && diaryOpen() && !recoveryCode()) {
+        <a
+          class="nav-link"
+          routerLink="/fascicolo"
+          routerLinkActive="is-active"
+          ariaCurrentWhenActive="page"
+        >
+          Fascicolo
+        </a>
+        <a
+          class="nav-link"
+          routerLink="/condivisi"
+          routerLinkActive="is-active"
+          ariaCurrentWhenActive="page"
+        >
+          Condivisi con me
+        </a>
+      }
     </nav>
 
     <div class="header-actions">

@@ -1,0 +1,270 @@
+<ng-template #entryCard let-entry>
+  <article class="card entry">
+    <header>
+      <h4>{{ entry.title }}</h4>
+      <span [class]="statusClass(entry.status)">{{ statusLabel(entry.status) }}</span>
+      @if (entry.date) {
+        <span class="chip">{{ formatDate(entry.date) }}</span>
+      }
+    </header>
+    @if (entry.unit; as unit) {
+      <dl class="meta">
+        <dt>Posizione</dt>
+        <dd>
+          {{ relationLabel(unit.relation) }} · Scala {{ unit.staircase || '—' }} · piano {{ unit.floor || '—' }} · rif.
+          {{ unit.reference || '—' }}
+        </dd>
+        @if (unit.occupants) {
+          <dt>Nominativo</dt>
+          <dd>{{ unit.occupants }}</dd>
+        }
+        @if (unit.codes.length) {
+          <dt>Codici</dt>
+          <dd>{{ unit.codes.join(' · ') }}</dd>
+        }
+        @if (unit.contact) {
+          <dt>A contatto</dt>
+          <dd class="pre">{{ unit.contact }}</dd>
+        }
+      </dl>
+    }
+    @if (entry.communication; as message) {
+      <p class="muted small">{{ message.channel }} · {{ message.from || '—' }} → {{ message.to || '—' }}</p>
+    }
+    @if (entry.body) {
+      <p class="pre">{{ entry.body }}</p>
+    }
+    @if (entry.communication?.outcome) {
+      <p class="pre"><strong>Esito:</strong> {{ entry.communication.outcome }}</p>
+    }
+    @if (sources(entry).length) {
+      <p class="sources">
+        Fonti:
+        @for (doc of sources(entry); track doc.id) {
+          <button type="button" class="link" (click)="canPreview(doc) ? openDocument.emit(doc) : downloadDocument.emit(doc)">
+            {{ doc.title }}
+          </button>
+        }
+      </p>
+    }
+    @if (!readOnly()) {
+      <div class="actions">
+        <button type="button" class="secondary" (click)="edit.emit(entry)">Modifica</button>
+        <button type="button" class="danger" (click)="remove.emit(entry)">Elimina</button>
+      </div>
+    }
+  </article>
+</ng-template>
+
+@switch (tab()) {
+  @case ('overview') {
+    <div class="grid two">
+      <article class="card">
+        <h3>Posizione nell’edificio</h3>
+        @if (mine(); as own) {
+          <p class="lead">{{ own.title }}</p>
+          <p class="muted small">
+            Scala {{ own.unit?.staircase || '—' }} · piano {{ own.unit?.floor || '—' }} · rif. {{ own.unit?.reference || '—' }}
+          </p>
+        } @else {
+          <p class="muted">Nessuna unità «Il mio appartamento» inserita.</p>
+        }
+        <div class="stack" role="group" aria-label="Unità sopra, sotto e di fianco">
+          <div class="cell above">
+            <span class="tag">Sopra</span>
+            @for (unit of units().above; track unit.id) {
+              <p><strong>{{ unit.unit?.reference }}</strong> {{ unit.unit?.occupants }}</p>
+            } @empty {
+              <p class="muted">—</p>
+            }
+          </div>
+          <div class="cell side">
+            <span class="tag">Di fianco</span>
+            @for (unit of units().side; track unit.id) {
+              <p><strong>{{ unit.unit?.reference }}</strong> {{ unit.unit?.occupants }}</p>
+            } @empty {
+              <p class="muted">—</p>
+            }
+          </div>
+          <div class="cell mine">
+            <span class="tag">Tu</span>
+            <p><strong>{{ mine()?.unit?.reference || '—' }}</strong> {{ mine()?.unit?.occupants }}</p>
+          </div>
+          <div class="cell landing">
+            <span class="tag">Pianerottolo e parti comuni</span>
+            @for (unit of units().landing.concat(units().common); track unit.id) {
+              <p><strong>{{ unit.unit?.reference }}</strong> {{ unit.unit?.occupants || unit.title }}</p>
+            } @empty {
+              <p class="muted">—</p>
+            }
+          </div>
+          <div class="cell below">
+            <span class="tag">Sotto</span>
+            @for (unit of units().below; track unit.id) {
+              <p><strong>{{ unit.unit?.reference }}</strong> {{ unit.unit?.occupants }}</p>
+            } @empty {
+              <p class="muted">—</p>
+            }
+          </div>
+        </div>
+      </article>
+      <article class="card">
+        <h3>Contenuto</h3>
+        <ul class="facts">
+          <li><strong>{{ documents().length }}</strong> documenti</li>
+          <li><strong>{{ findings().length }}</strong> fatti e ipotesi</li>
+          <li><strong>{{ communications().length }}</strong> comunicazioni</li>
+          @if (events().length) {
+            <li><strong>{{ events().length }}</strong> episodi nel diario</li>
+          }
+        </ul>
+        <p class="muted small">
+          «Documentato» indica un fatto che risulta da un documento citato; «Ipotesi tecnica» va verificata. Nessuna voce è una
+          perizia o una valutazione legale.
+        </p>
+      </article>
+    </div>
+    @for (entry of sectionsFor(['overview']); track entry.id) {
+      <ng-container *ngTemplateOutlet="entryCard; context: { $implicit: entry }" />
+    }
+  }
+  @case ('building') {
+    @for (entry of sectionsFor(['building']); track entry.id) {
+      <ng-container *ngTemplateOutlet="entryCard; context: { $implicit: entry }" />
+    }
+    @for (relation of relations; track relation) {
+      @if (units()[relation].length) {
+        <h3 class="group">{{ relationLabels[relation] }}</h3>
+        <div class="grid two">
+          @for (unit of units()[relation]; track unit.id) {
+            <ng-container *ngTemplateOutlet="entryCard; context: { $implicit: unit }" />
+          }
+        </div>
+      }
+    }
+  }
+  @case ('analysis') {
+    @for (entry of sectionsFor(['analysis', 'technical', 'legal', 'other']); track entry.id) {
+      <ng-container *ngTemplateOutlet="entryCard; context: { $implicit: entry }" />
+    }
+    <h3 class="group">Fatti e ipotesi</h3>
+    @for (entry of findings(); track entry.id) {
+      <ng-container *ngTemplateOutlet="entryCard; context: { $implicit: entry }" />
+    } @empty {
+      <p class="muted">Nessun fatto o ipotesi registrato.</p>
+    }
+  }
+  @case ('documents') {
+    <div class="toolbar">
+      <input type="search" placeholder="Cerca nei documenti" aria-label="Cerca nei documenti" [value]="search()" (input)="onSearch($event)" />
+      <select aria-label="Categoria" [value]="category()" (change)="onCategory($event)">
+        <option value="">Tutte le categorie</option>
+        @for (item of categories(); track item) {
+          <option [value]="item">{{ item }}</option>
+        }
+      </select>
+      <span class="muted small">{{ filteredDocuments().length }} di {{ documents().length }}</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Data</th>
+            <th scope="col">Documento</th>
+            <th scope="col">Categoria</th>
+            <th scope="col">Stato</th>
+            <th scope="col">Dimensione</th>
+            <th scope="col"><span class="sr-only">Azioni</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (doc of filteredDocuments(); track doc.id) {
+            <tr>
+              <td>{{ formatDate(doc.date) }}</td>
+              <td>
+                <strong>{{ doc.title }}</strong>
+                @if (doc.body) {
+                  <br /><span class="muted small pre">{{ doc.body }}</span>
+                }
+                <br /><span class="muted small">{{ doc.file?.fileName }}</span>
+              </td>
+              <td>{{ doc.category }}</td>
+              <td><span [class]="statusClass(doc.status)">{{ statusLabels[doc.status] }}</span></td>
+              <td>{{ doc.file ? size(doc.file.sizeBytes) : '—' }}</td>
+              <td>
+                <div class="row-actions">
+                  @if (canPreview(doc)) {
+                    <button type="button" class="secondary" [disabled]="busyId() === doc.id" (click)="openDocument.emit(doc)">Apri</button>
+                  }
+                  <button type="button" class="secondary" [disabled]="busyId() === doc.id" (click)="downloadDocument.emit(doc)">Scarica</button>
+                  @if (!readOnly()) {
+                    <button type="button" class="secondary" (click)="edit.emit(doc)">Modifica</button>
+                    <button type="button" class="danger" (click)="remove.emit(doc)">Elimina</button>
+                  }
+                </div>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="6" class="muted">Nessun documento.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+  @case ('communications') {
+    @for (entry of communications(); track entry.id) {
+      <ng-container *ngTemplateOutlet="entryCard; context: { $implicit: entry }" />
+    } @empty {
+      <p class="muted">Nessuna comunicazione registrata.</p>
+    }
+  }
+  @case ('diary') {
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Data e ora</th>
+            <th scope="col">Tipo</th>
+            <th scope="col">Intensità</th>
+            <th scope="col">Luogo</th>
+            <th scope="col">Descrizione</th>
+            <th scope="col">Audio</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (event of events(); track event.id) {
+            <tr>
+              <td>{{ formatDateTime(event.startedAt) }}</td>
+              <td>{{ eventTypeLabels[event.eventType] }}</td>
+              <td>{{ event.perceivedIntensity ?? '—' }}</td>
+              <td>{{ event.room || event.locationLabel || '—' }}</td>
+              <td>
+                <span class="pre">{{ event.description }}</span>
+                @if (event.notes) {
+                  <br /><span class="muted small pre">{{ event.notes }}</span>
+                }
+              </td>
+              <td>
+                <div class="row-actions">
+                  @for (clip of clipsByEvent().get(event.id) ?? []; track clip.id) {
+                    <button type="button" class="secondary" [disabled]="busyId() === clip.id" (click)="downloadClip.emit(clip)">
+                      {{ clip.fileName }}
+                    </button>
+                  } @empty {
+                    —
+                  }
+                </div>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="6" class="muted">Nessun episodio nel diario condiviso.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+}

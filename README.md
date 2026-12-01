@@ -25,8 +25,10 @@ La stessa guida è disponibile nell’app dal collegamento **Guida all’uso** n
 - Registrazioni audio esplicitamente avviate dall'utente e salvate nel profilo locale o sincronizzate nell'account attivo.
 - Contenuti guida pilota per documentare episodi di rumore senza trasformare osservazioni o ipotesi in accertamenti.
 - Posizione facoltativa del microfono nei campi di creazione e correzione dell'episodio.
+- **Fascicolo** dell'account: documenti verificati con SHA-256, unità sopra/sotto/di fianco, fatti e ipotesi con stato esplicito e comunicazioni, con importazione di pacchetti `.zip`.
+- **Condivisione in sola lettura** con avvocati, tecnici o altri professionisti invitati via email: accesso con il proprio account, dati sempre aggiornati, revoca, scadenza e registro accessi. Vedi la [guida](./docs/guida-utente.md#fascicolo-e-condivisione-con-professionisti).
 
-**Limiti attuali:** l'applicazione non genera fascicoli, comunicazioni o PDF e non supporta allegati immagine. I dati dell'account sono conservati nel cloud e non sono cifrati end-to-end dall'app; l'accesso è limitato all'account dalle policy RLS, mentre password, sessioni e recupero sono gestiti da Neon Auth. I dati dei profili locali sono cifrati nel browser. Backup esportati, file scaricati e copie locali non vengono eliminati cancellando un account o un diario cloud.
+**Limiti attuali:** l'applicazione non genera lettere, comunicazioni o PDF; documenti e immagini si allegano solo nel Fascicolo dell'account. I dati dell'account sono conservati nel cloud e non sono cifrati end-to-end dall'app; l'accesso è limitato all'account dalle policy RLS, mentre password, sessioni e recupero sono gestiti da Neon Auth. I dati dei profili locali sono cifrati nel browser. Backup esportati, file scaricati e copie locali non vengono eliminati cancellando un account o un diario cloud.
 
 ## Cosa non è
 
@@ -71,6 +73,8 @@ La sola sezione globale è [`jurisdictions/global/`](./jurisdictions/global/READ
 Per usare la sincronizzazione, crea un account con email e password (almeno 12 caratteri), verifica l'indirizzo con il codice OTP ricevuto via email e accedi. Per una password dimenticata usa **Password dimenticata?**: Neon Auth invia un codice OTP e revoca le sessioni quando la password viene reimpostata. L'app non salva la password in chiaro; email, password e sessioni sono gestite da Neon Auth. Al momento è configurato il mittente email condiviso di Neon: prima di un uso pubblico va configurato e verificato un provider SMTP dedicato nel pannello Neon.
 
 Gli episodi cloud sono righe PostgreSQL con `user_id` assegnato dall'identità autenticata. Le policy Row-Level Security consentono a ciascun account di leggere e modificare solo i propri dati. Gli audio sono in un bucket Object Storage privato con chiavi prefissate dall'ID account; una Neon Function verifica il JWT e rilascia URL firmati a breve durata. Le credenziali S3 restano nella Function e non sono incluse nel bundle pubblico della PWA. La cancellazione del diario cloud elimina episodi e audio dell'account, non backup esportati o copie locali.
+
+Il fascicolo e la condivisione richiedono la migrazione additiva [003_dossier_sharing.sql](./database/migrations/003_dossier_sharing.sql) e la Function [dossier-files](./functions/dossier-files/index.ts) (slug `dossierfiles`), il cui URL va indicato in `NEON_DOSSIER_FUNCTION_URL` di [neon-config.ts](./src/app/services/neon-config.ts). Le tabelle restano visibili solo al proprietario; gli invitati leggono tramite funzioni `SECURITY DEFINER` che verificano l'invito sull'email verificata di Neon Auth e registrano ogni accesso.
 
 ## Diario locale e trasferimento dei dati precedenti
 
