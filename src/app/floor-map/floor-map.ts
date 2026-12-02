@@ -36,7 +36,7 @@ import { Icon } from '../shared/icon';
 import { MapContext } from './map-context.service';
 import { PlanCropper } from './plan-cropper';
 import { analyzePlanPdf, cropPlanRoom } from './plan-analyzer';
-import { PlanCrop, PlanRoom, PlanStore } from './plan-store';
+import { PlanCrop, PlanRoom, PlanScope, PlanStore } from './plan-store';
 
 const DEV_PLAN_URL = 'dev-local/planimetria-dev.pdf';
 const INTENSITY_COLORS = ['#94a3b8', '#22c55e', '#84cc16', '#f59e0b', '#f97316', '#ef4444'];
@@ -269,7 +269,10 @@ export class FloorMap {
         untracked(() => this.editorPlan.set(plan));
       }
     });
-    void this.restorePdf();
+    effect(() => {
+      const scope = this.context.planScope();
+      untracked(() => void this.restorePdf(scope));
+    });
   }
 
   protected selectTab(tab: MapTab): void {
@@ -434,9 +437,25 @@ export class FloorMap {
 
   // --- Planimetria PDF ---
 
-  private async restorePdf(): Promise<void> {
+  private requirePlanScope(): PlanScope {
+    const scope = this.context.planScope();
+    if (!scope) {
+      throw new Error('Apri un diario prima di usare la planimetria.');
+    }
+    return scope;
+  }
+
+  private async restorePdf(scope: PlanScope | null): Promise<void> {
+    this.setRooms([]);
+    this.pdfError.set('');
+    if (!scope) {
+      return;
+    }
     try {
-      const stored = await PlanStore.load();
+      const stored = await PlanStore.load(scope);
+      if (scope !== this.context.planScope()) {
+        return;
+      }
       if (stored) {
         this.setRooms(stored.rooms);
       } else if (isDevMode() && !navigator.webdriver) {
@@ -467,7 +486,7 @@ export class FloorMap {
     this.pdfError.set('');
     try {
       const rooms = await analyzePlanPdf(file);
-      await PlanStore.save({
+      await PlanStore.save(this.requirePlanScope(), {
         fileName: file.name,
         savedAt: new Date().toISOString(),
         pdf: file,
@@ -531,12 +550,12 @@ export class FloorMap {
     ) {
       return;
     }
-    await PlanStore.clear();
+    await PlanStore.clear(this.requirePlanScope());
     this.setRooms([]);
   }
 
   protected async startCrop(): Promise<void> {
-    const stored = await PlanStore.load();
+    const stored = await PlanStore.load(this.requirePlanScope());
     if (stored) {
       this.cropPdf.set(stored.pdf);
     }
@@ -545,7 +564,8 @@ export class FloorMap {
   // Il ritaglio manuale sostituisce l'immagine del locale, usando la pagina originale salvata sul dispositivo.
   protected async saveCrop(crop: PlanCrop): Promise<void> {
     const id = this.roomId();
-    const stored = await PlanStore.load();
+    const scope = this.requirePlanScope();
+    const stored = await PlanStore.load(scope);
     this.cropPdf.set(null);
     if (!stored) {
       return;
@@ -557,7 +577,7 @@ export class FloorMap {
       const rooms = stored.rooms.map((room) =>
         room.id === id ? { ...room, crop, ...cropped } : room,
       );
-      await PlanStore.save({ ...stored, rooms });
+      await PlanStore.save(scope, { ...stored, rooms });
       this.rooms.set(rooms);
     } catch {
       this.pdfError.set('Non riesco a ritagliare il locale da questa planimetria.');

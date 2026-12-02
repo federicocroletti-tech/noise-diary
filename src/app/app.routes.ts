@@ -14,6 +14,12 @@ export const routes: Routes = [
     loadComponent: () => import('./floor-map/floor-map').then(({ FloorMap }) => FloorMap),
   },
   {
+    path: 'perizia',
+    title: 'Perizia acustica | Diario Rumore',
+    canActivate: [sessionGuard],
+    loadComponent: () => import('./perizia/perizia-page').then(({ PeriziaPage }) => PeriziaPage),
+  },
+  {
     path: 'fascicolo',
     title: 'Fascicolo | Diario Rumore',
     canActivate: [sessionGuard],

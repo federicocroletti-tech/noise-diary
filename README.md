@@ -27,6 +27,7 @@ La stessa guida è disponibile nell’app dal collegamento **Guida all’uso** n
 - Posizione facoltativa del microfono nei campi di creazione e correzione dell'episodio.
 - **Fascicolo** dell'account: documenti verificati con SHA-256, unità sopra/sotto/di fianco, fatti e ipotesi con stato esplicito e comunicazioni, con importazione di pacchetti `.zip`.
 - **Condivisione in sola lettura** con avvocati, tecnici o altri professionisti invitati via email: accesso con il proprio account, dati sempre aggiornati, revoca, scadenza e registro accessi. Vedi la [guida](./docs/guida-utente.md#fascicolo-e-condivisione-con-professionisti).
+- **Perizia acustica** di supporto: analisi nel browser delle registrazioni (livelli dBFS, frequenze, colpi, tipo di suono), classifica di somiglianza, indizi di direzione da file stereo o tra punti di ascolto, report esportabile. Non è una misura fonometrica. Vedi la [guida](./docs/guida-utente.md#perizia-acustica).
 
 **Limiti attuali:** l'applicazione non genera lettere, comunicazioni o PDF; documenti e immagini si allegano solo nel Fascicolo dell'account. I dati dell'account sono conservati nel cloud e non sono cifrati end-to-end dall'app; l'accesso è limitato all'account dalle policy RLS, mentre password, sessioni e recupero sono gestiti da Neon Auth. I dati dei profili locali sono cifrati nel browser. Backup esportati, file scaricati e copie locali non vengono eliminati cancellando un account o un diario cloud.
 

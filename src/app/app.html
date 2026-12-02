@@ -1,4 +1,4 @@
-﻿<div class="app-shell">
+<div class="app-shell">
   <header class="topbar">
     <div class="brand-block">
       <span class="eyebrow">
@@ -43,6 +43,14 @@
           ariaCurrentWhenActive="page"
         >
           Mappa
+        </a>
+        <a
+          class="nav-link"
+          routerLink="/perizia"
+          routerLinkActive="is-active"
+          ariaCurrentWhenActive="page"
+        >
+          Perizia
         </a>
       }
       @if (accountMode() === 'signed-in' && diaryOpen() && !recoveryCode()) {

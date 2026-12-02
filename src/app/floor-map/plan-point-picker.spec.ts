@@ -2,14 +2,17 @@ import 'fake-indexeddb/auto';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { PlanPointPicker } from './plan-point-picker';
+import { MapContext } from './map-context.service';
 import { PlanStore } from './plan-store';
+
+const SCOPE = { id: 'local:synthetic' };
 
 describe('PlanPointPicker', () => {
   let fixture: ComponentFixture<PlanPointPicker> | undefined;
 
   beforeEach(async () => {
-    await PlanStore.clear();
-    await PlanStore.save({
+    await PlanStore.clear(SCOPE);
+    await PlanStore.save(SCOPE, {
       fileName: 'synthetic-plan.pdf',
       savedAt: '2026-11-23T00:00:00.000Z',
       pdf: new Blob(['synthetic PDF']),
@@ -28,12 +31,13 @@ describe('PlanPointPicker', () => {
       imports: [PlanPointPicker],
       providers: [provideRouter([])],
     }).compileComponents();
+    TestBed.inject(MapContext).planScope.set(SCOPE);
   });
 
   afterEach(async () => {
     fixture?.destroy();
     fixture = undefined;
-    await PlanStore.clear();
+    await PlanStore.clear(SCOPE);
     vi.restoreAllMocks();
   });
 

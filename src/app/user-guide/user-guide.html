@@ -22,7 +22,7 @@
       <li><a routerLink="/guida" fragment="nuovo-episodio">Annotare un episodio</a></li>
       <li><a routerLink="/guida" fragment="piantina">Piantina della casa</a></li>
       <li><a routerLink="/guida" fragment="consultare">Cercare, filtrare e correggere</a></li>
-      <li><a routerLink="/guida" fragment="audio">Registrare audio</a></li>
+      <li><a routerLink="/guida" fragment="audio">Registrare audio e perizia acustica</a></li>
       <li><a routerLink="/guida" fragment="backup">Backup e importazione</a></li>
       <li><a routerLink="/guida" fragment="recupero">Password e recupero</a></li>
       <li><a routerLink="/guida" fragment="privacy">Privacy e limiti</a></li>
@@ -166,7 +166,8 @@
       </li>
       <li>
         <strong>Planimetria PDF:</strong> la scheda dedicata conserva la funzione precedente per
-        segnare l’origine percepita su un PDF caricato.
+        segnare l’origine percepita su un PDF caricato. Ogni account e ogni profilo locale ha la
+        propria planimetria PDF; nei profili locali è cifrata con la chiave del diario.
       </li>
     </ul>
     <p class="guide-note">
@@ -236,7 +237,24 @@
       Puoi riascoltare l’audio, usare <strong>Scarica copia</strong> o eliminarlo. Nell’account
       l’audio è caricato nel cloud; nel diario locale resta cifrato nel browser. Evita conversazioni
       e persone non necessarie. Le registrazioni non sono misurazioni fonometriche professionali;
-      l’analisi delle frequenze non è attualmente disponibile.
+      per un’analisi tecnica usa la pagina <strong>Perizia</strong>.
+    </p>
+    <h4>Perizia acustica</h4>
+    <p>
+      Con un diario aperto, la pagina <strong>Perizia</strong> analizza nel browser le registrazioni
+      del diario (o file audio aggiunti solo per il confronto): l’audio non viene inviato a nessuno.
+      Per ogni registrazione indica livelli in dBFS, frequenze dominanti, colpi e il tipo di suono
+      (impulsivo, ronzio, tonale, basse frequenze, banda larga) con le sorgenti compatibili da
+      verificare. Scegliendo un riferimento, le altre registrazioni sono ordinate per somiglianza
+      (0–100, indipendente dal volume).
+    </p>
+    <p>
+      Per la <strong>direzione</strong>: con un file stereo l’app confronta livello e ritardo tra i
+      canali; con registrazioni mono confronta lo stesso suono registrato in punti di ascolto
+      diversi e indica il punto più forte solo con almeno 3 dB di differenza. Registra con lo stesso
+      telefono, alla stessa distanza dalla parete. <strong>Esporta report (.md)</strong> salva il
+      riepilogo. I risultati sono indizi non calibrati, da verificare con un tecnico competente in
+      acustica.
     </p>
     <p>
       <strong>Verifica e scarica rapporto</strong> ricalcola SHA-256 sul file audio disponibile e

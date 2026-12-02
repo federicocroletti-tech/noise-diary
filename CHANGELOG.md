@@ -19,6 +19,11 @@ Le modifiche rilevanti per gli utenti sono registrate qui. Il formato segue le c
 - Backup locale cifrato di episodi e registrazioni audio, con importazione additiva e ripristino sostitutivo confermato.
 - Fascicolo dell'account (documenti con SHA-256, unità sopra/sotto/di fianco, fatti e ipotesi con stato, comunicazioni) con importazione di pacchetti `.zip` verificati.
 - Condivisione in sola lettura con professionisti invitati via email: accesso con il proprio account, revoca, scadenza e registro accessi; migrazione `003_dossier_sharing.sql` e Function `dossier-files`.
+- Pagina **Perizia acustica**: analisi nel browser delle registrazioni del diario o di file aggiunti (livelli dBFS, frequenze dominanti, colpi, tipo di suono con ragioni e affidabilità), classifica di somiglianza rispetto a un riferimento, direzione da file stereo o dal confronto tra punti di ascolto, export del report in Markdown.
+
+### Security
+
+- La planimetria PDF della mappa è separata per account e profilo locale, e cifrata con la chiave del diario nei profili locali; prima era un unico record in chiaro condiviso da tutti i profili dello stesso browser. Il record precedente viene assegnato al primo diario che lo apre ed eliminato quando si elimina il profilo.
 
 ### Fixed
 

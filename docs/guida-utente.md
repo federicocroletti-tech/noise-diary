@@ -12,6 +12,7 @@ Nell’app trovi le stesse istruzioni dal collegamento **Guida all’uso** nell�
 - [Piantina della casa](#piantina-della-casa)
 - [Cercare, filtrare e correggere](#cercare-filtrare-e-correggere)
 - [Registrare e riascoltare audio](#registrare-e-riascoltare-audio)
+- [Perizia acustica](#perizia-acustica)
 - [Backup e importazione](#backup-e-importazione)
 - [Fascicolo e condivisione con professionisti](#fascicolo-e-condivisione-con-professionisti)
 - [Password e recupero](#password-e-recupero)
@@ -75,7 +76,7 @@ Dalla pagina **Mappa** scegli **Piantina**. Puoi partire da un modello da adatta
 - **Modifica piantina:** aggiungi stanze scegliendone il tipo, trascinale per spostarle e usa il quadratino nell’angolo per ridimensionarle. Da tastiera seleziona una stanza con Tab e spostala con le frecce. Nome, posizione e misure in centimetri sono modificabili anche dal pannello laterale.
 - **Piani:** aggiungi un piano per cantina, mansarda o box. Le aree di contesto (vicini, scale, esterno) aiutano a orientarsi ma non sono stanze selezionabili. In **Piano di sopra** e **Piano di sotto** puoi indicare chi abita sopra e sotto (cognome sul campanello o interno): l’indicazione compare sopra e sotto la piantina, anche nel modulo e nel dettaglio degli episodi.
 - **Mappa degli episodi:** ogni punto è un episodio, colorato secondo l’intensità percepita; il numero arancione indica quanti episodi sono stati annotati in quella stanza nel periodo scelto. Nell’elenco **Senza posizione** puoi segnare il punto anche dopo.
-- **Planimetria PDF:** la scheda dedicata conserva la funzione precedente per segnare l’origine percepita su un PDF caricato.
+- **Planimetria PDF:** la scheda dedicata conserva la funzione precedente per segnare l’origine percepita su un PDF caricato. Ogni account e ogni profilo locale ha la propria planimetria PDF; nei profili locali è cifrata con la chiave del diario. Una planimetria caricata con versioni precedenti, che era condivisa da tutto il browser, viene assegnata al primo diario che apre la mappa.
 
 Nei profili locali la piantina resta su questo dispositivo, cifrata insieme al diario. Con l’account online è salvata nel tuo account: la ritrovi su ogni dispositivo dopo l’accesso, senza importarla di nuovo. **Esporta piantina** crea un file in chiaro che descrive l’abitazione: conservalo privatamente e non pubblicarlo. Cambiare le dimensioni di un piano sposta in proporzione i punti già segnati.
 
@@ -99,7 +100,19 @@ Il limite per registrazione è di **5 minuti o 50 MB**. Ferma e salva prima di c
 
 Se hai già un audio registrato con un altro strumento, premi **Allega file audio** nella stessa sezione e scegli il file (MP3, M4A, WAV, OGG, WebM o FLAC, fino a 50 MB). Il file viene conservato come le registrazioni del microfono, con tipo, durata e SHA-256 calcolati dal file scelto. Il file originale non viene modificato, ma l’app non può verificare dove o quando sia stato registrato.
 
-Puoi riascoltare l’audio, usare **Scarica copia** o eliminarlo. Nell’account l’audio è caricato nel cloud; nel diario locale resta cifrato nel browser. Evita conversazioni e persone non necessarie. Le registrazioni non sono misurazioni fonometriche professionali; l’analisi delle frequenze non è attualmente disponibile.
+Puoi riascoltare l’audio, usare **Scarica copia** o eliminarlo. Nell’account l’audio è caricato nel cloud; nel diario locale resta cifrato nel browser. Evita conversazioni e persone non necessarie. Le registrazioni non sono misurazioni fonometriche professionali; per un’analisi tecnica usa la pagina **Perizia**.
+
+## Perizia acustica
+
+Dalla pagina **Perizia** (visibile con un diario aperto, account o profilo locale) premi **Analizza le registrazioni del diario**. L’analisi avviene nel browser: l’audio non viene inviato a nessun servizio e i risultati non vengono salvati finché non esporti il report. Ogni file è analizzato fino a 120 secondi.
+
+- **Caratteristiche:** durata, livello medio e di picco in dBFS, rumore di fondo, tre frequenze dominanti, baricentro spettrale, quota di energia sotto i 200 Hz, quota sui multipli di 50 Hz (motori e trasformatori) e numero di colpi.
+- **Tipo di suono:** impulsivo, ronzio continuo, tonale, basse frequenze o banda larga, con le ragioni della scelta, un’affidabilità e le sorgenti compatibili da verificare.
+- **Somiglianza:** scegli una registrazione di riferimento; le altre sono ordinate con un punteggio 0–100 che confronta spettro, andamento nel tempo e toni, indipendentemente dal volume. Da 70 in su sono trattate come lo stesso suono.
+- **Direzione:** con un file stereo (caricato con **Aggiungi file audio**) l’app confronta livello e ritardo tra i canali. Con registrazioni mono confronta i livelli dello stesso suono nei diversi **punti di ascolto** (stanza o posizione del microfono indicati nell’episodio, modificabili nella pagina): indica il punto più forte solo se supera gli altri di almeno 3 dB.
+- **Esporta report (.md):** salva un riepilogo con caratteristiche, somiglianze e confronto tra i punti.
+
+Per un confronto utile registra lo stesso rumore in più punti con lo stesso telefono, alla stessa distanza dalla parete e senza toccarlo. I livelli non sono calibrati (dBFS, non dB SPL) e i risultati sono indizi da verificare con un tecnico competente in acustica: non sostituiscono una perizia fonometrica.
 
 ## Backup e importazione
 

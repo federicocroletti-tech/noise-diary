@@ -11,6 +11,7 @@ import {
   effect,
 } from '@angular/core';
 import { MapContext } from './floor-map/map-context.service';
+import { PlanScope, PlanStore } from './floor-map/plan-store';
 import type { ListeningPoint, PlanPoint } from './floor-map/plan-point-picker';
 import { PlanPointPicker } from './floor-map/plan-point-picker';
 import { AudioClip, AudioClipKind } from './audio/models/audio-clip.model';
@@ -311,7 +312,9 @@ export class App implements OnDestroy {
       const loading =
         this.accountMode() === 'loading' ||
         (this.accountMode() === 'local' && this.authMode() === 'loading');
-      this.mapContext.sessionState.set(loading ? 'loading' : this.diaryOpen() ? 'open' : 'closed');
+      const open = !loading && this.diaryOpen();
+      this.mapContext.sessionState.set(loading ? 'loading' : open ? 'open' : 'closed');
+      this.mapContext.planScope.set(open ? this.planScope() : null);
     });
     effect(() => {
       if (this.mapContext.sessionState() === 'closed' && this.router.url.startsWith('/mappa')) {
@@ -334,6 +337,7 @@ export class App implements OnDestroy {
     this.mapContext.placeListening = (id, x, y, planId, roomName) =>
       this.setEventListening(id, x, y, planId, roomName);
     this.mapContext.openInDiary = (id) => this.openFromMap(id);
+    this.mapContext.loadClips = (ids) => this.getClipsByIds(ids);
     void this.initialize();
   }
 
@@ -928,6 +932,7 @@ export class App implements OnDestroy {
       this.activeProfile.set(null);
       if (profile) {
         await this.homePlans.removeScope(`local:${profile.id}`).catch(() => undefined);
+        await PlanStore.clearScope(`local:${profile.id}`).catch(() => undefined);
       }
       if (profile && !profile.legacy) {
         this.profileService.deleteProfile(profile.id);
@@ -1988,6 +1993,19 @@ export class App implements OnDestroy {
       };
     }
     return { id: `local:${this.activeProfile()?.id ?? 'legacy'}`, encrypted: true };
+  }
+
+  private planScope(): PlanScope {
+    const scope = this.homePlanScope();
+    return scope.encrypted
+      ? {
+          id: scope.id,
+          cipher: {
+            encrypt: (bytes) => this.vault.encryptBytes(bytes),
+            decrypt: (payload) => this.vault.decryptBytes(payload),
+          },
+        }
+      : { id: scope.id };
   }
 
   private async loadPrivateDiary(): Promise<boolean> {

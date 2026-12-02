@@ -16,6 +16,7 @@ import { findFloor, floorIdFromPlanId, planIdForFloor } from '../home-plan/home-
 import { describePoint } from '../home-plan/home-plan.geometry';
 import { HomePlanStore } from '../home-plan/home-plan.store';
 import { Icon } from '../shared/icon';
+import { MapContext } from './map-context.service';
 import { PlanRoom, PlanStore } from './plan-store';
 
 export interface PlanPoint {
@@ -40,6 +41,7 @@ export type PickerTool = 'listen' | 'origin';
 })
 export class PlanPointPicker implements OnInit {
   private readonly homePlans = inject(HomePlanStore);
+  private readonly context = inject(MapContext);
 
   /** Origine percepita (ipotesi), salvata in planX/planY/planId. */
   readonly initialPoint = input<PlanPoint | null>(null);
@@ -127,7 +129,8 @@ export class PlanPointPicker implements OnInit {
 
   async ngOnInit(): Promise<void> {
     try {
-      const stored = await PlanStore.load();
+      const scope = this.context.planScope();
+      const stored = scope ? await PlanStore.load(scope) : undefined;
       this.rooms.set(stored?.rooms ?? []);
     } catch {
       this.error.set('Impossibile leggere la planimetria PDF salvata su questo dispositivo.');

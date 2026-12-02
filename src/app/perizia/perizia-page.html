@@ -1,0 +1,203 @@
+<main class="perizia-page" aria-labelledby="perizia-title">
+  <header class="page-head">
+    <div>
+      <h2 id="perizia-title">Perizia acustica</h2>
+      <p class="muted">
+        Analizza le registrazioni del tuo diario: tipo di suono, livelli, frequenze, somiglianza tra
+        episodi e indizi sulla direzione. I calcoli avvengono in questo browser: l’audio non viene
+        inviato a nessuno.
+      </p>
+    </div>
+    <div class="page-actions">
+      <button
+        type="button"
+        class="primary"
+        [disabled]="busy() || eventsWithAudio().length === 0"
+        (click)="analyzeDiary()"
+      >
+        Analizza le registrazioni del diario ({{ eventsWithAudio().length }} episodi)
+      </button>
+      <button type="button" class="secondary" [disabled]="busy()" (click)="fileInput.click()">
+        Aggiungi file audio
+      </button>
+      <input
+        #fileInput
+        class="sr-only"
+        type="file"
+        accept="audio/*,.wav,.mp3,.m4a,.ogg,.webm"
+        multiple
+        (change)="addFiles(fileInput)"
+      />
+      @if (clips().length > 0) {
+        <button type="button" class="secondary" [disabled]="busy()" (click)="exportReport()">
+          Esporta report (.md)
+        </button>
+      }
+    </div>
+  </header>
+
+  <p class="notice disclaimer" role="note">{{ disclaimer }}</p>
+
+  @if (progress()) {
+    <p class="notice" role="status" aria-live="polite">Analisi in corso: {{ progress() }}</p>
+  }
+  @for (error of errors(); track $index) {
+    <p class="notice error" role="alert">{{ error }}</p>
+  }
+
+  @if (clips().length === 0 && !busy()) {
+    <section class="empty">
+      <h3>Come ottenere un risultato utile</h3>
+      <ol>
+        <li>
+          Registra lo stesso rumore in più punti della casa (vicino a ciascuna parete), con lo
+          stesso telefono e senza toccarlo.
+        </li>
+        <li>
+          Indica nel diario la stanza o la posizione del microfono: diventa il “punto di ascolto”.
+        </li>
+        <li>
+          Se hai un registratore stereo, caricalo con “Aggiungi file audio”: la differenza tra i
+          canali indica il lato.
+        </li>
+        <li>
+          Analizza e scegli una registrazione di riferimento: le altre vengono ordinate per
+          somiglianza.
+        </li>
+      </ol>
+      <p class="muted">Ogni file viene analizzato fino a {{ maxSeconds }} secondi.</p>
+    </section>
+  }
+
+  @if (clips().length > 0) {
+    <section aria-labelledby="clips-title">
+      <h3 id="clips-title">Registrazioni analizzate ({{ clips().length }})</h3>
+      <ul class="clip-list">
+        @for (clip of clips(); track clip.id) {
+          <li class="clip" [class.reference]="clip.id === referenceId()">
+            <label class="clip-head">
+              <input
+                type="radio"
+                name="reference"
+                [checked]="clip.id === referenceId()"
+                (change)="referenceId.set(clip.id)"
+              />
+              <strong>{{ clip.label }}</strong>
+              @if (clip.id === referenceId()) {
+                <span class="badge">riferimento</span>
+              }
+            </label>
+            <p class="type">
+              <span class="type-name">{{ typeLabels[clip.classification.type] }}</span>
+              @for (secondary of clip.classification.secondary; track secondary) {
+                <span class="badge">{{ typeLabels[secondary] }}</span>
+              }
+            </p>
+            <p class="muted small">{{ summary(clip) }}</p>
+            <details>
+              <summary>Perché e cosa verificare</summary>
+              <ul>
+                @for (reason of clip.classification.reasons; track $index) {
+                  <li>{{ reason }}</li>
+                }
+                <li>Sorgenti compatibili: {{ typeHints[clip.classification.type] }}</li>
+              </ul>
+            </details>
+            <div class="clip-actions">
+              <label>
+                Punto di ascolto
+                <input
+                  type="text"
+                  [value]="clip.place"
+                  (change)="setPlace(clip.id, $any($event.target).value)"
+                />
+              </label>
+              <button type="button" class="secondary" (click)="remove(clip.id)">Escludi</button>
+            </div>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+
+  @if (reference(); as ref) {
+    <section aria-labelledby="similarity-title">
+      <h3 id="similarity-title">Somiglianza con “{{ ref.label }}”</h3>
+      @if (ranked().length === 0) {
+        <p class="muted">Aggiungi almeno un’altra registrazione per il confronto.</p>
+      } @else {
+        <p class="muted small">
+          Da {{ sameSoundScore }}/100 in su le registrazioni sono trattate come lo stesso suono. Il
+          punteggio non dipende dal volume: confronta spettro, andamento nel tempo e toni.
+        </p>
+        <ol class="ranking">
+          @for (item of ranked(); track item.id) {
+            <li>
+              <div class="rank-head">
+                <span
+                  >{{ item.label }} <span class="muted">· {{ item.place }}</span></span
+                >
+                <strong [class]="scoreClass(item.similarity.score)"
+                  >{{ item.similarity.score }}/100</strong
+                >
+              </div>
+              <div class="bar" aria-hidden="true">
+                <span
+                  [class]="scoreClass(item.similarity.score)"
+                  [style.width.%]="item.similarity.score"
+                ></span>
+              </div>
+              <p class="muted small">
+                {{ typeLabels[item.classification.type] }} · spettro
+                {{ item.similarity.spectrum }} · andamento {{ item.similarity.temporal }} · toni
+                {{ item.similarity.tonal }}
+              </p>
+            </li>
+          }
+        </ol>
+      }
+    </section>
+
+    <section aria-labelledby="direction-title">
+      <h3 id="direction-title">Direzione</h3>
+      @if (ref.features.stereo; as stereo) {
+        <p>
+          Registrazione stereo: il suono arriva più forte da
+          <strong>{{
+            stereo.side === 'left' ? 'sinistra' : stereo.side === 'right' ? 'destra' : 'centro'
+          }}</strong>
+          (differenza {{ stereo.levelDifferenceDb }} dB, ritardo {{ stereo.delayMs }} ms tra i
+          canali).
+        </p>
+      } @else {
+        <p class="muted small">
+          La registrazione di riferimento è mono: la direzione si stima confrontando lo stesso suono
+          registrato in punti diversi.
+        </p>
+      }
+      @if (places(); as comparison) {
+        <p>{{ comparison.note }}</p>
+        @if (comparison.ranking.length > 1) {
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Punto di ascolto</th>
+                <th scope="col">Livello (dBFS)</th>
+                <th scope="col">Differenza</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (point of comparison.ranking; track point.label) {
+                <tr [class.closest]="point.label === comparison.closest">
+                  <td>{{ point.label }}</td>
+                  <td>{{ point.rmsDbfs }}</td>
+                  <td>{{ point.differenceDb }} dB</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+      }
+    </section>
+  }
+</main>
