@@ -19,6 +19,17 @@
           >
             <app-icon name="columns" /> Vista 2D
           </button>
+          @if (caps().view3d) {
+            <button
+              type="button"
+              class="segment"
+              [class.is-on]="view() === '3d'"
+              [attr.aria-pressed]="view() === '3d'"
+              (click)="setView('3d')"
+            >
+              <app-icon [d]="icons.cube" /> Vista 3D
+            </button>
+          }
         </div>
         <button
           type="button"
@@ -249,15 +260,27 @@
 
     <div class="layout" [class.has-card]="!!selected() && !sheet()">
       <div class="main-column">
-        <app-building-plan-2d
-          [registry]="registry()!"
-          [views]="views()"
-          [staircases]="staircases()"
-          [levels]="levels()"
-          [selectedId]="selectedId()"
-          [personalData]="caps().personalData"
-          (select)="select($event)"
-        />
+        @if (view() === '3d') {
+          <app-building-scene-3d
+            [registry]="registry()!"
+            [views]="views3d()"
+            [staircaseId]="filters().staircaseId"
+            [level]="filters().level"
+            [selectedId]="selectedId()"
+            [personalData]="caps().personalData"
+            (select)="select($event)"
+          />
+        } @else {
+          <app-building-plan-2d
+            [registry]="registry()!"
+            [views]="views()"
+            [staircases]="staircases()"
+            [levels]="levels()"
+            [selectedId]="selectedId()"
+            [personalData]="caps().personalData"
+            (select)="select($event)"
+          />
+        }
 
         <details class="legend" open>
           <summary>Legenda</summary>

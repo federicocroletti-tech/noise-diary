@@ -196,7 +196,54 @@ test.describe('Palazzina', () => {
     await expect(tile).toBeFocused();
   });
 
+  test('passa alla vista 3D conservando filtri e selezione, ruota e isola un piano', async ({
+    page,
+  }, testInfo) => {
+    await openLocalDiary(page);
+    await createEpisode(page, { location: 'Luogo sintetico 3D' });
+    await openBuilding(page);
+    await importSynthetic(page);
+
+    await page.getByRole('button', { name: 'Vista 3D' }).click();
+    await expect(page).toHaveURL(/vista=3d/);
+    const scene = page.getByRole('group', { name: 'Palazzina in 3D' });
+    await expect(scene).toBeVisible();
+    await expect(scene.getByRole('button', { name: /^Interno / })).toHaveCount(10);
+    await expect(scene.locator('.unit.mine')).toHaveAttribute('data-highlight', 'listening');
+
+    const camera = scene.locator('.camera');
+    const initial = await camera.getAttribute('style');
+    await scene.focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(camera).not.toHaveAttribute('style', initial ?? '');
+    await page.getByRole('button', { name: 'Ingrandisci' }).click();
+    await page.getByRole('button', { name: 'Ripristina vista' }).click();
+
+    await page.getByLabel('Piano', { exact: true }).selectOption({ label: '1° piano' });
+    await expect(scene.getByRole('button', { name: /^Interno / })).toHaveCount(4);
+    await expect(scene.locator('.unit')).toHaveCount(10);
+    await page.getByRole('button', { name: 'Nascondi il resto' }).click();
+    await expect(scene.locator('.unit')).toHaveCount(4);
+
+    await scene.getByRole('button', { name: /^Interno 13,/ }).click();
+    const card = page.locator('app-building-card');
+    await expect(card.getByRole('heading', { name: 'Interno 13' })).toBeVisible();
+    if (testInfo.project.name === 'mobile') {
+      await closeCard(page);
+    }
+
+    await page.getByRole('button', { name: 'Vista 2D' }).click();
+    await expect(page).not.toHaveURL(/vista=3d/);
+    await expect(page.getByLabel('Piano', { exact: true })).toHaveValue('1');
+    await expect(plan(page).locator('button.unit')).toHaveCount(4);
+    if (testInfo.project.name !== 'mobile') {
+      await expect(card.getByRole('heading', { name: 'Interno 13' })).toBeVisible();
+    }
+  });
+
   test('non presenta violazioni di accessibilità gravi (WCAG 2.1 A/AA)', async ({ page }) => {
+    // Due scansioni axe complete (2D e 3D): più lente del limite predefinito.
+    test.setTimeout(90_000);
     await openLocalDiary(page);
     await createEpisode(page, { location: 'Luogo sintetico accessibilità' });
     await openBuilding(page);
@@ -205,17 +252,24 @@ test.describe('Palazzina', () => {
       .getByRole('button', { name: /^Interno 13,.*Scala E, 1° piano/ })
       .click();
     await expect(page.locator('app-building-card')).toBeVisible();
+    expect(await blockingViolations(page)).toEqual([]);
 
-    const results = await new AxeBuilder({ page })
-      .include('app-building-page')
-      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-      .analyze();
-    const blocking = results.violations
-      .filter((violation) => violation.impact === 'serious' || violation.impact === 'critical')
-      .map(
-        (violation) =>
-          `${violation.id}: ${violation.nodes.map((node) => node.html.slice(0, 160)).join(' | ')}`,
-      );
-    expect(blocking).toEqual([]);
+    await closeCard(page);
+    await page.getByRole('button', { name: 'Vista 3D' }).click();
+    await expect(page.getByRole('group', { name: 'Palazzina in 3D' })).toBeVisible();
+    expect(await blockingViolations(page)).toEqual([]);
   });
 });
+
+async function blockingViolations(page: Page): Promise<string[]> {
+  const results = await new AxeBuilder({ page })
+    .include('app-building-page')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+    .analyze();
+  return results.violations
+    .filter((violation) => violation.impact === 'serious' || violation.impact === 'critical')
+    .map(
+      (violation) =>
+        `${violation.id}: ${violation.nodes.map((node) => node.html.slice(0, 160)).join(' | ')}`,
+    );
+}

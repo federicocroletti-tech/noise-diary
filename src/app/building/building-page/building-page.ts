@@ -40,6 +40,7 @@ import {
 import { BuildingStore } from '../building.store';
 import { BuildingCard } from '../building-card/building-card';
 import { BuildingPlan2d } from '../building-plan-2d/building-plan-2d';
+import { BuildingScene3d } from '../building-scene-3d/building-scene-3d';
 import { BuildingSetup, SetupRequest } from '../building-setup/building-setup';
 
 /** Sotto questa larghezza la scheda diventa un foglio a tutto schermo, come il dettaglio episodio. */
@@ -48,7 +49,7 @@ const MAX_FILE_BYTES = 2 * 1024 * 1024;
 
 @Component({
   selector: 'app-building-page',
-  imports: [BuildingCard, BuildingPlan2d, BuildingSetup, Icon],
+  imports: [BuildingCard, BuildingPlan2d, BuildingScene3d, BuildingSetup, Icon],
   templateUrl: './building-page.html',
   styleUrl: './building-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -107,6 +108,18 @@ export class BuildingPage implements OnDestroy {
     const registry = this.registry();
     return registry
       ? buildUnitViews(registry, this.summaries(), this.filters(), this.viewContext())
+      : [];
+  });
+  /** In 3D scala e piano isolano (il resto resta in trasparenza) invece di nascondere. */
+  protected readonly views3d = computed(() => {
+    const registry = this.registry();
+    return registry && this.view() === '3d'
+      ? buildUnitViews(
+          registry,
+          this.summaries(),
+          { ...this.filters(), staircaseId: '', level: null },
+          this.viewContext(),
+        )
       : [];
   });
   protected readonly staircases = computed(() => {

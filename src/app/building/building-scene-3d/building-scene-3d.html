@@ -1,0 +1,236 @@
+<section class="scene3d" aria-labelledby="scene3d-title">
+  <h3 id="scene3d-title" class="visually-hidden">Vista 3D della palazzina</h3>
+  <div class="controls" role="toolbar" aria-label="Controlli della vista 3D">
+    <button
+      type="button"
+      class="secondary icon-only"
+      aria-label="Ruota a sinistra"
+      (click)="rotate(-20)"
+    >
+      <app-icon class="flip" [d]="icons.rotate" />
+    </button>
+    <button
+      type="button"
+      class="secondary icon-only"
+      aria-label="Ruota a destra"
+      (click)="rotate(20)"
+    >
+      <app-icon [d]="icons.rotate" />
+    </button>
+    <button
+      type="button"
+      class="secondary icon-only"
+      aria-label="Inclina verso l’alto"
+      (click)="incline(-8)"
+    >
+      <app-icon [d]="icons.arrowUp" />
+    </button>
+    <button
+      type="button"
+      class="secondary icon-only"
+      aria-label="Inclina verso il basso"
+      (click)="incline(8)"
+    >
+      <app-icon [d]="icons.arrowDown" />
+    </button>
+    <button type="button" class="secondary icon-only" aria-label="Ingrandisci" (click)="scale(1.2)">
+      <app-icon name="plus" />
+    </button>
+    <button type="button" class="secondary icon-only" aria-label="Riduci" (click)="scale(1 / 1.2)">
+      <app-icon [d]="icons.minus" />
+    </button>
+    <button type="button" class="secondary small" (click)="reset()">Ripristina vista</button>
+    <button
+      type="button"
+      class="secondary small"
+      [attr.aria-pressed]="exploded()"
+      (click)="exploded.set(!exploded())"
+    >
+      Separa i piani
+    </button>
+    @if (isolating()) {
+      <button
+        type="button"
+        class="secondary small"
+        [attr.aria-pressed]="hideOthers()"
+        (click)="hideOthers.set(!hideOthers())"
+      >
+        Nascondi il resto
+      </button>
+    }
+  </div>
+
+  @if (!supported) {
+    <p class="notice">Questo browser non supporta la vista 3D: usa la vista 2D.</p>
+  } @else {
+    <div
+      #viewport
+      class="viewport"
+      tabindex="0"
+      role="group"
+      aria-roledescription="vista 3D"
+      aria-label="Palazzina in 3D"
+      aria-describedby="scene3d-help"
+      (keydown)="onKeydown($event)"
+      (pointerdown)="onPointerDown($event)"
+      (pointermove)="onPointerMove($event)"
+      (pointerup)="onPointerUp($event)"
+      (pointercancel)="onPointerUp($event)"
+      (wheel)="onWheel($event)"
+    >
+      <div class="camera" [style.transform]="camera()">
+        <div class="world" [style.transform]="world()">
+          @for (slab of scene().slabs; track slab.key) {
+            @if (!hideOthers() || slab.isolated) {
+              <div
+                class="slab"
+                [class.ghost]="!slab.isolated"
+                [style.--w]="slab.w + 'px'"
+                [style.--d]="slab.d + 'px'"
+                [style.--h]="slab.h + 'px'"
+                [style.transform]="place(slab)"
+              ></div>
+            }
+          }
+
+          @for (core of cores(); track core.staircase.id) {
+            <div
+              class="box core"
+              [class.ghost]="!core.isolated"
+              [class.flagged]="core.highlighted"
+              [style.--w]="core.w + 'px'"
+              [style.--d]="core.d + 'px'"
+              [style.--h]="core.h + 'px'"
+              [style.transform]="place(core)"
+              (click)="pick(core.spaceId, core.isolated)"
+            >
+              <div class="face top" aria-hidden="true"></div>
+              <div class="face back" aria-hidden="true"></div>
+              <div class="face left" aria-hidden="true"></div>
+              <div class="face right" aria-hidden="true"></div>
+              @if (core.spaceId) {
+                <button
+                  type="button"
+                  class="face front"
+                  [attr.data-element-id]="core.spaceId"
+                  [attr.aria-label]="coreLabel(core)"
+                  [attr.tabindex]="core.isolated ? null : -1"
+                  [attr.aria-hidden]="core.isolated ? null : 'true'"
+                ></button>
+              } @else {
+                <div class="face front" aria-hidden="true"></div>
+              }
+            </div>
+            @if (core.roof; as roof) {
+              <div
+                class="box roof"
+                [class.ghost]="!core.isolated"
+                [class.flagged]="roof.highlighted"
+                [style.--w]="roof.w + 'px'"
+                [style.--d]="roof.d + 'px'"
+                [style.--h]="roof.h + 'px'"
+                [style.transform]="place(roof)"
+                (click)="pick(roof.space.id, core.isolated)"
+              >
+                <div class="face top" aria-hidden="true"></div>
+                <div class="face back" aria-hidden="true"></div>
+                <div class="face left" aria-hidden="true"></div>
+                <div class="face right" aria-hidden="true"></div>
+                <button
+                  type="button"
+                  class="face front"
+                  [attr.data-element-id]="roof.space.id"
+                  [attr.aria-label]="
+                    roof.space.label +
+                    (roof.highlighted ? ', con segnalazioni o interventi registrati' : '')
+                  "
+                  [attr.tabindex]="core.isolated ? null : -1"
+                  [attr.aria-hidden]="core.isolated ? null : 'true'"
+                ></button>
+              </div>
+            }
+          }
+
+          @for (box of units(); track box.view.id) {
+            <div
+              class="box unit"
+              [class.ghost]="!box.isolated"
+              [class.dim]="!box.view.matches"
+              [class.mine]="box.view.mine"
+              [class.selected]="box.view.id === selectedId()"
+              [attr.data-tone]="box.view.tone"
+              [attr.data-highlight]="box.view.highlight"
+              [style.--w]="box.w + 'px'"
+              [style.--d]="box.d + 'px'"
+              [style.--h]="box.h + 'px'"
+              [style.transform]="place(box)"
+              (click)="pick(box.view.id, box.isolated)"
+            >
+              <div class="face top" aria-hidden="true">
+                @if (box.view.mine) {
+                  <app-icon name="home" />
+                }
+              </div>
+              <div class="face back" aria-hidden="true"></div>
+              <div class="face left" aria-hidden="true"></div>
+              <div class="face right" aria-hidden="true"></div>
+              <button
+                type="button"
+                class="face front"
+                [attr.data-element-id]="box.view.id"
+                [attr.aria-label]="box.view.ariaLabel"
+                [attr.aria-current]="box.view.id === selectedId() ? 'true' : null"
+                [attr.tabindex]="box.isolated ? null : -1"
+                [attr.aria-hidden]="box.isolated ? null : 'true'"
+              >
+                {{ box.view.unit.interno || '?' }}
+              </button>
+            </div>
+            @if (box.view.links && box.isolated) {
+              <span
+                class="billboard badge3d"
+                aria-hidden="true"
+                [attr.data-highlight]="box.view.highlight"
+                [attr.data-count]="box.view.links"
+                [style.transform]="
+                  billboard(box.x + box.w / 2, box.y + box.d / 2, box.z + box.h + 4) +
+                  ' translate(-50%, -100%)'
+                "
+              ></span>
+            }
+          }
+
+          @for (mark of scene().levels; track mark.level) {
+            <span
+              class="billboard level-mark"
+              aria-hidden="true"
+              [style.transform]="
+                billboard(-14, scene().depth / 2, mark.z + 15) + ' translate(-100%, -50%)'
+              "
+            >
+              {{ mark.label }}
+            </span>
+          }
+          @for (mark of scene().staircases; track mark.id) {
+            <span
+              class="billboard staircase-mark"
+              aria-hidden="true"
+              [style.transform]="
+                billboard(mark.x + mark.w / 2, scene().depth / 2, mark.top + 26) +
+                ' translate(-50%, -100%)'
+              "
+            >
+              {{ mark.label }}
+            </span>
+          }
+        </div>
+      </div>
+    </div>
+    <p id="scene3d-help" class="help">
+      Trascina per ruotare (con il mouse anche per inclinare), usa la rotellina o due dita per
+      ingrandire. Con il focus sulla vista: frecce per ruotare e inclinare, + e − per lo zoom, 0 per
+      ripristinare. Tocca un appartamento per aprirne la scheda; scala e piano scelti nei filtri
+      vengono isolati.
+    </p>
+  }
+</section>
