@@ -2004,7 +2004,7 @@ export class App implements OnDestroy {
   }
 
   private planScope(): PlanScope {
-    const scope = this.homePlanScope();
+    const scope = this.diaryScope();
     return scope.encrypted
       ? {
           id: scope.id,
