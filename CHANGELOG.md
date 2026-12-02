@@ -28,6 +28,7 @@ Le modifiche rilevanti per gli utenti sono registrate qui. Il formato segue le c
 
 ### Fixed
 
+- L’account non viene più disconnesso quando si ricarica la pagina o si cambia scheda; resta il logout automatico dopo 15 minuti di inattività. Il diario locale cifrato continua a bloccarsi quando la scheda passa in background.
 - Date in italiano invece che in inglese; ora di inizio del nuovo episodio aggiornata a ogni apertura del modulo.
 - Le note e i tag sono mostrati nel dettaglio; il pulsante per chiudere il dettaglio lo chiude davvero.
 - Le correzioni di episodi con durate non intere non vengono più bloccate dal modulo.

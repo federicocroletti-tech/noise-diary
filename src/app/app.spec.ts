@@ -347,6 +347,23 @@ describe('App', () => {
     return fixture;
   }
 
+  it('keeps the account session when the page is hidden, e.g. on reload or tab switch', async () => {
+    const fixture = await createAccountFixture();
+    Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
+    try {
+      document.dispatchEvent(new Event('visibilitychange'));
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(accountService.signOut).not.toHaveBeenCalled();
+      expect((fixture.nativeElement as HTMLElement).textContent).toContain(
+        'Account · person@example.com',
+      );
+    } finally {
+      Reflect.deleteProperty(document, 'visibilityState');
+      fixture.destroy();
+    }
+  });
+
   function deferred<Result>() {
     let resolve!: (value: Result) => void;
     let reject!: (reason: Error) => void;
@@ -1629,9 +1646,7 @@ describe('App', () => {
     ]);
 
     clickButton(fixture, 'Completa importazione');
-    await vi.waitFor(() =>
-      expect(savedEvents).toHaveBeenCalledWith([updatedFirst, updatedSecond]),
-    );
+    await vi.waitFor(() => expect(savedEvents).toHaveBeenCalledWith([updatedFirst, updatedSecond]));
     fixture.detectChanges();
 
     expect(compiled.textContent).toContain('Aggiunti o aggiornati 2 episodi');

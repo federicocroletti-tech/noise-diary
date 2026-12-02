@@ -657,10 +657,10 @@ export class App implements OnDestroy {
     if (!this.diaryOpen() || this.recordingActive()) {
       return;
     }
+    // Only the local vault locks on hide: revoking the account session here would also fire
+    // on every reload or tab switch. Accounts still sign out via the inactivity timer.
     if (this.accountMode() === 'local') {
       this.lockDiary();
-    } else if (this.accountMode() === 'signed-in') {
-      void this.signOutAccount();
     }
   }
 
