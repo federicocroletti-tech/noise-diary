@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { type Download, expect, test } from '@playwright/test';
 import { closeDetail, openLocalDiary } from './fixtures';
 
 test.describe('Piantina della casa', () => {
@@ -58,4 +58,63 @@ test.describe('Piantina della casa', () => {
     await expect(page.getByRole('button', { name: 'Modifica piantina' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Salva piantina' })).toHaveCount(0);
   });
+
+  test('ingrandisce la piantina e la esporta in PNG e PDF', async ({ page }) => {
+    await openLocalDiary(page);
+    await page
+      .getByRole('navigation', { name: 'Navigazione principale' })
+      .getByRole('link', { name: 'Mappa' })
+      .click();
+    await page.getByRole('button', { name: 'Parti da un modello da adattare' }).click();
+    await page.getByRole('button', { name: 'Salva piantina' }).click();
+
+    const canvas = page.locator('.map-canvas app-home-plan-canvas');
+    const svg = canvas.locator('svg.plan-svg');
+    const fullViewBox = await svg.getAttribute('viewBox');
+    await canvas.getByRole('button', { name: 'Ingrandisci la piantina' }).click();
+    await expect(canvas.getByText('150%')).toBeVisible();
+    await expect(svg).not.toHaveAttribute('viewBox', fullViewBox ?? '');
+
+    // Trascinando si sposta la vista, senza scegliere posizioni.
+    const before = await svg.getAttribute('viewBox');
+    await svg.scrollIntoViewIfNeeded();
+    const box = (await svg.boundingBox())!;
+    const viewport = page.viewportSize()!;
+    const startX = box.x + box.width / 2;
+    const startY = Math.max(box.y, 0) + Math.min(box.height, viewport.height - Math.max(box.y, 0)) / 3;
+    await page.mouse.move(startX, startY);
+    await page.mouse.down();
+    await page.mouse.move(startX + 60, startY + 60, { steps: 5 });
+    await page.mouse.up();
+    await expect(svg).not.toHaveAttribute('viewBox', before ?? '');
+
+    await canvas.getByRole('button', { name: 'Mostra tutta la piantina' }).click();
+    await expect(svg).toHaveAttribute('viewBox', fullViewBox ?? '');
+
+    const [png] = await Promise.all([
+      page.waitForEvent('download'),
+      canvas.getByRole('button', { name: 'Esporta la piantina in PNG' }).click(),
+    ]);
+    expect(png.suggestedFilename()).toMatch(/^piantina-.+\.png$/);
+    const pngBytes = await readDownload(png);
+    expect(pngBytes.subarray(1, 4).toString()).toBe('PNG');
+
+    const [pdf] = await Promise.all([
+      page.waitForEvent('download'),
+      canvas.getByRole('button', { name: 'Esporta la piantina in PDF' }).click(),
+    ]);
+    expect(pdf.suggestedFilename()).toMatch(/^piantina-.+\.pdf$/);
+    const pdfBytes = await readDownload(pdf);
+    expect(pdfBytes.subarray(0, 8).toString()).toBe('%PDF-1.4');
+    expect(pdfBytes.length).toBeGreaterThan(20_000);
+  });
 });
+
+async function readDownload(download: Download): Promise<Buffer> {
+  const stream = await download.createReadStream();
+  const chunks: Buffer[] = [];
+  for await (const chunk of stream) {
+    chunks.push(chunk as Buffer);
+  }
+  return Buffer.concat(chunks);
+}

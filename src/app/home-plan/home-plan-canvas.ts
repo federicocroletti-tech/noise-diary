@@ -2,14 +2,34 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   ElementRef,
+  inject,
   input,
   output,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
+import { Icon } from '../shared/icon';
+import { NativeFileService } from '../services/native-file.service';
 import { HomeFloor, HomeRoom } from './home-plan.model';
 import { clampRect, roomAreaSquareMeters, roomAt, snapToGrid } from './home-plan.geometry';
+import {
+  buildPlanPdf,
+  planFileName,
+  rasterizeSvg,
+  standalonePlanSvg,
+} from './plan-export';
+import {
+  fullViewport,
+  MAX_PLAN_ZOOM,
+  MIN_PLAN_ZOOM,
+  panViewport,
+  PlanViewport,
+  viewportBox,
+  zoomViewport,
+} from './plan-viewport';
 
 export type PlanMarkerKind = 'listen' | 'origin' | 'event';
 export type PlanCanvasMode = 'view' | 'pick' | 'edit';
@@ -49,7 +69,23 @@ interface DragState {
   moved: boolean;
 }
 
+interface PanState {
+  pointerId: number;
+  startX: number;
+  startY: number;
+  start: PlanViewport;
+  moved: boolean;
+}
+
+interface PinchState {
+  distance: number;
+  start: PlanViewport;
+}
+
 const CHAR_WIDTH_EM = 0.56;
+const ZOOM_STEP = 1.5;
+const PAN_THRESHOLD_PX = 5;
+const EXPORT_LONG_SIDE_PX = 2400;
 let canvasCount = 0;
 
 function splitLabel(name: string): string[] {
@@ -74,7 +110,11 @@ function splitLabel(name: string): string[] {
   selector: 'app-home-plan-canvas',
   templateUrl: './home-plan-canvas.html',
   styleUrl: './home-plan-canvas.scss',
+  imports: [Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    '(document:fullscreenchange)': 'onFullscreenChange()',
+  },
 })
 export class HomePlanCanvas {
   readonly floor = input.required<HomeFloor>();
@@ -86,6 +126,8 @@ export class HomePlanCanvas {
   readonly showLink = input(false);
   readonly compact = input(false);
   readonly label = input('Piantina');
+  /** Barra con zoom, schermo intero ed esportazione PNG/PDF. */
+  readonly tools = input(true);
 
   readonly pick = output<PlanPick>();
   readonly markerSelect = output<string>();
@@ -93,12 +135,48 @@ export class HomePlanCanvas {
   readonly roomChange = output<HomeRoom>();
 
   protected readonly titleId = `home-plan-canvas-${++canvasCount}`;
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly files = inject(NativeFileService);
   private readonly svg = viewChild.required<ElementRef<SVGSVGElement>>('svg');
   private readonly preview = signal<HomeRoom | null>(null);
   private drag: DragState | null = null;
   private suppressClick = false;
+  private pan: PanState | null = null;
+  private pinch: PinchState | null = null;
+  private readonly pointers = new Map<number, { x: number; y: number }>();
 
-  protected readonly viewBox = computed(() => `0 0 ${this.floor().width} ${this.floor().height}`);
+  private readonly viewport = signal<PlanViewport>(fullViewport(1, 1));
+  protected readonly zoom = computed(() => this.viewport().zoom);
+  protected readonly zoomPercent = computed(() => Math.round(this.zoom() * 100));
+  protected readonly canZoomIn = computed(() => this.zoom() < MAX_PLAN_ZOOM - 1e-6);
+  protected readonly canZoomOut = computed(() => this.zoom() > MIN_PLAN_ZOOM + 1e-6);
+  protected readonly showTools = computed(() => this.tools() && !this.compact());
+  protected readonly fullscreen = signal(false);
+  protected readonly fullscreenAvailable =
+    typeof document !== 'undefined' && document.fullscreenEnabled === true;
+  protected readonly exporting = signal<'png' | 'pdf' | null>(null);
+  protected readonly exportError = signal('');
+
+  protected readonly viewBox = computed(() => {
+    const floor = this.floor();
+    const box = viewportBox(this.viewport(), floor.width, floor.height);
+    return `${box.x} ${box.y} ${box.width} ${box.height}`;
+  });
+
+  constructor() {
+    effect(() => {
+      const floor = this.floor();
+      const key = `${floor.id}:${floor.width}x${floor.height}`;
+      untracked(() => {
+        if (key !== this.viewportKey) {
+          this.viewportKey = key;
+          this.viewport.set(fullViewport(floor.width, floor.height));
+        }
+      });
+    });
+  }
+
+  private viewportKey = '';
   protected readonly aspectRatio = computed(() => `${this.floor().width} / ${this.floor().height}`);
   private readonly unit = computed(() => Math.max(this.floor().width, this.floor().height));
   protected readonly wall = computed(() => Math.min(14, Math.max(4, this.unit() / 130)));
@@ -228,6 +306,11 @@ export class HomePlanCanvas {
       this.suppressClick = false;
       return;
     }
+    if (this.suppressClick) {
+      // Click generato alla fine di uno spostamento della vista: non è una scelta di posizione.
+      this.suppressClick = false;
+      return;
+    }
     if (this.mode() !== 'pick') {
       return;
     }
@@ -269,6 +352,10 @@ export class HomePlanCanvas {
   protected onMarkerClick(markerId: string, event: Event): void {
     if (this.mode() === 'view') {
       event.stopPropagation();
+      if (this.suppressClick) {
+        this.suppressClick = false;
+        return;
+      }
       this.markerSelect.emit(markerId);
     }
   }
@@ -303,8 +390,12 @@ export class HomePlanCanvas {
   }
 
   protected onPointerMove(event: PointerEvent): void {
+    if (this.pointers.has(event.pointerId)) {
+      this.pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    }
     const drag = this.drag;
     if (!drag || event.pointerId !== drag.pointerId) {
+      this.moveViewport(event);
       return;
     }
     const point = this.toPlanPoint(event);
@@ -331,6 +422,17 @@ export class HomePlanCanvas {
   }
 
   protected onPointerUp(event: PointerEvent): void {
+    this.pointers.delete(event.pointerId);
+    if (this.pointers.size < 2) {
+      this.pinch = null;
+    }
+    if (this.pan?.pointerId === event.pointerId) {
+      if (this.pan.moved) {
+        this.suppressClick = true;
+        this.svg().nativeElement.releasePointerCapture?.(event.pointerId);
+      }
+      this.pan = null;
+    }
     const drag = this.drag;
     if (!drag || event.pointerId !== drag.pointerId) {
       return;
@@ -343,6 +445,202 @@ export class HomePlanCanvas {
       this.suppressClick = true;
       this.roomChange.emit(preview);
     }
+  }
+
+  /** Inizio di uno spostamento della vista (un dito o mouse) o di un pizzico (due dita). */
+  protected onSvgPointerDown(event: PointerEvent): void {
+    if (this.drag || (event.pointerType === 'mouse' && event.button !== 0)) {
+      return;
+    }
+    if (event.pointerType === 'mouse') {
+      this.pointers.clear();
+    }
+    this.pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (this.pointers.size === 2) {
+      const [a, b] = [...this.pointers.values()];
+      this.pan = null;
+      this.pinch = {
+        distance: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)),
+        start: this.viewport(),
+      };
+      return;
+    }
+    if (this.pointers.size === 1 && this.zoom() > MIN_PLAN_ZOOM) {
+      this.pan = {
+        pointerId: event.pointerId,
+        startX: event.clientX,
+        startY: event.clientY,
+        start: this.viewport(),
+        moved: false,
+      };
+    }
+  }
+
+  protected onPointerLeave(event: PointerEvent): void {
+    if (this.svg().nativeElement.hasPointerCapture?.(event.pointerId)) {
+      return;
+    }
+    this.pointers.delete(event.pointerId);
+    if (this.pan?.pointerId === event.pointerId) {
+      this.pan = null;
+    }
+    if (this.pointers.size < 2) {
+      this.pinch = null;
+    }
+  }
+
+  protected onWheel(event: WheelEvent): void {
+    // Senza Ctrl la rotella scorre la pagina; Ctrl + rotella (o il pizzico del touchpad) ingrandisce.
+    if (!event.ctrlKey && !event.metaKey) {
+      return;
+    }
+    event.preventDefault();
+    const factor = Math.exp(-Math.max(-100, Math.min(100, event.deltaY)) * 0.01);
+    this.zoomBy(factor, this.toPlanPoint(event) ?? undefined);
+  }
+
+  protected zoomIn(): void {
+    this.zoomBy(ZOOM_STEP);
+  }
+
+  protected zoomOut(): void {
+    this.zoomBy(1 / ZOOM_STEP);
+  }
+
+  protected resetZoom(): void {
+    const floor = this.floor();
+    this.viewport.set(fullViewport(floor.width, floor.height));
+  }
+
+  protected onToolsKeydown(event: KeyboardEvent): void {
+    if (event.key === '+' || event.key === '=') {
+      event.preventDefault();
+      this.zoomIn();
+    } else if (event.key === '-') {
+      event.preventDefault();
+      this.zoomOut();
+    } else if (event.key === '0') {
+      event.preventDefault();
+      this.resetZoom();
+    }
+  }
+
+  protected async toggleFullscreen(): Promise<void> {
+    try {
+      if (document.fullscreenElement) {
+        await document.exitFullscreen();
+      } else {
+        await this.host.nativeElement.requestFullscreen();
+      }
+    } catch {
+      this.exportError.set('Il browser non ha permesso lo schermo intero.');
+    }
+  }
+
+  protected onFullscreenChange(): void {
+    this.fullscreen.set(document.fullscreenElement === this.host.nativeElement);
+  }
+
+  protected async exportPng(): Promise<void> {
+    await this.runExport('png', async (svgMarkup, width, height, background) => {
+      const blob = await rasterizeSvg(svgMarkup, width, height, 'image/png', background);
+      await this.files.saveOrShare(planFileName(this.floor().label, 'png'), blob);
+    });
+  }
+
+  protected async exportPdf(): Promise<void> {
+    await this.runExport('pdf', async (svgMarkup, width, height, background) => {
+      const jpeg = await rasterizeSvg(svgMarkup, width, height, 'image/jpeg', background);
+      const created = new Date().toLocaleString('it-IT', {
+        dateStyle: 'short',
+        timeStyle: 'short',
+      });
+      const pdf = buildPlanPdf({
+        title: this.floor().label,
+        subtitle: `${this.label()} · esportata il ${created}`,
+        jpeg: new Uint8Array(await jpeg.arrayBuffer()),
+        imageWidth: width,
+        imageHeight: height,
+      });
+      await this.files.saveOrShare(planFileName(this.floor().label, 'pdf'), pdf);
+    });
+  }
+
+  private async runExport(
+    kind: 'png' | 'pdf',
+    save: (svgMarkup: string, width: number, height: number, background: string) => Promise<void>,
+  ): Promise<void> {
+    if (this.exporting()) {
+      return;
+    }
+    this.exporting.set(kind);
+    this.exportError.set('');
+    try {
+      const floor = this.floor();
+      const scale = EXPORT_LONG_SIDE_PX / Math.max(floor.width, floor.height);
+      const width = Math.round(floor.width * scale);
+      const height = Math.round(floor.height * scale);
+      const svg = this.svg().nativeElement;
+      const background =
+        getComputedStyle(this.host.nativeElement).getPropertyValue('--plan-bg').trim() || '#0b1626';
+      await save(standalonePlanSvg(svg, floor, width, height), width, height, background);
+    } catch (error) {
+      this.exportError.set(
+        error instanceof Error ? error.message : 'Impossibile esportare la piantina.',
+      );
+    } finally {
+      this.exporting.set(null);
+    }
+  }
+
+  private zoomBy(factor: number, anchor?: { x: number; y: number }): void {
+    const floor = this.floor();
+    this.viewport.set(zoomViewport(this.viewport(), floor.width, floor.height, factor, anchor));
+  }
+
+  private moveViewport(event: PointerEvent): void {
+    const floor = this.floor();
+    const rect = this.svg().nativeElement.getBoundingClientRect();
+    if (rect.width <= 0) {
+      return;
+    }
+    if (this.pinch && this.pointers.size >= 2) {
+      const [a, b] = [...this.pointers.values()];
+      const distance = Math.max(1, Math.hypot(a.x - b.x, a.y - b.y));
+      const startZoom = this.pinch.start.zoom;
+      const factor = (startZoom * (distance / this.pinch.distance)) / this.viewport().zoom;
+      const anchor = this.toPlanPoint({
+        clientX: (a.x + b.x) / 2,
+        clientY: (a.y + b.y) / 2,
+      } as MouseEvent);
+      this.zoomBy(factor, anchor ?? undefined);
+      this.suppressClick = true;
+      return;
+    }
+    const pan = this.pan;
+    if (!pan || pan.pointerId !== event.pointerId) {
+      return;
+    }
+    const dx = event.clientX - pan.startX;
+    const dy = event.clientY - pan.startY;
+    if (!pan.moved) {
+      if (Math.hypot(dx, dy) < PAN_THRESHOLD_PX) {
+        return;
+      }
+      pan.moved = true;
+      this.svg().nativeElement.setPointerCapture?.(event.pointerId);
+    }
+    const matrix = this.svg().nativeElement.getScreenCTM?.();
+    const unitsPerPixel = matrix?.a ? 1 / matrix.a : floor.width / pan.start.zoom / rect.width;
+    this.viewport.set(
+      panViewport(
+        pan.start,
+        floor.width,
+        floor.height,
+        -dx * unitsPerPixel,
+        -dy * unitsPerPixel,
+      ),
+    );
   }
 
   private emitPick(x: number, y: number): void {

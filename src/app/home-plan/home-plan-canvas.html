@@ -1,3 +1,80 @@
+@if (showTools()) {
+  <div
+    class="plan-tools"
+    role="toolbar"
+    [attr.aria-label]="'Strumenti della piantina ' + floor().label"
+    (keydown)="onToolsKeydown($event)"
+  >
+    <div class="tool-group" role="group" aria-label="Zoom">
+      <button
+        type="button"
+        class="tool"
+        [disabled]="!canZoomOut()"
+        (click)="zoomOut()"
+        aria-label="Riduci la piantina"
+        title="Riduci (−)"
+      >
+        −
+      </button>
+      <output class="zoom-level" aria-live="polite" [attr.aria-label]="'Zoom ' + zoomPercent() + '%'"
+        >{{ zoomPercent() }}%</output
+      >
+      <button
+        type="button"
+        class="tool"
+        [disabled]="!canZoomIn()"
+        (click)="zoomIn()"
+        aria-label="Ingrandisci la piantina"
+        title="Ingrandisci (+)"
+      >
+        +
+      </button>
+      <button
+        type="button"
+        class="tool"
+        [disabled]="!canZoomOut()"
+        (click)="resetZoom()"
+        aria-label="Mostra tutta la piantina"
+        title="Adatta (0)"
+      >
+        Adatta
+      </button>
+      @if (fullscreenAvailable) {
+        <button
+          type="button"
+          class="tool"
+          [attr.aria-pressed]="fullscreen()"
+          (click)="toggleFullscreen()"
+        >
+          {{ fullscreen() ? 'Esci da schermo intero' : 'Schermo intero' }}
+        </button>
+      }
+    </div>
+    <div class="tool-group" role="group" aria-label="Esporta">
+      <button
+        type="button"
+        class="tool"
+        [disabled]="exporting() !== null"
+        (click)="exportPng()"
+        aria-label="Esporta la piantina in PNG"
+      >
+        <app-icon name="download" /> {{ exporting() === 'png' ? 'Creo PNG…' : 'PNG' }}
+      </button>
+      <button
+        type="button"
+        class="tool"
+        [disabled]="exporting() !== null"
+        (click)="exportPdf()"
+        aria-label="Esporta la piantina in PDF"
+      >
+        <app-icon name="download" /> {{ exporting() === 'pdf' ? 'Creo PDF…' : 'PDF' }}
+      </button>
+    </div>
+  </div>
+  @if (exportError()) {
+    <p class="plan-tools-error" role="alert">{{ exportError() }}</p>
+  }
+}
 @if (floor().above) {
   <p class="vertical-neighbor">
     <span aria-hidden="true">↑</span> Piano di sopra: <strong>{{ floor().above }}</strong>
@@ -8,16 +85,21 @@
   class="plan-svg"
   xmlns="http://www.w3.org/2000/svg"
   [attr.viewBox]="viewBox()"
+  [attr.data-zoom]="zoom()"
   [style.aspect-ratio]="aspectRatio()"
   [class.is-pick]="mode() === 'pick'"
   [class.is-edit]="mode() === 'edit'"
   [class.is-compact]="compact()"
+  [class.is-zoomed]="zoom() > 1"
   [attr.role]="mode() === 'view' && !markers().length ? 'img' : 'group'"
   [attr.aria-labelledby]="titleId"
   (click)="onSvgClick($event)"
+  (pointerdown)="onSvgPointerDown($event)"
   (pointermove)="onPointerMove($event)"
   (pointerup)="onPointerUp($event)"
   (pointercancel)="onPointerUp($event)"
+  (pointerleave)="onPointerLeave($event)"
+  (wheel)="onWheel($event)"
 >
   <title [attr.id]="titleId">{{ label() }}</title>
   <rect class="plan-bg" x="0" y="0" [attr.width]="floor().width" [attr.height]="floor().height" />
