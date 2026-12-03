@@ -16,10 +16,6 @@ vi.mock('@capacitor/share', () => ({
   Share: { share: nativeFileMocks.share },
 }));
 
-import { Capacitor } from '@capacitor/core';
-import { Directory } from '@capacitor/filesystem';
-import { NativeFileService } from './native-file.service';
-
 describe('NativeFileService', () => {
   beforeEach(() => {
     nativeFileMocks.writeFile.mockClear().mockResolvedValue({
@@ -34,6 +30,11 @@ describe('NativeFileService', () => {
   });
 
   it('shares Android files from cache and removes the temporary copy afterwards', async () => {
+    // Other specs may already have loaded the real plugins in this worker.
+    vi.resetModules();
+    const { Capacitor } = await import('@capacitor/core');
+    const { Directory } = await import('@capacitor/filesystem');
+    const { NativeFileService } = await import('./native-file.service');
     vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(true);
 
     await new NativeFileService().saveOrShare(
