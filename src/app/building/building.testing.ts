@@ -1,5 +1,5 @@
 import { NoiseEvent } from '../domain/noise-event.model';
-import { BuildingRegistry, BuildingUnit } from './building.model';
+import { BuildingGeometry, BuildingRegistry, BuildingUnit } from './building.model';
 
 const SOURCE = 'Dato sintetico di prova';
 
@@ -42,6 +42,56 @@ function unit(
     verification: 'documented',
     source: SOURCE,
     ...partial,
+  };
+}
+
+/** Pianta a L inventata per `syntheticBuilding()`: misure in metri. */
+export function syntheticGeometry(): BuildingGeometry {
+  const block = (patch: Partial<BuildingGeometry['blocks'][number]>) => ({
+    id: '',
+    label: '',
+    kind: 'units' as const,
+    staircaseId: null,
+    x: 0,
+    y: 0,
+    w: 10,
+    d: 10,
+    minLevel: 0,
+    maxLevel: 0,
+    unitIds: [],
+    split: 'auto' as const,
+    ...patch,
+  });
+  return {
+    northAngle: -12,
+    floorHeight: 3,
+    verification: 'documented',
+    source: SOURCE,
+    blocks: [
+      block({ id: 'D-corpo', staircaseId: 'D', w: 20, maxLevel: 3, unitIds: ['D2'] }),
+      block({
+        id: 'D-vano',
+        kind: 'core',
+        staircaseId: 'D',
+        x: 20,
+        w: 4,
+        minLevel: -1,
+        maxLevel: 3,
+      }),
+      block({ id: 'E-ala', staircaseId: 'E', x: 24, d: 20, maxLevel: 3, unitIds: ['E3'] }),
+      block({
+        id: 'E-vano',
+        kind: 'core',
+        staircaseId: 'E',
+        x: 24,
+        y: 20,
+        w: 5,
+        d: 5,
+        minLevel: -1,
+        maxLevel: 2,
+      }),
+      block({ id: 'annesso', kind: 'other', y: 10, w: 8, d: 8, maxLevel: 1 }),
+    ],
   };
 }
 

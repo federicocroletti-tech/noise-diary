@@ -141,6 +141,46 @@ export interface LevelName {
   label: string;
 }
 
+/** Corpo con appartamenti, vano scala o altra parte (scale non censite, collegamenti). */
+export const FOOTPRINT_KINDS = ['units', 'core', 'other'] as const;
+export type FootprintKind = (typeof FOOTPRINT_KINDS)[number];
+
+/**
+ * Corpo di fabbrica rettangolare della pianta reale. Misure in metri negli assi dell'edificio:
+ * x lungo il fronte principale, y verso l'interno; l'origine è libera.
+ */
+export interface FootprintBlock {
+  id: string;
+  label: string;
+  kind: FootprintKind;
+  /** Scala censita a cui appartiene; `null` per parti fuori dall'anagrafe. */
+  staircaseId: string | null;
+  x: number;
+  y: number;
+  w: number;
+  d: number;
+  minLevel: number;
+  maxLevel: number;
+  /** Unità che la planimetria colloca in questo corpo; le altre della scala vengono distribuite. */
+  unitIds: string[];
+  /** Direzione in cui affiancare le unità di un piano; `auto` = lungo il lato più lungo. */
+  split: FootprintSplit;
+}
+
+export const FOOTPRINT_SPLITS = ['auto', 'x', 'y'] as const;
+export type FootprintSplit = (typeof FOOTPRINT_SPLITS)[number];
+
+/** Forma reale della palazzina, ricavata da planimetrie o catasto. */
+export interface BuildingGeometry {
+  /** Direzione del nord, in gradi in senso orario rispetto all'asse −y dell'edificio. */
+  northAngle: number;
+  /** Altezza di interpiano in metri. */
+  floorHeight: number;
+  blocks: FootprintBlock[];
+  verification: Verification;
+  source: string;
+}
+
 export interface BuildingRegistry {
   format: typeof BUILDING_FORMAT;
   version: typeof BUILDING_VERSION;
@@ -153,6 +193,8 @@ export interface BuildingRegistry {
   spaces: CommonSpace[];
   relations: ElementRelation[];
   eventLinks: EventLink[];
+  /** Facoltativa: senza, la vista 3D resta schematica. */
+  geometry?: BuildingGeometry;
 }
 
 export type BuildingElement =
@@ -307,6 +349,67 @@ function unique(values: readonly string[]): boolean {
   return new Set(values).size === values.length;
 }
 
+function isMeasure(value: unknown, min: number, max: number): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max;
+}
+
+function isFootprintBlock(value: unknown): value is FootprintBlock {
+  return (
+    isRecord(value) &&
+    typeof value['id'] === 'string' &&
+    ELEMENT_ID.test(value['id']) &&
+    isText(value['label'], SHORT_TEXT) &&
+    isOneOf(FOOTPRINT_KINDS, value['kind']) &&
+    (value['staircaseId'] === null || typeof value['staircaseId'] === 'string') &&
+    isMeasure(value['x'], -2000, 2000) &&
+    isMeasure(value['y'], -2000, 2000) &&
+    isMeasure(value['w'], 0.1, 2000) &&
+    isMeasure(value['d'], 0.1, 2000) &&
+    isLevel(value['minLevel']) &&
+    isLevel(value['maxLevel']) &&
+    (value['minLevel'] as number) <= (value['maxLevel'] as number) &&
+    isList(value['unitIds'], 500, (id): id is string => typeof id === 'string') &&
+    isOneOf(FOOTPRINT_SPLITS, value['split'])
+  );
+}
+
+function isGeometry(value: unknown): value is BuildingGeometry {
+  return (
+    isRecord(value) &&
+    isMeasure(value['northAngle'], -360, 360) &&
+    isMeasure(value['floorHeight'], 2, 10) &&
+    isList(value['blocks'], 300, isFootprintBlock) &&
+    hasProvenance(value)
+  );
+}
+
+/** Corpi con ID unici, scale esistenti e unità assegnate una sola volta, al corpo della loro scala. */
+function isGeometryConsistent(
+  geometry: BuildingGeometry,
+  staircases: ReadonlyMap<string, Staircase>,
+  units: ReadonlyMap<string, BuildingUnit>,
+): boolean {
+  const assigned = geometry.blocks.flatMap((block) => block.unitIds);
+  return (
+    unique(geometry.blocks.map((block) => block.id)) &&
+    unique(assigned) &&
+    geometry.blocks.every(
+      (block) =>
+        (block.staircaseId === null || staircases.has(block.staircaseId)) &&
+        (block.kind === 'units' || block.unitIds.length === 0) &&
+        block.unitIds.every((id) => {
+          const unit = units.get(id);
+          return (
+            !!unit &&
+            unit.staircaseId === block.staircaseId &&
+            unit.level >= block.minLevel &&
+            unit.level <= block.maxLevel
+          );
+        }),
+    )
+  );
+}
+
 /** Coerenza tra le parti: ID unici, scale esistenti, piani entro la scala, collegamenti verso elementi presenti. */
 function isConsistent(registry: BuildingRegistry): boolean {
   const staircases = new Map(registry.staircases.map((item) => [item.id, item]));
@@ -340,7 +443,13 @@ function isConsistent(registry: BuildingRegistry): boolean {
       (relation) => elements.has(relation.from) && elements.has(relation.to),
     ) &&
     registry.eventLinks.every((link) => elements.has(link.targetId)) &&
-    unique(linkKeys)
+    unique(linkKeys) &&
+    (!registry.geometry ||
+      isGeometryConsistent(
+        registry.geometry,
+        staircases,
+        new Map(registry.units.map((unit) => [unit.id, unit])),
+      ))
   );
 }
 
@@ -360,6 +469,7 @@ export function isBuildingRegistry(value: unknown): value is BuildingRegistry {
     isList(value['spaces'], 500, isSpace) &&
     isList(value['relations'], 5000, isRelation) &&
     isList(value['eventLinks'], 5000, isEventLink) &&
+    (value['geometry'] === undefined || isGeometry(value['geometry'])) &&
     isConsistent(value as unknown as BuildingRegistry)
   );
 }
@@ -399,6 +509,32 @@ function provenanceDefaults(value: Record<string, unknown>): Record<string, unkn
     verification: orDefault(value['verification'], 'to-verify'),
     source: orDefault(value['source']),
   };
+}
+
+function normalizeGeometry(value: unknown): unknown {
+  if (value === undefined || value === null) {
+    return undefined;
+  }
+  return isRecord(value)
+    ? {
+        ...value,
+        northAngle: orDefault(value['northAngle'], 0),
+        floorHeight: orDefault(value['floorHeight'], 3),
+        blocks: list(value['blocks']).map((block) =>
+          isRecord(block)
+            ? {
+                ...block,
+                label: orDefault(block['label']),
+                staircaseId: orDefault(block['staircaseId'], null),
+                kind: orDefault(block['kind'], block['staircaseId'] ? 'units' : 'other'),
+                unitIds: list(block['unitIds']),
+                split: orDefault(block['split'], 'auto'),
+              }
+            : block,
+        ),
+        ...provenanceDefaults(value),
+      }
+    : value;
 }
 
 /** Completa i campi facoltativi (file preparati a mano o versioni compatibili) e valida. */
@@ -467,7 +603,11 @@ export function normalizeBuilding(value: unknown): BuildingRegistry | null {
     eventLinks: list(value['eventLinks']).map((item) =>
       isRecord(item) ? { ...item, note: orDefault(item['note']) } : item,
     ),
+    geometry: normalizeGeometry(value['geometry']),
   };
+  if (candidate.geometry === undefined) {
+    delete (candidate as Record<string, unknown>)['geometry'];
+  }
   return isBuildingRegistry(candidate) ? candidate : null;
 }
 

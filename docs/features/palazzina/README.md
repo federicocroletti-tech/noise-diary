@@ -64,7 +64,8 @@ lettura e scrittura; un file preparato a mano viene completato con valori neutri
 
 | Entità              | Campi principali                                                                                                                                                                               |
 | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `BuildingRegistry`  | nome, note, `levelNames`, `staircases`, `units`, `spaces`, `relations`, `eventLinks`                                                                                                           |
+| `BuildingRegistry`  | nome, note, `levelNames`, `staircases`, `units`, `spaces`, `relations`, `eventLinks`, `geometry` facoltativa                                                                                  |
+| `BuildingGeometry`  | forma reale: corpi rettangolari in metri (`x`, `y`, `w`, `d`), piani minimo e massimo, tipo (`units`, `core`, `other`), scala, unità collocate dalla pianta, direzione di affiancamento, nord |
 | `Staircase`         | id (es. `D`), etichetta, piano minimo e massimo, ascensore (sì, no, da verificare), note, verifica, fonte                                                                                      |
 | `BuildingUnit`      | scala, piano, interno come testo (`12`, `68-69`, `7bis`), tipo, etichetta, ordine sul pianerottolo, proprietari, occupanti, stato, mio, note, codici documentali, riferimenti, verifica, fonte |
 | `CommonSpace`       | vano scala, ascensore, locale tecnico, cantine, copertura e altri; scala e piano facoltativi (intero edificio o più piani)                                                                     |
@@ -146,7 +147,9 @@ flowchart LR
 3. ✅ Policy di accesso, store per scope, migrazione 003 e integrazione nella shell.
 4. ✅ Vista 2D, scheda con modifica e collegamenti, creazione guidata e importazione.
 5. ✅ Test funzionali, responsive, di accessibilità, privacy e autorizzazione.
-6. Fase 2: vista 3D sugli stessi dati e sullo stesso stato della 2D.
+6. ✅ Fase 2: vista 3D sugli stessi dati e sullo stesso stato della 2D. Con `geometry` la vista
+   segue la pianta reale (unità nei corpi della loro scala, piani senza schede e parti non
+   censite come volumi grigi, freccia del nord); se un’unità non trova un corpo torna lo schema.
 7. Prossimi passi: altre scale, cantine e box come unità, eventuale condivisione con account
    visualizzatori solo dopo decisione esplicita del titolare e revisione privacy.
 

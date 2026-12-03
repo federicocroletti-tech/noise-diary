@@ -93,6 +93,42 @@
             }
           }
 
+          @for (mass of scene().masses; track mass.key) {
+            @if (!hideOthers() || mass.isolated) {
+              <div
+                class="box mass"
+                [class.ghost]="!mass.isolated"
+                aria-hidden="true"
+                [style.--w]="mass.w + 'px'"
+                [style.--d]="mass.d + 'px'"
+                [style.--h]="mass.h + 'px'"
+                [style.transform]="place(mass)"
+              >
+                <div class="face top"></div>
+                <div class="face back"></div>
+                <div class="face left"></div>
+                <div class="face right"></div>
+                <div class="face front"></div>
+              </div>
+            }
+          }
+          @if (scene().north; as north) {
+            <span
+              class="north"
+              aria-hidden="true"
+              [style.transform]="
+                'translate3d(' +
+                north.x +
+                'px, ' +
+                north.y +
+                'px, 0) rotateZ(' +
+                north.angle +
+                'deg)'
+              "
+              >N</span
+            >
+          }
+
           @for (core of cores(); track core.staircase.id) {
             <div
               class="box core"
@@ -216,8 +252,7 @@
               class="billboard staircase-mark"
               aria-hidden="true"
               [style.transform]="
-                billboard(mark.x + mark.w / 2, scene().depth / 2, mark.top + 26) +
-                ' translate(-50%, -100%)'
+                billboard(mark.x + mark.w / 2, mark.y, mark.top + 26) + ' translate(-50%, -100%)'
               "
             >
               {{ mark.label }}
@@ -231,6 +266,14 @@
       ingrandire. Con il focus sulla vista: frecce per ruotare e inclinare, + e − per lo zoom, 0 per
       ripristinare. Tocca un appartamento per aprirne la scheda; scala e piano scelti nei filtri
       vengono isolati.
+      @if (scene().realShape) {
+        Forma dalla pianta registrata; i volumi grigi sono parti senza schede.
+        @if (registry().geometry; as geometry) {
+          Fonte: {{ geometry.source || 'non indicata' }}.
+        }
+      } @else {
+        Disposizione schematica, non planimetrica.
+      }
     </p>
   }
 </section>

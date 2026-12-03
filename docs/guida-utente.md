@@ -83,7 +83,7 @@ Nei profili locali la piantina resta su questo dispositivo, cifrata insieme al d
 
 ## Palazzina
 
-La pagina **Palazzina** mostra uno spaccato schematico dell’edificio: ogni colonna è una scala, ogni riga un piano, con gli appartamenti sul pianerottolo. Le posizioni sono indicative, non planimetriche. La pagina è riservata al titolare del diario: nell’account i dati sono visibili solo a te, nei profili locali sono cifrati insieme al diario.
+La pagina **Palazzina** mostra uno spaccato schematico dell’edificio: ogni colonna è una scala, ogni riga un piano, con gli appartamenti sul pianerottolo. Le posizioni sono indicative, non planimetriche. Se il file della palazzina contiene la forma reale (`geometry`), la vista 3D la riproduce in pianta con le altezze dei corpi. La pagina è riservata al titolare del diario: nell’account i dati sono visibili solo a te, nei profili locali sono cifrati insieme al diario.
 
 - **Crea o importa:** importa il file della palazzina preparato dai documenti condominiali oppure scegli **Crea la struttura passo per passo** e indica, per ogni scala, il piano più basso, quello più alto e quante unità ci sono per piano. Vengono create solo le posizioni: interni, proprietari e stati restano “da verificare” finché non li completi.
 - **Consulta:** scegli la scala, sposta il piano con le frecce, filtra per stato (con episodi collegati, da verificare, in locazione…) o cerca per interno (es. `12` o `D12`) o proprietario. La legenda spiega colori, simboli e bordi: lo stato è indicato anche da un simbolo, non solo dal colore.

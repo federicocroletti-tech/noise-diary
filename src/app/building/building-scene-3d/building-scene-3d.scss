@@ -66,6 +66,7 @@ button.small {
 .box,
 .slab,
 .face,
+.north,
 .billboard {
   position: absolute;
   top: 0;
@@ -167,10 +168,41 @@ button.face.front:hover:not(:disabled) {
 }
 
 .core,
-.roof {
+.roof,
+.mass {
   --c-front: rgba(100, 116, 139, 0.55);
   --c-top: rgba(148, 163, 184, 0.5);
   --c-side: rgba(71, 85, 105, 0.5);
+}
+
+.mass {
+  --c-front: rgba(71, 85, 105, 0.42);
+  --c-top: rgba(100, 116, 139, 0.4);
+  --c-side: rgba(51, 65, 85, 0.42);
+  --edge: rgba(226, 232, 240, 0.14);
+  pointer-events: none;
+}
+
+.north {
+  display: grid;
+  justify-items: center;
+  width: 28px;
+  margin-left: -14px;
+  color: var(--text);
+  font-size: 0.85rem;
+  font-weight: 800;
+  transform-origin: 50% 100%;
+  pointer-events: none;
+}
+
+.north::before {
+  content: '';
+  order: 1;
+  width: 0;
+  height: 0;
+  border-right: 8px solid transparent;
+  border-bottom: 26px solid var(--accent);
+  border-left: 8px solid transparent;
 }
 
 .flagged {

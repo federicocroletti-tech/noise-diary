@@ -1,6 +1,6 @@
 import { buildUnitViews, EMPTY_FILTERS } from '../building.query';
-import { syntheticBuilding } from '../building.testing';
-import { layoutScene, UNIT_H } from './building-3d.layout';
+import { syntheticBuilding, syntheticGeometry } from '../building.testing';
+import { Box3d, layoutScene, METER, UNIT_H } from './building-3d.layout';
 
 describe('layoutScene', () => {
   const registry = syntheticBuilding();
@@ -57,5 +57,62 @@ describe('layoutScene', () => {
     expect(compact.units.every((unit) => unit.h === UNIT_H)).toBe(true);
     expect(compact.cores.find((core) => core.staircase.id === 'D')?.spaceId).toBe('D-ascensore');
     expect(reserved.cores.some((core) => core.highlighted)).toBe(false);
+    expect(compact.realShape).toBe(false);
+  });
+
+  describe('with a real footprint', () => {
+    const shaped = { ...registry, geometry: syntheticGeometry() };
+    const overlap = (a: Box3d, b: Box3d) =>
+      a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.d && b.y < a.y + a.d && a.z === b.z;
+
+    it('places units inside the blocks of their staircase, honouring the plan', () => {
+      const scene = layoutScene(shaped, views, options);
+      const box = (id: string) => scene.units.find((unit) => unit.view.id === id)!;
+      const inside = (unit: Box3d, x: number, y: number, w: number, d: number) =>
+        unit.x >= x * METER &&
+        unit.y >= y * METER &&
+        unit.x + unit.w <= (x + w) * METER &&
+        unit.y + unit.d <= (y + d) * METER;
+
+      expect(scene.realShape).toBe(true);
+      expect(scene.units).toHaveLength(10);
+      expect(
+        ['D1', 'D2', 'D3', 'D4', 'D5', 'D7'].every((id) => inside(box(id), 0, 0, 20, 10)),
+      ).toBe(true);
+      expect(['E1', 'E2', 'E3', 'E4'].every((id) => inside(box(id), 24, 0, 10, 20))).toBe(true);
+      // D2 è collocato dalla pianta: precede D1 nel corpo.
+      expect(box('D2').x).toBeLessThan(box('D1').x);
+      expect(box('E3').y).toBeLessThan(box('E2').y);
+      expect(box('E4').z).toBeGreaterThan(box('E3').z);
+      for (const [index, a] of scene.units.entries()) {
+        for (const b of scene.units.slice(index + 1)) {
+          expect(overlap(a, b)).toBe(false);
+        }
+      }
+      expect(scene.width).toBe(34 * METER);
+      expect(scene.depth).toBe(25 * METER);
+      expect(scene.north?.angle).toBe(-12);
+    });
+
+    it('fills levels without units and unregistered parts with inert masses', () => {
+      const scene = layoutScene(shaped, views, { ...options, staircaseId: 'E' });
+
+      expect(scene.masses.map((mass) => [mass.key, mass.isolated]).sort()).toEqual([
+        ['E-ala|3', true],
+        ['annesso', false],
+      ]);
+      expect(scene.cores.map((core) => [core.staircase.id, core.x])).toEqual([
+        ['D', 20 * METER],
+        ['E', 24 * METER],
+      ]);
+      expect(scene.cores.find((core) => core.staircase.id === 'E')?.isolated).toBe(true);
+    });
+
+    it('falls back to the schematic layout when a unit has no block', () => {
+      const partial = syntheticGeometry();
+      partial.blocks = partial.blocks.filter((block) => block.id !== 'E-ala');
+
+      expect(layoutScene({ ...registry, geometry: partial }, views, options).realShape).toBe(false);
+    });
   });
 });

@@ -5,7 +5,7 @@ import {
   parseBuilding,
   unitTitle,
 } from './building.model';
-import { syntheticBuilding } from './building.testing';
+import { syntheticBuilding, syntheticGeometry } from './building.testing';
 
 describe('building.model', () => {
   it('accepts a complete registry', () => {
@@ -54,6 +54,29 @@ describe('building.model', () => {
     });
 
     for (const registry of [outsideStaircase, duplicateId, danglingRelation, danglingLink]) {
+      expect(isBuildingRegistry(registry)).toBe(false);
+    }
+  });
+
+  it('keeps an optional real footprint and rejects blocks that do not match the registry', () => {
+    const withShape = { ...syntheticBuilding(), geometry: syntheticGeometry() };
+    const reparsed = parseBuilding(JSON.stringify(withShape));
+    const shape = () => ({ ...syntheticBuilding(), geometry: syntheticGeometry() });
+    const wrongStaircase = shape();
+    wrongStaircase.geometry.blocks[0].unitIds = ['E1'];
+    const wrongLevel = shape();
+    wrongLevel.geometry.blocks[2].maxLevel = 0;
+    const twice = shape();
+    twice.geometry.blocks[2].unitIds = ['E3', 'E3'];
+    const flat = shape();
+    flat.geometry.blocks[0].w = 0;
+
+    expect(isBuildingRegistry(withShape)).toBe(true);
+    expect(reparsed.geometry?.blocks).toHaveLength(5);
+    expect(normalizeBuilding({ ...syntheticBuilding(), geometry: null })).not.toHaveProperty(
+      'geometry',
+    );
+    for (const registry of [wrongStaircase, wrongLevel, twice, flat]) {
       expect(isBuildingRegistry(registry)).toBe(false);
     }
   });
