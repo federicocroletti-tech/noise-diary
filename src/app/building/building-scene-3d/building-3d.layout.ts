@@ -176,7 +176,8 @@ function distribute(
   const byRemainder = quotas
     .map((quota, index) => ({ index, remainder: quota - Math.floor(quota) }))
     .sort((a, b) => b.remainder - a.remainder);
-  for (let i = 0; i < rest.length - shares.reduce((a, b) => a + b, 0); i += 1) {
+  const missing = rest.length - shares.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < missing; i += 1) {
     shares[byRemainder[i].index] += 1;
   }
   let cursor = 0;

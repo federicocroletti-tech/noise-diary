@@ -108,6 +108,25 @@ describe('layoutScene', () => {
       expect(scene.cores.find((core) => core.staircase.id === 'E')?.isolated).toBe(true);
     });
 
+    it('spreads unplaced units over several blocks by area without losing any', () => {
+      const thirds = syntheticGeometry();
+      const [corpo] = thirds.blocks.splice(0, 1);
+      thirds.blocks.push(
+        ...[0, 1, 2].map((i) => ({
+          ...corpo,
+          id: `D-terzo-${i}`,
+          x: (i * 20) / 3,
+          w: 20 / 3,
+          unitIds: [],
+        })),
+      );
+      const scene = layoutScene({ ...registry, geometry: thirds }, views, options);
+      const firstFloor = scene.units.filter((unit) => ['D3', 'D4'].includes(unit.view.id));
+
+      expect(scene.units).toHaveLength(10);
+      expect(new Set(firstFloor.map((unit) => unit.x)).size).toBe(2);
+    });
+
     it('falls back to the schematic layout when a unit has no block', () => {
       const partial = syntheticGeometry();
       partial.blocks = partial.blocks.filter((block) => block.id !== 'E-ala');
