@@ -94,3 +94,26 @@ describe('event-query', () => {
     expect(paginate([], 1, 25)).toMatchObject({ items: [], page: 1, start: 0, end: 0 });
   });
 });
+
+describe('event-query with a large diary', () => {
+  const many = Array.from({ length: 20_000 }, (_, index) =>
+    syntheticEvent(`e${index}`, {
+      startedAt: new Date(2025, 0, 1, 0, index).toISOString(),
+      room: index % 2 ? 'Camera' : 'Cucina',
+      notes: `Rumore numero ${index} perché`,
+      perceivedIntensity: (index % 5) + 1,
+    }),
+  );
+
+  it('filters and sorts 20k episodes quickly, reusing the search text', () => {
+    const filters = { ...EMPTY_FILTERS, text: 'perche camera' };
+    filterEvents(many, filters);
+    const start = performance.now();
+    const found = filterEvents(many, filters);
+    const sorted = sortEvents(found, { key: 'startedAt', direction: 'desc' });
+    expect(performance.now() - start).toBeLessThan(500);
+    expect(found).toHaveLength(10_000);
+    expect(sorted[0].id).toBe('e19999');
+    expect(paginate(sorted, 1, 25).items).toHaveLength(25);
+  });
+});

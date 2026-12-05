@@ -39,7 +39,10 @@
   <p class="notice disclaimer" role="note">{{ disclaimer }}</p>
 
   @if (progress()) {
-    <p class="notice" role="status" aria-live="polite">Analisi in corso: {{ progress() }}</p>
+    <p class="notice" role="status" aria-live="polite">
+      Analisi in corso: {{ progress() }}
+      <button type="button" class="secondary" (click)="cancel()">Annulla</button>
+    </p>
   }
   @for (error of errors(); track $index) {
     <p class="notice error" role="alert">{{ error }}</p>
@@ -103,6 +106,14 @@
                 <li>Sorgenti compatibili: {{ typeHints[clip.classification.type] }}</li>
               </ul>
             </details>
+            @if (clip.spectrogram; as spectrogram) {
+              <details (toggle)="toggleSpectrogram(clip.id, $any($event.target).open)">
+                <summary>Spettrogramma</summary>
+                @if (openSpectrograms().has(clip.id)) {
+                  <app-spectrogram [data]="spectrogram" />
+                }
+              </details>
+            }
             <div class="clip-actions">
               <label>
                 Punto di ascolto

@@ -1,9 +1,11 @@
 import {
+  analyzeFull,
   analyzeSignal,
   AudioSignal,
   classifySound,
   compareFeatures,
   compareListeningPoints,
+  computeSpectrogram,
   rankBySimilarity,
 } from './acoustic-analysis';
 
@@ -77,6 +79,44 @@ describe('acoustic analysis', () => {
     expect(ranked.map((item) => item.id)).toEqual(['hum', 'noise']);
     expect(compareFeatures(quietHum, loudHum).score).toBeGreaterThanOrEqual(90);
     expect(ranked[1].similarity.score).toBeLessThan(60);
+  });
+
+  it('builds a bounded spectrogram that places a tone on the right row', () => {
+    const tone = mono(6, (t) => 0.3 * Math.sin(2 * Math.PI * 1000 * t));
+    const spectrogram = computeSpectrogram(tone.channels[0], RATE);
+    expect(spectrogram.width).toBeLessThanOrEqual(240);
+    expect(spectrogram.data.length).toBe(spectrogram.width * spectrogram.height);
+    const column = 5;
+    let best = 0;
+    for (let row = 0; row < spectrogram.height; row++) {
+      if (
+        spectrogram.data[column * spectrogram.height + row] >
+        spectrogram.data[column * spectrogram.height + best]
+      ) {
+        best = row;
+      }
+    }
+    const rowHz =
+      spectrogram.minHz *
+      (spectrogram.maxHz / spectrogram.minHz) ** ((best + 0.5) / spectrogram.height);
+    expect(Math.abs(Math.log2(rowHz / 1000))).toBeLessThan(0.15);
+  });
+
+  it('keeps spectrogram size independent of duration and handles tiny or silent clips', () => {
+    const long = computeSpectrogram(new Float32Array(RATE * 60).fill(0.1), RATE);
+    expect(long.width).toBe(240);
+    const tiny = computeSpectrogram(new Float32Array(10), RATE);
+    expect(tiny.width).toBe(1);
+    const silent = computeSpectrogram(new Float32Array(RATE), RATE);
+    expect(silent.data.length).toBe(silent.width * silent.height);
+    expect(analyzeFull(hum()).spectrogram.durationMs).toBe(4000);
+  });
+
+  it('does not rank a rising sweep as the same sound as a steady hum', () => {
+    const sweep = analyzeSignal(
+      mono(4, (t) => 0.3 * Math.sin(2 * Math.PI * (200 * t + 400 * t * t))),
+    );
+    expect(compareFeatures(analyzeSignal(hum()), sweep).score).toBeLessThan(70);
   });
 
   it('detects the louder and earlier stereo channel', () => {

@@ -6,6 +6,7 @@ import {
   ListeningComparison,
   rankBySimilarity,
   SimilarityResult,
+  Spectrogram,
   SOUND_TYPE_HINTS,
   SOUND_TYPE_LABELS,
 } from './acoustic-analysis';
@@ -20,6 +21,7 @@ export interface AnalyzedClip {
   fileName: string;
   features: AcousticFeatures;
   classification: Classification;
+  spectrogram?: Spectrogram;
 }
 
 export type RankedClip = AnalyzedClip & { similarity: SimilarityResult };

@@ -58,7 +58,19 @@ export function normalizeSearchText(value: string): string {
     .trim();
 }
 
+const searchableCache = new WeakMap<NoiseEvent, string>();
+
+/** Il testo normalizzato è costoso: si calcola una volta per episodio, non a ogni tasto digitato. */
 function searchableText(event: NoiseEvent): string {
+  let text = searchableCache.get(event);
+  if (text === undefined) {
+    text = buildSearchableText(event);
+    searchableCache.set(event, text);
+  }
+  return text;
+}
+
+function buildSearchableText(event: NoiseEvent): string {
   return normalizeSearchText(
     [
       event.locationLabel,
@@ -168,22 +180,27 @@ function compareValues(first: SortValue, second: SortValue): number {
 /** Ordinamento stabile: i valori mancanti restano in fondo in entrambe le direzioni. */
 export function sortEvents(events: readonly NoiseEvent[], sort: SortState): NoiseEvent[] {
   const direction = sort.direction === 'asc' ? 1 : -1;
-  return [...events].sort((first, second) => {
-    const firstValue = sortValue(first, sort.key);
-    const secondValue = sortValue(second, sort.key);
-    if (firstValue === null || secondValue === null) {
-      if (firstValue !== secondValue) {
-        return firstValue === null ? 1 : -1;
+  // Chiavi calcolate una volta per episodio: evita parsing di date ed etichette a ogni confronto.
+  const keyed = events.map((event) => ({
+    event,
+    value: sortValue(event, sort.key),
+    time: Date.parse(event.startedAt),
+  }));
+  keyed.sort((first, second) => {
+    if (first.value === null || second.value === null) {
+      if (first.value !== second.value) {
+        return first.value === null ? 1 : -1;
       }
     } else {
-      const result = compareValues(firstValue, secondValue) * direction;
+      const result = compareValues(first.value, second.value) * direction;
       if (result !== 0) {
         return result;
       }
     }
-    const byDate = Date.parse(second.startedAt) - Date.parse(first.startedAt);
-    return byDate !== 0 ? byDate : first.id.localeCompare(second.id);
+    const byDate = second.time - first.time;
+    return byDate !== 0 ? byDate : first.event.id.localeCompare(second.event.id);
   });
+  return keyed.map((item) => item.event);
 }
 
 export function activeFilterCount(filters: EventFilters): number {

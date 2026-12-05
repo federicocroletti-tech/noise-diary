@@ -186,6 +186,7 @@ body {
   }
 
   .app-shell .topbar {
+    position: relative;
     grid-template-columns: minmax(0, 1fr);
     gap: 10px;
     margin-bottom: 14px;
@@ -207,14 +208,16 @@ body {
     grid-row: 2;
     width: 100%;
     justify-content: stretch;
+    flex-wrap: wrap;
     gap: 3px;
     padding: 3px;
   }
 
   .app-shell .nav-link {
-    flex: 1 1 0;
+    flex: 1 1 auto;
     min-width: 0;
-    padding-inline: 0.45rem;
+    text-align: center;
+    padding-inline: 0.6rem;
     font-size: 0.84rem;
   }
 
@@ -234,6 +237,7 @@ body {
   }
 
   .app-shell .header-actions > button {
+    grid-column: 1 / -1;
     padding-inline: 0.6rem;
     font-size: 0.84rem;
   }
