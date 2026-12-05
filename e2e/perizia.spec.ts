@@ -61,4 +61,17 @@ test('la perizia classifica le registrazioni e indica il punto di ascolto più f
   );
   expect(score).toBeGreaterThanOrEqual(70);
   await expect(perizia.locator('tr.closest')).toContainText('Camera');
+
+  await perizia.locator('.clip').first().getByText('Spettrogramma', { exact: true }).click();
+  const canvas = perizia.locator('app-spectrogram canvas');
+  await expect(canvas).toBeVisible();
+  const distinctColors = await canvas.evaluate((element: HTMLCanvasElement) => {
+    const { data } = element.getContext('2d')!.getImageData(0, 0, element.width, element.height);
+    const colors = new Set<number>();
+    for (let i = 0; i < data.length; i += 4) {
+      colors.add((data[i] << 16) | (data[i + 1] << 8) | data[i + 2]);
+    }
+    return colors.size;
+  });
+  expect(distinctColors).toBeGreaterThan(5);
 });

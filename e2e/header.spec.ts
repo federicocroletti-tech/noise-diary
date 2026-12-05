@@ -103,6 +103,24 @@ test.describe('Intestazione', () => {
     await expect(header.getByRole('button', { name: 'Elimina diario locale…' })).toBeHidden();
   });
 
+  test('su schermi molto stretti menu e navigazione restano nello schermo', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 780 });
+    const header = page.locator('header.topbar');
+    for (const link of await header.locator('.nav-link').all()) {
+      const box = (await link.boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(360);
+      expect(await link.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    }
+    for (const name of ['Backup', 'Profilo']) {
+      await header.getByText(name, { exact: true }).click();
+      const panel = (await header.locator('details.menu[open] .menu-panel').boundingBox())!;
+      expect(panel.x).toBeGreaterThanOrEqual(0);
+      expect(panel.x + panel.width).toBeLessThanOrEqual(360);
+      await page.keyboard.press('Escape');
+    }
+  });
+
   test('il pulsante Nuovo episodio apre il modulo con il focus su Luogo', async ({ page }) => {
     await page.getByRole('button', { name: 'Nuovo episodio' }).click();
 

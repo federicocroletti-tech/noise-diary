@@ -4,8 +4,14 @@ Le modifiche rilevanti per gli utenti sono registrate qui. Il formato segue le c
 
 ## Unreleased
 
+### Fixed
+
+- Intestazione su schermi stretti (≤ 400 px): i menu Backup e Profilo non escono più dallo schermo, la navigazione va a capo senza tagliare le voci e il pulsante Nuovo episodio occupa tutta la riga.
+- Diari con molti episodi: ricerca e ordinamento riusano testo e chiavi calcolati una volta sola (verificato su 20.000 episodi).
+
 ### Added
 
+- Perizia acustica: spettrogramma per ogni registrazione, analisi in un Web Worker con annullamento e risultati riutilizzati tra un’analisi e l’altra.
 - Tabella episodi con colonne ordinabili, ricerca senza accenti, filtri per periodo, fascia notturna, tipo, intensità, stato, stanza, audio e posizione, scelta delle colonne, paginazione e schede su mobile.
 - Dettaglio episodio a sezioni (quando, dove, percezione, descrizione e note, audio, cronologia) affiancato alla tabella su schermi ampi e a tutto schermo su smartphone, con navigazione tra episodi.
 - Piantina vettoriale della casa con editor (stanze, piani, aree di contesto, import ed export JSON), cifrata nei profili locali e salvata nell’account online (tabella `diary_home_plans` con RLS, migrazione 002) così da ritrovarla su ogni dispositivo; posizione di ascolto per episodio con compilazione automatica della stanza e mappa con conteggio degli episodi per stanza.

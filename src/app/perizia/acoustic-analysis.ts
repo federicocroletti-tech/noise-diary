@@ -318,6 +318,19 @@ function stereoCue(signal: AudioSignal): StereoCue | null {
   return { levelDifferenceDb, delayMs, side };
 }
 
+export interface SignalAnalysis {
+  features: AcousticFeatures;
+  spectrogram: Spectrogram;
+}
+
+/** Analisi completa in un solo passaggio: caratteristiche e spettrogramma. */
+export function analyzeFull(signal: AudioSignal): SignalAnalysis {
+  return {
+    features: analyzeSignal(signal),
+    spectrogram: computeSpectrogram(mixToMono(signal), signal.sampleRate),
+  };
+}
+
 export function analyzeSignal(signal: AudioSignal): AcousticFeatures {
   const samples = mixToMono(signal);
   const { sampleRate } = signal;
@@ -392,6 +405,79 @@ export function analyzeSignal(signal: AudioSignal): AcousticFeatures {
     impulsesPerSecond: round(durationMs > 0 ? impulseCount / (durationMs / 1000) : 0, 2),
     activeShare: round(activeShare, 3),
     stereo: stereoCue(signal),
+  };
+}
+
+export interface Spectrogram {
+  /** Colonne (tempo) per righe (frequenza, dalla più bassa), livelli 0–255 relativi al massimo. */
+  width: number;
+  height: number;
+  durationMs: number;
+  minHz: number;
+  maxHz: number;
+  data: Uint8Array;
+}
+
+const SPECTROGRAM_MIN_HZ = 20;
+const SPECTROGRAM_RANGE_DB = 70;
+
+/**
+ * Spettrogramma compatto (STFT, righe a scala logaritmica) di dimensione limitata:
+ * il costo di memoria non dipende dalla durata della registrazione.
+ */
+export function computeSpectrogram(
+  samples: Float32Array,
+  sampleRate: number,
+  maxColumns = 240,
+  rows = 64,
+): Spectrogram {
+  const size = 1024;
+  const maxHz = Math.min(8000, sampleRate / 2);
+  const columns = Math.max(1, Math.min(maxColumns, Math.floor(samples.length / (size / 2)) || 1));
+  const data = new Uint8Array(columns * rows);
+  const re = new Float64Array(size);
+  const im = new Float64Array(size);
+  const window = new Float64Array(size);
+  for (let i = 0; i < size; i++) {
+    window[i] = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (size - 1));
+  }
+  const binHz = sampleRate / size;
+  const edges = Array.from(
+    { length: rows + 1 },
+    (_, r) => SPECTROGRAM_MIN_HZ * (maxHz / SPECTROGRAM_MIN_HZ) ** (r / rows),
+  );
+  const db = new Float64Array(columns * rows);
+  let max = MIN_DB;
+  const span = Math.max(0, samples.length - size);
+  for (let c = 0; c < columns; c++) {
+    const start = columns > 1 ? Math.round((c / (columns - 1)) * span) : 0;
+    for (let i = 0; i < size; i++) {
+      re[i] = (samples[start + i] ?? 0) * window[i];
+      im[i] = 0;
+    }
+    fftInPlace(re, im);
+    for (let r = 0; r < rows; r++) {
+      const from = Math.max(1, Math.floor(edges[r] / binHz));
+      const to = Math.min(size / 2 - 1, Math.max(from, Math.ceil(edges[r + 1] / binHz)));
+      let sum = 0;
+      for (let k = from; k <= to; k++) {
+        sum += re[k] ** 2 + im[k] ** 2;
+      }
+      const value = toDb(sum / (to - from + 1) / size);
+      db[c * rows + r] = value;
+      max = Math.max(max, value);
+    }
+  }
+  for (let i = 0; i < db.length; i++) {
+    data[i] = Math.round(clamp01(1 + (db[i] - max) / SPECTROGRAM_RANGE_DB) * 255);
+  }
+  return {
+    width: columns,
+    height: rows,
+    durationMs: Math.round((samples.length / sampleRate) * 1000),
+    minHz: SPECTROGRAM_MIN_HZ,
+    maxHz: Math.round(maxHz),
+    data,
   };
 }
 

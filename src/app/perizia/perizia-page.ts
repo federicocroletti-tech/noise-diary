@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
   effect,
   inject,
   signal,
@@ -13,13 +14,14 @@ import { NoiseEvent } from '../domain/noise-event.model';
 import { MapContext } from '../floor-map/map-context.service';
 import { NativeFileService } from '../services/native-file.service';
 import {
-  analyzeSignal,
   ANALYSIS_DISCLAIMER,
   classifySound,
   SOUND_TYPE_HINTS,
   SOUND_TYPE_LABELS,
 } from './acoustic-analysis';
+import { AnalysisRunner } from './analysis-runner';
 import { decodeAudio, MAX_ANALYSIS_SECONDS } from './audio-decoder';
+import { SpectrogramView } from './spectrogram-view';
 import {
   AnalyzedClip,
   buildReport,
@@ -47,6 +49,7 @@ function eventLabel(event: NoiseEvent, clip: AudioClip): string {
 @Component({
   selector: 'app-perizia-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [SpectrogramView],
   templateUrl: './perizia-page.html',
   styleUrl: './perizia-page.scss',
 })
@@ -54,6 +57,11 @@ export class PeriziaPage {
   private readonly context = inject(MapContext);
   private readonly router = inject(Router);
   private readonly files = inject(NativeFileService);
+  private readonly runner = new AnalysisRunner();
+  private readonly cache = new Map<string, AnalyzedClip>();
+  private cancelled = false;
+
+  readonly openSpectrograms = signal<ReadonlySet<string>>(new Set());
 
   readonly disclaimer = ANALYSIS_DISCLAIMER;
   readonly maxSeconds = MAX_ANALYSIS_SECONDS;
@@ -83,9 +91,11 @@ export class PeriziaPage {
   });
 
   constructor() {
+    inject(DestroyRef).onDestroy(() => this.runner.dispose());
     effect(() => {
       if (this.context.sessionState() === 'closed') {
         this.clips.set([]);
+        this.cache.clear();
         void this.router.navigateByUrl('/');
       }
     });
@@ -94,11 +104,20 @@ export class PeriziaPage {
   async analyzeDiary(): Promise<void> {
     const events = this.eventsWithAudio();
     this.busy.set(true);
+    this.cancelled = false;
     this.errors.set([]);
     const analyzed: AnalyzedClip[] = this.clips().filter((clip) => clip.source === 'file');
     try {
       for (const [index, event] of events.entries()) {
+        if (this.cancelled) {
+          break;
+        }
         this.progress.set(`Episodio ${index + 1} di ${events.length}…`);
+        const cached = event.attachmentIds.map((id) => this.cache.get(id));
+        if (cached.every((clip) => clip)) {
+          analyzed.push(...(cached as AnalyzedClip[]));
+          continue;
+        }
         let clips: AudioClip[];
         try {
           clips = await this.context.loadClips(event.attachmentIds);
@@ -115,6 +134,7 @@ export class PeriziaPage {
             startedAt: event.startedAt,
           });
           if (result) {
+            this.cache.set(clip.id, result);
             analyzed.push(result);
           }
         }
@@ -126,6 +146,22 @@ export class PeriziaPage {
     }
   }
 
+  cancel(): void {
+    this.cancelled = true;
+  }
+
+  toggleSpectrogram(id: string, open: boolean): void {
+    this.openSpectrograms.update((ids) => {
+      const next = new Set(ids);
+      if (open) {
+        next.add(id);
+      } else {
+        next.delete(id);
+      }
+      return next;
+    });
+  }
+
   async addFiles(input: HTMLInputElement): Promise<void> {
     const files = [...(input.files ?? [])];
     input.value = '';
@@ -133,10 +169,14 @@ export class PeriziaPage {
       return;
     }
     this.busy.set(true);
+    this.cancelled = false;
     this.errors.set([]);
     const analyzed = [...this.clips()];
     try {
       for (const [index, file] of files.entries()) {
+        if (this.cancelled) {
+          break;
+        }
         this.progress.set(`File ${index + 1} di ${files.length}…`);
         const result = await this.analyzeBlob(file, file.name, {
           id: `file:${crypto.randomUUID()}`,
@@ -197,11 +237,17 @@ export class PeriziaPage {
   private async analyzeBlob(
     blob: Blob,
     fileName: string,
-    base: Omit<AnalyzedClip, 'features' | 'classification' | 'fileName'>,
+    base: Omit<AnalyzedClip, 'features' | 'classification' | 'fileName' | 'spectrogram'>,
   ): Promise<AnalyzedClip | null> {
     try {
-      const features = analyzeSignal(await decodeAudio(blob));
-      return { ...base, fileName, features, classification: classifySound(features) };
+      const { features, spectrogram } = await this.runner.analyze(await decodeAudio(blob));
+      return {
+        ...base,
+        fileName,
+        features,
+        spectrogram,
+        classification: classifySound(features),
+      };
     } catch (error) {
       this.addError(`${fileName}: ${this.message(error)}`);
       return null;

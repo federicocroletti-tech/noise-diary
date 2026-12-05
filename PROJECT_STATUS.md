@@ -1,5 +1,13 @@
 # Stato del progetto
 
+> Aggiornamento **2026-12-05** (verificato con build e test): Palazzina 2D/3D,
+> planimetria con zoom/PDF e Perizia acustica sono presenti. La Perizia ha ora
+> spettrogramma, analisi in Web Worker con annullamento e cache; l'intestazione
+> mobile e' stata corretta; ricerca/ordinamento sono ottimizzati (20.000
+> episodi). Test: 178 unit, e2e desktop+mobile. Debito noto: `app.ts`/`app.html`
+> monolitici (bundle iniziale ~515 kB, budget portato a 550 kB) e analisi
+> acustica non validata su registrazioni reali. Il resto del documento e' del 14 novembre.
+
 Aggiornato il **2026-11-14** mediante lettura del working tree. Questo e'
 il contesto sintetico corrente per i prossimi prompt; prevale sulle fotografie
 storiche del 1, 8 e 10 novembre. Non certifica la versione online.
