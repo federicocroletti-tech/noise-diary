@@ -1,5 +1,7 @@
 export const HOME_PLAN_FORMAT = 'noise-diary-home-plan';
 export const HOME_PLAN_VERSION = 1;
+export const MIN_CEILING_HEIGHT_CM = 50;
+export const MAX_CEILING_HEIGHT_CM = 2000;
 /** Prefisso dei planId degli episodi che puntano a un piano della piantina vettoriale. */
 export const PIANTINA_PLAN_PREFIX = 'piantina:';
 
@@ -31,10 +33,18 @@ export interface HomeRect {
   height: number;
 }
 
+export interface HomePoint {
+  x: number;
+  y: number;
+}
+
 export interface HomeRoom extends HomeRect {
   id: string;
   name: string;
   kind: HomeRoomKind;
+  ceilingHeightCm?: number;
+  /** Contorno ortogonale, in frazioni della larghezza e profondità della stanza. */
+  outline?: HomePoint[];
 }
 
 /** Zona di contesto fuori dall'abitazione (vicini, scale, esterno): non è una stanza selezionabile. */
@@ -52,6 +62,10 @@ export interface HomeOpening {
   y1: number;
   x2: number;
   y2: number;
+  /** Altezza utile dell'apertura, quando quotata. */
+  heightCm?: number;
+  /** Porta d'ingresso da cui inizia la visita. */
+  entry?: boolean;
 }
 
 export interface HomeFloor {
@@ -63,6 +77,8 @@ export interface HomeFloor {
   below?: string;
   width: number;
   height: number;
+  /** Altezza interna di riferimento, salvo quote specifiche delle stanze. */
+  ceilingHeightCm?: number;
   rooms: HomeRoom[];
   areas: HomeArea[];
   openings: HomeOpening[];
@@ -98,6 +114,15 @@ function isOptionalText(value: unknown): boolean {
   return value === undefined || isText(value, true);
 }
 
+export function isCeilingHeight(value: unknown): value is number {
+  return (
+    typeof value === 'number' &&
+    Number.isInteger(value) &&
+    value >= MIN_CEILING_HEIGHT_CM &&
+    value <= MAX_CEILING_HEIGHT_CM
+  );
+}
+
 function isRect(value: Record<string, unknown>): boolean {
   return (
     isCoordinate(value['x']) &&
@@ -109,6 +134,48 @@ function isRect(value: Record<string, unknown>): boolean {
   );
 }
 
+function isUnitFraction(value: unknown): value is number {
+  return typeof value === 'number' && value >= 0 && value <= 1;
+}
+
+function isRoomOutline(value: unknown): boolean {
+  if (!Array.isArray(value) || value.length < 4 || value.length > 32) {
+    return false;
+  }
+  const points = value.filter(
+    (point): point is HomePoint =>
+      isRecord(point) && isUnitFraction(point['x']) && isUnitFraction(point['y']),
+  );
+  if (
+    points.length !== value.length ||
+    new Set(points.map(({ x, y }) => `${x},${y}`)).size !== points.length ||
+    ![0, 1].every((edge) => points.some((p) => p.x === edge) && points.some((p) => p.y === edge))
+  ) {
+    return false;
+  }
+  return points.every((a, i) => {
+    const b = points[(i + 1) % points.length];
+    const next = points[(i + 2) % points.length];
+    const vertical = a.x === b.x;
+    if ((!vertical && a.y !== b.y) || vertical === (b.x === next.x)) {
+      return false;
+    }
+    // Non-adjacent edges may neither cross nor touch.
+    return points.every((c, j) => {
+      if (j === i || j === (i + 1) % points.length || (j + 1) % points.length === i) {
+        return true;
+      }
+      const d = points[(j + 1) % points.length];
+      return (
+        Math.max(a.x, b.x) < Math.min(c.x, d.x) ||
+        Math.max(c.x, d.x) < Math.min(a.x, b.x) ||
+        Math.max(a.y, b.y) < Math.min(c.y, d.y) ||
+        Math.max(c.y, d.y) < Math.min(a.y, b.y)
+      );
+    });
+  });
+}
+
 function isRoom(value: unknown): value is HomeRoom {
   return (
     isRecord(value) &&
@@ -116,6 +183,8 @@ function isRoom(value: unknown): value is HomeRoom {
     ID_PATTERN.test(value['id']) &&
     isText(value['name']) &&
     HOME_ROOM_KINDS.includes(value['kind'] as HomeRoomKind) &&
+    (value['ceilingHeightCm'] === undefined || isCeilingHeight(value['ceilingHeightCm'])) &&
+    (value['outline'] === undefined || isRoomOutline(value['outline'])) &&
     isRect(value)
   );
 }
@@ -137,6 +206,9 @@ function isOpening(value: unknown): value is HomeOpening {
     typeof value['id'] === 'string' &&
     ID_PATTERN.test(value['id']) &&
     HOME_OPENING_KINDS.includes(value['kind'] as HomeOpeningKind) &&
+    (value['heightCm'] === undefined || isCeilingHeight(value['heightCm'])) &&
+    (value['entry'] === undefined ||
+      (typeof value['entry'] === 'boolean' && (!value['entry'] || value['kind'] === 'door'))) &&
     isCoordinate(value['x1']) &&
     isCoordinate(value['y1']) &&
     isCoordinate(value['x2']) &&
@@ -156,6 +228,7 @@ function isFloor(value: unknown): value is HomeFloor {
     isText(value['label']) &&
     isOptionalText(value['above']) &&
     isOptionalText(value['below']) &&
+    (value['ceilingHeightCm'] === undefined || isCeilingHeight(value['ceilingHeightCm'])) &&
     isCoordinate(value['width']) &&
     isCoordinate(value['height']) &&
     (value['width'] as number) > 0 &&

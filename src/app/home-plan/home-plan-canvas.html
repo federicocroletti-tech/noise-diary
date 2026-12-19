@@ -135,14 +135,18 @@
       (pointerdown)="onRoomPointerDown(view.room, $event)"
     >
       <title>{{ roomAriaLabel(view.room) }}</title>
-      <rect
-        class="room-shape"
-        [attr.x]="view.room.x"
-        [attr.y]="view.room.y"
-        [attr.width]="view.room.width"
-        [attr.height]="view.room.height"
-        [attr.stroke-width]="wall()"
-      />
+      @if (view.outline) {
+        <polygon class="room-shape" [attr.points]="view.outline" [attr.stroke-width]="wall()" />
+      } @else {
+        <rect
+          class="room-shape"
+          [attr.x]="view.room.x"
+          [attr.y]="view.room.y"
+          [attr.width]="view.room.width"
+          [attr.height]="view.room.height"
+          [attr.stroke-width]="wall()"
+        />
+      }
       @for (line of view.lines; track $index) {
         <text class="room-label" [attr.x]="view.cx" [attr.y]="line.y" [attr.font-size]="view.size">
           {{ line.text }}

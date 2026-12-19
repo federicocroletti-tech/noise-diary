@@ -1,0 +1,160 @@
+@if (tour().start) {
+  <div class="tour" appPlanViewFullscreen #screen="planViewFullscreen">
+    <div class="tour-view">
+      @if (renderError()) {
+        <p class="notice error" role="alert">{{ renderError() }}</p>
+      } @else {
+        <div class="tour-view-tools" role="group" aria-label="Strumenti della visita">
+          <button
+            type="button"
+            class="secondary small"
+            aria-label="Riduci la visita"
+            [disabled]="zoomLevel() <= minZoom"
+            (click)="zoom(1 / 1.2)"
+          >
+            −
+          </button>
+          <output class="view-zoom" aria-label="Zoom visita">{{ zoomPercent() }}%</output>
+          <button
+            type="button"
+            class="secondary small"
+            aria-label="Ingrandisci la visita"
+            [disabled]="zoomLevel() >= maxZoom"
+            (click)="zoom(1.2)"
+          >
+            +
+          </button>
+          <button type="button" class="secondary small" (click)="resetZoom()">
+            Ripristina zoom
+          </button>
+          <button
+            type="button"
+            class="secondary small"
+            [attr.aria-pressed]="screen.expanded()"
+            (click)="screen.toggle()"
+          >
+            {{ screen.expanded() ? 'Esci da schermo intero' : 'Schermo intero' }}
+          </button>
+        </div>
+      }
+      @if (screen.notice()) {
+        <p class="hint" role="status">{{ screen.notice() }}</p>
+      }
+      <div class="frame" [hidden]="renderError()">
+        <canvas
+          #viewport
+          tabindex="0"
+          aria-label="Visita in prima persona"
+          aria-describedby="home-tour-help"
+          (pointerdown)="pointerDown($event, viewport)"
+          (pointermove)="pointerMove($event)"
+          (pointerup)="pointerEnd($event)"
+          (pointercancel)="pointerEnd($event)"
+          (lostpointercapture)="pointerEnd($event)"
+          (keydown)="keyDown($event)"
+          (keyup)="keyUp($event)"
+          (blur)="clearKeys()"
+          (wheel)="onWheel($event)"
+        ></canvas>
+        <div class="tour-indicator">
+          <span>VISITA 3D</span>
+          <strong>{{ room() }}</strong>
+        </div>
+      </div>
+      @if (!renderError()) {
+        <div class="tour-controls" role="group" aria-label="Comandi per camminare">
+          <button
+            type="button"
+            class="secondary small"
+            aria-label="Girati a sinistra"
+            (click)="turn(0.28)"
+          >
+            ↶
+          </button>
+          <button
+            type="button"
+            class="secondary small"
+            aria-label="Cammina avanti"
+            (click)="step(1, 0)"
+          >
+            ↑
+          </button>
+          <button
+            type="button"
+            class="secondary small"
+            aria-label="Cammina indietro"
+            (click)="step(-1, 0)"
+          >
+            ↓
+          </button>
+          <button
+            type="button"
+            class="secondary small"
+            aria-label="Girati a destra"
+            (click)="turn(-0.28)"
+          >
+            ↷
+          </button>
+          <button type="button" class="secondary small" (click)="turn(0, 0.2)">
+            Guarda in alto
+          </button>
+          <button type="button" class="secondary small" (click)="turn(0, -0.2)">
+            Guarda in basso
+          </button>
+          <button type="button" class="secondary small" (click)="reset()">Torna all’inizio</button>
+          @if (destination() || guided()) {
+            <button type="button" class="secondary small" (click)="stop()">
+              Ferma il percorso
+            </button>
+          }
+        </div>
+        <p id="home-tour-help" class="hint">
+          Trascina a destra o a sinistra per voltarti, in alto o in basso per cambiare lo sguardo.
+          Usa i comandi per camminare o, con la vista selezionata, i tasti W A S D.
+        </p>
+      }
+    </div>
+    @if (!renderError()) {
+      <aside class="tour-stops" aria-labelledby="tour-stops-title">
+        <h4 id="tour-stops-title">Esplora gli ambienti</h4>
+        <p class="hint">Porte aperte durante la visita.</p>
+        <button
+          type="button"
+          class="primary start-guide"
+          [disabled]="guided()"
+          (click)="startGuide()"
+        >
+          Avvia visita guidata
+        </button>
+        <ol>
+          @for (stop of tour().stops; track stop.room.id) {
+            <li>
+              <button
+                type="button"
+                class="secondary"
+                [class.current]="currentRoomId() === stop.room.id"
+                [attr.aria-current]="currentRoomId() === stop.room.id ? 'location' : null"
+                (click)="visit(stop)"
+              >
+                <span class="stop-number" aria-hidden="true">{{ $index + 1 }}</span>
+                <span>{{ stop.room.name }}</span>
+                <span class="stop-arrow" aria-hidden="true">→</span>
+              </button>
+            </li>
+          }
+        </ol>
+        <p class="tour-status" role="status">
+          {{ destination() ? 'In cammino verso ' + destination() : feedback() }}
+        </p>
+        <p class="hint">
+          La geometria viene dalla piantina. Materiali e luce sono illustrativi; non è un tour
+          fotografico.
+        </p>
+      </aside>
+    }
+  </div>
+} @else {
+  <p class="notice" role="status">
+    Non c’è abbastanza spazio per avviare una visita in prima persona su questo piano.
+  </p>
+}

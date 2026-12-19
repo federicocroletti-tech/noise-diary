@@ -20,6 +20,17 @@
       <button
         type="button"
         class="segment"
+        [class.is-on]="tab() === 'casa-3d'"
+        [attr.aria-pressed]="tab() === 'casa-3d'"
+        [disabled]="editorPlan() !== null"
+        [attr.title]="editorPlan() ? 'Salva o annulla le modifiche prima di aprire Casa 3D.' : null"
+        (click)="selectTab('casa-3d')"
+      >
+        Casa 3D
+      </button>
+      <button
+        type="button"
+        class="segment"
         [class.is-on]="tab() === 'pdf'"
         [attr.aria-pressed]="tab() === 'pdf'"
         (click)="selectTab('pdf')"
@@ -43,6 +54,7 @@
     @if (editorPlan(); as draftPlan) {
       <app-home-plan-editor
         [plan]="draftPlan"
+        [initialFloorId]="floorId()"
         [usageByFloor]="usageByFloor()"
         [busy]="saving()"
         (save)="savePlan($event)"
@@ -274,6 +286,71 @@
       hidden
       (change)="importPlan(planFile)"
     />
+  } @else if (tab() === 'casa-3d') {
+    <section aria-labelledby="house-3d-title">
+      <h3 id="house-3d-title">Casa 3D</h3>
+      <p class="hint">Osserva la piantina dall’alto o visita le stanze in prima persona.</p>
+      @if (planState() === 'loading') {
+        <p class="hint" role="status">Caricamento della piantina…</p>
+      } @else if (plan(); as homePlan) {
+        <p class="hint">Piantina: <strong>{{ homePlan.name }}</strong></p>
+        <div class="map-toolbar">
+          <div class="segmented" role="group" aria-label="Modalità Casa 3D">
+            <button
+              type="button"
+              class="segment"
+              [class.is-on]="houseView() === 'spaccato'"
+              [attr.aria-pressed]="houseView() === 'spaccato'"
+              (click)="houseView.set('spaccato')"
+            >
+              Spaccato
+            </button>
+            <button
+              type="button"
+              class="segment"
+              [class.is-on]="houseView() === 'visita'"
+              [attr.aria-pressed]="houseView() === 'visita'"
+              (click)="houseView.set('visita')"
+            >
+              Visita
+            </button>
+          </div>
+          @if (homePlan.floors.length > 1) {
+            <label class="room-select">
+              <span>Piano</span>
+              <select #floorSelect (change)="floorId.set(floorSelect.value)">
+                @for (item of homePlan.floors; track item.id) {
+                  <option [value]="item.id" [selected]="item.id === floorId()">{{ item.label }}</option>
+                }
+              </select>
+            </label>
+          }
+          <button type="button" class="secondary small" (click)="editPlan()">
+            <app-icon name="edit" /> Modifica piantina e altezze
+          </button>
+        </div>
+        @if (floor(); as current) {
+          @if (current.rooms.length) {
+            @if (houseView() === 'visita') {
+              @defer {
+                <app-home-tour [floor]="current" />
+              } @loading {
+                <p class="hint" role="status">Caricamento della visita 3D…</p>
+              } @error {
+                <p class="notice error" role="alert">Non è stato possibile caricare la visita. Puoi tornare allo spaccato.</p>
+              }
+            } @else {
+              <app-home-plan-3d [floor]="current" />
+            }
+          } @else {
+            <p class="notice">Non ci sono stanze in questo piano. Aggiungile nella piantina per vederle in 3D.</p>
+          }
+        }
+      } @else if (planState() === 'ready') {
+        <p class="notice">Per vedere la casa in 3D, crea o importa una piantina nella scheda Piantina. Il PDF da solo non crea un modello 3D.</p>
+        <button type="button" class="primary" (click)="selectTab('piantina')">Vai alla piantina</button>
+      }
+    </section>
   } @else {
     <div class="pdf-toolbar">
       @if (rooms().length) {

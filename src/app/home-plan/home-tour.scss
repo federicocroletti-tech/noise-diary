@@ -1,0 +1,147 @@
+.tour {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(14rem, 17rem);
+  gap: 1rem;
+}
+
+.frame {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  border: 1px solid #696e6e;
+  border-radius: 1rem;
+  background: #212d32;
+}
+
+canvas {
+  display: block;
+  width: 100%;
+  height: clamp(23rem, 51vw, 37rem);
+  cursor: grab;
+  touch-action: none;
+
+  &:focus-visible {
+    outline: 3px solid #d9fff2;
+    outline-offset: -5px;
+  }
+
+  &:active {
+    cursor: grabbing;
+  }
+}
+
+.tour-indicator {
+  position: absolute;
+  top: 0.8rem;
+  left: 0.8rem;
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.65rem 0.9rem;
+  border-radius: 0.65rem;
+  background: #17252dec;
+  color: #fff;
+  pointer-events: none;
+  box-shadow: 0 3px 16px #16202c36;
+
+  span {
+    color: #acded8;
+    font-size: 0.7rem;
+    letter-spacing: 0.12em;
+  }
+
+  strong {
+    font-weight: 650;
+  }
+}
+
+.tour-controls,
+.tour-view-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+
+  button {
+    min-height: 2.65rem;
+    min-width: 2.65rem;
+  }
+}
+
+.tour-controls {
+  margin-top: 0.6rem;
+}
+
+.tour-view-tools {
+  margin-bottom: 0.6rem;
+}
+
+.view-zoom {
+  align-self: center;
+  min-width: 3.4rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.plan-view-expanded canvas {
+  height: max(18rem, calc(100dvh - 10rem));
+}
+
+.tour-stops {
+  align-self: start;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+
+  h4 {
+    margin: 0;
+  }
+
+  ol {
+    display: grid;
+    gap: 0.35rem;
+    padding: 0;
+    list-style: none;
+  }
+
+  button {
+    width: 100%;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 0.5rem;
+    border-radius: 0.65rem;
+    text-align: start;
+    padding: 0.55rem 0.65rem;
+  }
+
+  .current {
+    border-color: #8ccdc0;
+  }
+
+  .start-guide {
+    display: block;
+    text-align: center;
+  }
+}
+
+.stop-number {
+  min-width: 1.55rem;
+  background: #266057;
+  color: #fff;
+  border-radius: 0.4rem;
+  text-align: center;
+}
+
+.stop-arrow {
+  justify-self: end;
+}
+
+.tour-status {
+  font-weight: 600;
+  margin: 0;
+}
+
+@media (max-width: 760px) {
+  .tour {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

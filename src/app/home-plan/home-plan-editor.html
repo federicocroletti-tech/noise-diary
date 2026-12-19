@@ -17,6 +17,10 @@
     </div>
   </div>
 
+  @if (ceilingError()) {
+    <p class="notice error" role="alert">{{ ceilingError() }}</p>
+  }
+
   <div class="floor-bar">
     <div class="segmented" role="group" aria-label="Piani">
       @for (item of draft().floors; track item.id) {
@@ -115,7 +119,7 @@
               />
             </label>
             <label>
-              <span>Altezza (cm)</span>
+              <span>Profondità del piano (cm)</span>
               <input
                 #floorHeight
                 type="number"
@@ -127,6 +131,18 @@
               />
             </label>
           </div>
+          <label>
+            <span>Altezza soffitto del piano (cm)</span>
+            <input
+              #floorCeiling
+              type="number"
+              [min]="minCeilingHeight"
+              [max]="maxCeilingHeight"
+              [value]="current.ceilingHeightCm ?? ''"
+              (change)="setCeilingHeight(floorCeiling)"
+            />
+          </label>
+          <p class="hint">Se non la conosci, lascia vuoto: il 3D userà una stima.</p>
         </section>
 
         <section class="side-card" aria-labelledby="rooms-title">
@@ -228,6 +244,20 @@
                 />
               </label>
             </div>
+            @if (room.kind !== 'balcony') {
+              <label>
+                <span>Altezza soffitto della stanza (cm)</span>
+                <input
+                  #roomCeiling
+                  type="number"
+                  [min]="minCeilingHeight"
+                  [max]="maxCeilingHeight"
+                  [value]="room.ceilingHeightCm ?? ''"
+                  (change)="setCeilingHeight(roomCeiling, room)"
+                />
+              </label>
+              <p class="hint">Lascia vuoto per usare la quota del piano.</p>
+            }
             <p class="hint">Superficie: {{ areaOf(room).toLocaleString('it-IT') }} m²</p>
             <div class="side-actions">
               <button type="button" class="secondary small" (click)="duplicateRoom(room)">
