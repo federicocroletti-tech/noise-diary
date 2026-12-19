@@ -23,6 +23,43 @@ export async function openLocalDiary(page: Page, profileName = 'Profilo e2e'): P
   await expect(page.getByText('Nessun episodio nel diario')).toBeVisible();
 }
 
+export async function dragViewport(
+  page: Page,
+  viewport: Locator,
+  dx: number,
+  dy: number,
+  touch: boolean,
+): Promise<void> {
+  await viewport.scrollIntoViewIfNeeded();
+  const { x, y } = await viewport.evaluate((element) => {
+    const rect = element.getBoundingClientRect();
+    return {
+      x: Math.round((Math.max(0, rect.left) + Math.min(innerWidth, rect.right)) / 2),
+      y: Math.round((Math.max(0, rect.top) + Math.min(innerHeight, rect.bottom)) / 2),
+    };
+  });
+  if (!touch) {
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + dx, y + dy, { steps: 4 });
+    await page.mouse.up();
+    return;
+  }
+  const session = await page.context().newCDPSession(page);
+  try {
+    await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+    for (let step = 1; step <= 4; step += 1) {
+      await session.send('Input.dispatchTouchEvent', {
+        type: 'touchMove',
+        touchPoints: [{ x: x + (dx * step) / 4, y: y + (dy * step) / 4 }],
+      });
+    }
+    await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  } finally {
+    await session.detach();
+  }
+}
+
 export interface EpisodeInput {
   location: string;
   room?: string;

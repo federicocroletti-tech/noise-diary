@@ -25,6 +25,7 @@ La stessa guida è disponibile nell’app dal collegamento **Guida all’uso** n
 - Registrazioni audio esplicitamente avviate dall'utente e salvate nel profilo locale o sincronizzate nell'account attivo.
 - Contenuti guida pilota per documentare episodi di rumore senza trasformare osservazioni o ipotesi in accertamenti.
 - Posizione facoltativa del microfono nei campi di creazione e correzione dell'episodio.
+- **Mappa → Casa 3D**: vista ruotabile e visita in prima persona, con percorso attraverso le porte della piantina. Le finiture della visita sono illustrative e le quote mancanti nello spaccato sono indicate come stime.
 - **Fascicolo** dell'account: documenti verificati con SHA-256, unità sopra/sotto/di fianco, fatti e ipotesi con stato esplicito e comunicazioni, con importazione di pacchetti `.zip`.
 - **Condivisione in sola lettura** con avvocati, tecnici o altri professionisti invitati via email: accesso con il proprio account, dati sempre aggiornati, revoca, scadenza e registro accessi. Vedi la [guida](./docs/guida-utente.md#fascicolo-e-condivisione-con-professionisti).
 - **Perizia acustica** di supporto: analisi nel browser delle registrazioni (livelli dBFS, frequenze, colpi, tipo di suono), classifica di somiglianza, indizi di direzione da file stereo o tra punti di ascolto, report esportabile. Non è una misura fonometrica. Vedi la [guida](./docs/guida-utente.md#perizia-acustica).

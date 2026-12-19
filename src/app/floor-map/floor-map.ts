@@ -14,8 +14,10 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { NoiseEvent } from '../domain/noise-event.model';
 import { eventTitle, intensityLabel, labelFor } from '../domain/noise-labels';
+import { HomePlan3d } from '../home-plan/home-plan-3d';
 import { HomePlanCanvas, PlanMarker, PlanPick } from '../home-plan/home-plan-canvas';
 import { HomePlanEditor } from '../home-plan/home-plan-editor';
+import { HomeTour } from '../home-plan/home-tour';
 import {
   floorIdFromPlanId,
   HOME_PLAN_FORMAT,
@@ -41,7 +43,7 @@ import { PlanCrop, PlanRoom, PlanScope, PlanStore } from './plan-store';
 const DEV_PLAN_URL = 'dev-local/planimetria-dev.pdf';
 const INTENSITY_COLORS = ['#94a3b8', '#22c55e', '#84cc16', '#f59e0b', '#f97316', '#ef4444'];
 
-type MapTab = 'piantina' | 'pdf';
+type MapTab = 'piantina' | 'casa-3d' | 'pdf';
 
 function intensityColor(event: NoiseEvent): string {
   return INTENSITY_COLORS[event.perceivedIntensity ?? 0] ?? INTENSITY_COLORS[0];
@@ -49,7 +51,7 @@ function intensityColor(event: NoiseEvent): string {
 
 @Component({
   selector: 'app-floor-map',
-  imports: [DatePipe, PlanCropper, HomePlanCanvas, HomePlanEditor, Icon],
+  imports: [DatePipe, PlanCropper, HomePlan3d, HomePlanCanvas, HomePlanEditor, HomeTour, Icon],
   templateUrl: './floor-map.html',
   styleUrl: './floor-map.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -69,6 +71,7 @@ export class FloorMap {
   }));
 
   protected readonly tab = signal<MapTab>('piantina');
+  protected readonly houseView = signal<'spaccato' | 'visita'>('spaccato');
   protected readonly plan = this.homePlans.plan;
   protected readonly planState = this.homePlans.state;
   protected readonly planError = this.homePlans.error;
@@ -299,7 +302,7 @@ export class FloorMap {
   protected editPlan(): void {
     const plan = this.plan();
     if (plan) {
-      this.placingId.set(null);
+      this.selectTab('piantina');
       this.editorPlan.set(plan);
     }
   }

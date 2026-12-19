@@ -5,6 +5,7 @@ import {
   HomeAreaKind,
   HomeFloor,
   HomePlan,
+  HomePoint,
   HomeRect,
   HomeRoom,
   HomeRoomKind,
@@ -35,12 +36,82 @@ function contains(rect: HomeRect, x: number, y: number): boolean {
   return x >= rect.x && x <= rect.x + rect.width && y >= rect.y && y <= rect.y + rect.height;
 }
 
+const UNIT_RECTANGLE: readonly HomePoint[] = [
+  { x: 0, y: 0 },
+  { x: 1, y: 0 },
+  { x: 1, y: 1 },
+  { x: 0, y: 1 },
+];
+
+export function roomOutline(room: HomeRoom): readonly HomePoint[] {
+  return room.outline ?? UNIT_RECTANGLE;
+}
+
+export function signedOutlineArea(points: readonly HomePoint[]): number {
+  return (
+    points.reduce((sum, point, index) => {
+      const next = points[(index + 1) % points.length];
+      return sum + point.x * next.y - point.y * next.x;
+    }, 0) / 2
+  );
+}
+
+function roomArea(room: HomeRoom): number {
+  return room.width * room.height * (room.outline ? Math.abs(signedOutlineArea(room.outline)) : 1);
+}
+
+export function containsRoom(room: HomeRoom, x: number, y: number): boolean {
+  if (!contains(room, x, y)) {
+    return false;
+  }
+  if (!room.outline) {
+    return true;
+  }
+  const px = (x - room.x) / room.width;
+  const py = (y - room.y) / room.height;
+  let inside = false;
+  for (let index = 0; index < room.outline.length; index += 1) {
+    const a = room.outline[index];
+    const b = room.outline[(index + 1) % room.outline.length];
+    if (a.x === b.x && py >= Math.min(a.y, b.y) && py <= Math.max(a.y, b.y)) {
+      if (px === a.x) {
+        return true;
+      }
+      if (px < a.x && a.y > py !== b.y > py) {
+        inside = !inside;
+      }
+    } else if (a.y === py && b.y === py && px >= Math.min(a.x, b.x) && px <= Math.max(a.x, b.x)) {
+      return true;
+    }
+  }
+  return inside;
+}
+
+/** Posizione dell'etichetta dentro il contorno, anche quando il centro del riquadro è un vuoto. */
+export function roomLabelAnchor(room: HomeRoom): HomePoint {
+  const center = { x: room.x + room.width / 2, y: room.y + room.height / 2 };
+  if (!room.outline || containsRoom(room, center.x, center.y)) {
+    return center;
+  }
+  const cuts = room.outline
+    .filter(({ y }, index, points) => y > 0.5 !== points[(index + 1) % points.length].y > 0.5)
+    .map(({ x }) => x)
+    .sort((a, b) => a - b);
+  let best = 0;
+  for (let index = 2; index < cuts.length; index += 2) {
+    if (cuts[index + 1] - cuts[index] > cuts[best + 1] - cuts[best]) {
+      best = index;
+    }
+  }
+  return { x: room.x + ((cuts[best] + cuts[best + 1]) / 2) * room.width, y: center.y };
+}
+
 /** Stanza che contiene il punto (in centimetri); con stanze sovrapposte vince la più piccola. */
 export function roomAt(floor: HomeFloor, x: number, y: number): HomeRoom | null {
   return (
     floor.rooms
-      .filter((room) => contains(room, x, y))
-      .sort((first, second) => first.width * first.height - second.width * second.height)[0] ?? null
+      .filter((room) => containsRoom(room, x, y))
+      .sort((first, second) => roomArea(first) - roomArea(second))[0] ?? null
   );
 }
 
@@ -58,8 +129,8 @@ export function describePoint(floor: HomeFloor, x: number, y: number): string {
   return roomAt(floor, px, py)?.name ?? area?.label ?? floor.label;
 }
 
-export function roomAreaSquareMeters(room: HomeRect): number {
-  return Math.round((room.width * room.height) / 1000) / 10;
+export function roomAreaSquareMeters(room: HomeRoom): number {
+  return Math.round(roomArea(room) / 1000) / 10;
 }
 
 export function snapToGrid(value: number, step = 5): number {

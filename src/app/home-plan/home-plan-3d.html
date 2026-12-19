@@ -1,0 +1,210 @@
+<div class="house-layout" appPlanViewFullscreen #screen="planViewFullscreen">
+  <div class="house-view">
+    @if (supported) {
+      <div class="view-controls" role="group" aria-label="Controlli della vista 3D">
+        <button
+          type="button"
+          class="secondary small"
+          (click)="orbit(-30)"
+          aria-label="Ruota a sinistra"
+        >
+          ↶
+        </button>
+        <button
+          type="button"
+          class="secondary small"
+          (click)="orbit(30)"
+          aria-label="Ruota a destra"
+        >
+          ↷
+        </button>
+        <button
+          type="button"
+          class="secondary small"
+          (click)="orbit(0, -10)"
+          aria-label="Vista più dall’alto"
+        >
+          ↑
+        </button>
+        <button
+          type="button"
+          class="secondary small"
+          (click)="orbit(0, 10)"
+          aria-label="Vista più di lato"
+        >
+          ↓
+        </button>
+        <button
+          type="button"
+          class="secondary small"
+          (click)="zoom(1 / 1.2)"
+          [disabled]="view().zoom <= minZoom"
+          aria-label="Riduci la casa"
+        >
+          −
+        </button>
+        <output class="view-zoom" aria-label="Zoom spaccato">{{ zoomPercent() }}%</output>
+        <button
+          type="button"
+          class="secondary small"
+          (click)="zoom(1.2)"
+          [disabled]="view().zoom >= maxZoom"
+          aria-label="Ingrandisci la casa"
+        >
+          +
+        </button>
+        <button type="button" class="secondary small" (click)="resetView()">
+          Ripristina vista
+        </button>
+        <button
+          type="button"
+          class="secondary small"
+          [attr.aria-pressed]="aligned()"
+          (click)="alignToPlan()"
+        >
+          Allinea alla planimetria
+        </button>
+        <button
+          type="button"
+          class="secondary small"
+          [attr.aria-pressed]="screen.expanded()"
+          (click)="screen.toggle()"
+        >
+          {{ screen.expanded() ? 'Esci da schermo intero' : 'Schermo intero' }}
+        </button>
+        <button
+          type="button"
+          class="secondary small"
+          [attr.aria-pressed]="fullWalls()"
+          (click)="fullWalls.set(!fullWalls())"
+        >
+          Pareti intere
+        </button>
+      </div>
+      @if (screen.notice()) {
+        <p class="hint" role="status">{{ screen.notice() }}</p>
+      }
+      <div
+        #viewport
+        class="house-viewport"
+        tabindex="0"
+        aria-label="Modello tridimensionale"
+        role="group"
+        (pointerdown)="pointerDown($event)"
+        (pointermove)="pointerMove($event, viewport)"
+        (pointerup)="pointerEnd($event)"
+        (pointercancel)="pointerEnd($event)"
+        (pointerleave)="pointerEnd($event)"
+        (lostpointercapture)="pointerEnd($event)"
+        (keydown)="onKeyDown($event)"
+        (wheel)="onWheel($event)"
+      >
+        <span class="view-mode" aria-hidden="true">{{
+          aligned()
+            ? 'Vista in pianta'
+            : fullWalls()
+              ? 'Pareti a tutta altezza'
+              : 'Vista in spaccato'
+        }}</span>
+        <div class="camera" [style.transform]="camera()" aria-hidden="true">
+          <div class="world" [style.transform]="world()">
+            @for (item of scene(); track item.room.id) {
+              <div
+                class="room"
+                [class.selected]="item.room.id === selectedId()"
+                [attr.data-kind]="item.room.kind"
+                [style.width.px]="item.room.width"
+                [style.height.px]="item.room.height"
+                [style.transform]="'translate3d(' + item.room.x + 'px,' + item.room.y + 'px,0)'"
+              >
+                <div
+                  class="room-floor"
+                  [style.clip-path]="item.floorClip"
+                  (click)="selectFromScene(item.room.id)"
+                ></div>
+                @for (panel of item.panels; track $index) {
+                  <div
+                    class="wall"
+                    [class.side]="panel.vertical"
+                    [class.glass]="panel.glass"
+                    [style.width.px]="panel.width"
+                    [style.height.px]="panel.height"
+                    [style.transform]="placePanel(panel)"
+                  ></div>
+                }
+                <div class="label-anchor" [style.transform]="item.labelTransform">
+                  <div
+                    class="room-label"
+                    [style.transform]="facing()"
+                    (click)="selectFromScene(item.room.id)"
+                  >
+                    <span>{{ item.room.name }}</span>
+                  </div>
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+      <p class="hint scene-help">
+        Trascina in orizzontale per ruotare e in verticale per inclinare. Usa
+        <strong>Allinea alla planimetria</strong> per tornare alla vista dall’alto con lo stesso
+        orientamento del disegno.
+      </p>
+    } @else {
+      <p class="notice" role="status">
+        Questo browser non supporta la vista 3D. Puoi comunque consultare le misure delle stanze.
+      </p>
+    }
+  </div>
+  <aside class="room-panel" aria-labelledby="house-rooms-title">
+    <h4 id="house-rooms-title"><app-icon name="home" /> Stanze · {{ floor().label }}</h4>
+    <ul class="room-list">
+      @for (item of rooms(); track item.room.id) {
+        <li>
+          <button
+            type="button"
+            class="secondary"
+            [class.is-selected]="item.room.id === selectedId()"
+            [attr.aria-pressed]="item.room.id === selectedId()"
+            (click)="selectedId.set(item.room.id)"
+          >
+            {{ item.room.name }}
+          </button>
+        </li>
+      }
+    </ul>
+    @if (selected(); as item) {
+      <div class="room-details" aria-live="polite">
+        <h4>{{ item.room.name }}</h4>
+        <dl>
+          <div>
+            <dt>Dimensioni in pianta</dt>
+            <dd>
+              {{ (item.room.width / 100).toLocaleString('it-IT') }} ×
+              {{ (item.room.height / 100).toLocaleString('it-IT') }} m
+            </dd>
+          </div>
+          <div>
+            <dt>Superficie</dt>
+            <dd>{{ area(item.room).toLocaleString('it-IT') }} m²</dd>
+          </div>
+          <div>
+            <dt>Altezza soffitto</dt>
+            <dd>
+              @if (item.ceiling; as ceiling) {
+                {{ (ceiling.height / 100).toLocaleString('it-IT', { minimumFractionDigits: 2 }) }} m
+                <small>{{
+                  ceiling.estimated ? 'Stima (altezza non indicata)' : 'Da piantina'
+                }}</small>
+              } @else {
+                Spazio aperto
+              }
+            </dd>
+          </div>
+        </dl>
+        <p class="hint">Dimensioni in pianta e aperture indicative: il modello non è un rilievo.</p>
+      </div>
+    }
+  </aside>
+</div>

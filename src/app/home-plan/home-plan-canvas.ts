@@ -14,7 +14,7 @@ import {
 import { Icon } from '../shared/icon';
 import { NativeFileService } from '../services/native-file.service';
 import { HomeFloor, HomeRoom } from './home-plan.model';
-import { clampRect, roomAreaSquareMeters, roomAt, snapToGrid } from './home-plan.geometry';
+import { clampRect, roomAreaSquareMeters, roomAt, roomLabelAnchor, snapToGrid } from './home-plan.geometry';
 import {
   buildPlanPdf,
   planFileName,
@@ -53,6 +53,7 @@ export interface PlanPick {
 
 interface RoomView {
   room: HomeRoom;
+  outline: string | undefined;
   lines: { text: string; y: number }[];
   size: number;
   cx: number;
@@ -198,14 +199,17 @@ export class HomePlanCanvas {
         Math.min(base, (room.width * 0.9) / (longest * CHAR_WIDTH_EM), room.height / rows),
       );
       const lineHeight = size * 1.2;
-      const cy = room.y + room.height / 2;
+      const { x: cx, y: cy } = roomLabelAnchor(room);
       const top = cy - ((lines.length - 1) * lineHeight) / 2 - (showArea ? lineHeight * 0.45 : 0);
       const lastLine = top + (lines.length - 1) * lineHeight;
       return {
         room,
+        outline: room.outline
+          ?.map(({ x, y }) => `${room.x + x * room.width},${room.y + y * room.height}`)
+          .join(' '),
         lines: lines.map((text, index) => ({ text, y: top + index * lineHeight })),
         size,
-        cx: room.x + room.width / 2,
+        cx,
         area: showArea
           ? {
               text: `${roomAreaSquareMeters(room).toLocaleString('it-IT')} m²`,

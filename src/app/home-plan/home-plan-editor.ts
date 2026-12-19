@@ -17,6 +17,9 @@ import {
   HomePlan,
   HomeRoom,
   HomeRoomKind,
+  isCeilingHeight,
+  MAX_CEILING_HEIGHT_CM,
+  MIN_CEILING_HEIGHT_CM,
 } from './home-plan.model';
 import {
   clampRect,
@@ -46,6 +49,7 @@ function clonePlan(plan: HomePlan): HomePlan {
 })
 export class HomePlanEditor {
   readonly plan = input.required<HomePlan>();
+  readonly initialFloorId = input('');
   /** Numero di episodi con posizione per piano: avvisa prima di modifiche che spostano i punti. */
   readonly usageByFloor = input<Readonly<Record<string, number>>>({});
   readonly busy = input(false);
@@ -58,9 +62,12 @@ export class HomePlanEditor {
   protected readonly areaKinds = HOME_AREA_KINDS;
   protected readonly areaKindLabels = HOME_AREA_KIND_LABELS;
   protected readonly areaOf = roomAreaSquareMeters;
+  protected readonly minCeilingHeight = MIN_CEILING_HEIGHT_CM;
+  protected readonly maxCeilingHeight = MAX_CEILING_HEIGHT_CM;
+  protected readonly ceilingError = signal('');
 
   protected readonly draft = linkedSignal(() => clonePlan(this.plan()));
-  protected readonly floorId = linkedSignal(() => this.draft().floors[0]?.id ?? '');
+  protected readonly floorId = linkedSignal(() => this.initialFloorId() || this.plan().floors[0]?.id || '');
   protected readonly selection = signal<Selection>(null);
   protected readonly newRoomKind = signal<HomeRoomKind>('bedroom');
   protected readonly dirty = signal(false);
@@ -245,6 +252,38 @@ export class HomePlanEditor {
 
   protected setRoomKind(room: HomeRoom, kind: HomeRoomKind): void {
     this.replaceRoom({ ...room, kind });
+  }
+
+  protected setCeilingHeight(input: HTMLInputElement, room?: HomeRoom): void {
+    const floor = this.floor();
+    if (!floor) {
+      return;
+    }
+    const target = room ?? floor;
+    const value = input.valueAsNumber;
+    const empty = input.value === '' && !input.validity.badInput;
+    if (!empty && !isCeilingHeight(value)) {
+      this.ceilingError.set(
+        `Inserisci un’altezza intera tra ${this.minCeilingHeight} e ${this.maxCeilingHeight} cm.`,
+      );
+      input.value = target.ceilingHeightCm?.toString() ?? '';
+      return;
+    }
+    this.ceilingError.set('');
+    const withHeight = <T extends HomeFloor | HomeRoom>(item: T): T => {
+      const next = { ...item };
+      if (empty) {
+        delete next.ceilingHeightCm;
+      } else {
+        next.ceilingHeightCm = value;
+      }
+      return next;
+    };
+    if (room) {
+      this.replaceRoom(withHeight(room));
+    } else {
+      this.updateCurrentFloor(withHeight);
+    }
   }
 
   protected setRoomRect(room: HomeRoom, field: RectField, value: number): void {
